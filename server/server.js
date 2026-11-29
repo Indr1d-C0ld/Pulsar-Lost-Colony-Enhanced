@@ -208,6 +208,13 @@ http.createServer((req, res) => {
   // ---- aperte a tutti: la pagina (che chiede l'accesso da sé) e le API usate dai client di gioco
   if (route === '/') { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-frame-options': 'DENY', 'referrer-policy': 'no-referrer' }); return res.end(fs.readFileSync(path.join(__dirname, 'admin.html'))); }
   if (route === '/api/health') return json({ ok: true, uptimeSec: Math.round(process.uptime()), rooms: hub.rooms.size, players: hub.gamePeers.size, maintenance: !!cfg.maintenance });
+  // spia della landing di Balthasar: verde con almeno una partita aperta; senza partite (lo stato
+  // normale) o in manutenzione 503 con X-Balthasar-Interruttore, cioè «in pausa»; relay giù = rosso
+  if (route === '/api/sonda') {
+    const stato = cfg.maintenance ? 'manutenzione' : hub.rooms.size > 0 ? 'acceso' : 'nessuna-partita';
+    if (stato === 'acceso') return json({ ok: true, rooms: hub.rooms.size, players: hub.gamePeers.size });
+    return json({ ok: false, stato }, 503, { 'x-balthasar-interruttore': 'pulsar-' + stato, 'retry-after': '3600' });
+  }
   if (route === '/api/leaderboard') return json(leaderboard(q.get('stat') || 'points', Number(q.get('n'))));
   if (route === '/api/summary') return json(summary());
   if (route === '/api/rival' && !post) {
