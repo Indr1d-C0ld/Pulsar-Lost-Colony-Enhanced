@@ -365,7 +365,7 @@ const renderers = {
         ${g.escort ? `<div class="note"><b style="color:var(--warn)">SCORTA</b> «${esc(g.escort.ship)}» verso il settore ${g.escort.dest}, ${num(g.escort.reward)} Cr all'arrivo, entro il salto ${g.escort.until}</div>` : ''}
         ${(g.fleets || []).length ? `<h3>Flotte in movimento</h3><div class="row">${g.fleets.map((f) => `<span class="tag">${esc(f.kind)} ${esc(f.name)} → settore ${f.dest}</span>`).join('')}</div>` : ''}
         ${(g.board || []).length ? `<h3>Bacheca</h3>${g.board.map((o) => `<div class="note">${o.urgent ? '<b style="color:var(--bad)">URGENTE</b> ' : ''}${o.kind === 'taglia' ? '<b style="color:var(--warn)">TAGLIA</b> ' : ''}${esc(o.title)} · ${esc(o.issuer)} · ${num(o.reward)} Cr</div>`).join('')}` : ''}
-        <div class="row"><button class="btn bad" data-a="delsaga" data-seed="${g.seed}">Elimina cronaca</button></div></div>
+        <div class="row"><button class="btn" data-a="sagaver" data-seed="${g.seed}">Versioni precedenti</button><button class="btn bad" data-a="delsaga" data-seed="${g.seed}">Elimina cronaca</button></div></div>
         <div><h3>Notiziario</h3><div class="journal" style="--acc:var(--sci)">${(g.news || []).slice().reverse().slice(0, 10).map((n) => `<div><b>${esc((n.cat || '').toUpperCase())}</b>${esc(n.text)}</div>`).join('') || '<span class="empty">Nessuna notizia.</span>'}</div>
         ${(g.captainLog || []).length ? `<h3>Diario del capitano</h3><div class="journal" style="--acc:var(--cap)">${g.captainLog.slice().reverse().slice(0, 6).map((e) => `<div><b>${esc(e.stardate)}</b>${esc(e.text)}</div>`).join('')}</div>` : ''}
         ${(g.goals || []).length ? `<h3>Ambizioni</h3><div class="row">${g.goals.slice(-9).map((x) => `<span class="tag ${x.done ? '' : 'warn'}">${esc(x.id)} ${x.target}${x.done ? ' · raggiunta' : ''}</span>`).join('')}</div>` : ''}
@@ -422,7 +422,7 @@ const renderers = {
         <div class="cols2" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px 14px">
           <label class="field">Partite contemporanee (0 = libere)<input type="number" id="setMaxRooms" min="0" max="100" value="${c.maxRooms}"></label>
           <label class="field">Connessioni per indirizzo (0 = libere)<input type="number" id="setMaxAddr" min="0" max="16" value="${c.maxPerAddress}"></label>
-          <label class="field">Giorni di copie delle statistiche<input type="number" id="setBackupDays" min="1" max="365" value="${c.backupDays}"></label>
+          <label class="field">Giorni di copie giornaliere<input type="number" id="setBackupDays" min="1" max="365" value="${c.backupDays}"></label>
           <label class="field">Partite tenute nello storico<input type="number" id="setSessions" min="10" max="5000" value="${c.sessionsKept}"></label></div>
         <h3>AppId ammessi (vuoto = tutti)</h3><div class="row"><input type="text" id="setAppIds" class="grow" value="${esc((c.appIds || []).join(', '))}"></div>
         <div class="row end"><button class="btn" data-a="saveSettings" style="--acc:var(--cap)">Salva regolazioni</button></div>`, '--cap')}
@@ -497,6 +497,12 @@ document.addEventListener('click', async (e) => {
       case 'banip': { const v = await ask('Escludere un indirizzo', 'Nessuna connessione da questo indirizzo verrà accettata.', [{ label: 'Indirizzo IP' }, { label: 'Motivo', max: 120 }, { label: 'Durata', type: 'select', options: BANTIME }], '--arm', 'Escludi'); if (v && v[0]) await act('/api/ban', { address: v[0].trim(), reason: v[1], minutes: Number(v[2]) }); break; }
       case 'unban': await act(`/api/unban?${d.k}=${enc(d.v)}`); break;
       case 'note': { const v = await ask('Nota sul giocatore', 'Visibile solo nel pannello.', [{ label: 'Nota', type: 'textarea', value: d.notes }], '--sci', 'Salva'); if (v) await act(`/api/user/note?userId=${enc(d.user)}`, { notes: v[0] }); break; }
+      case 'sagaver': {
+        const vs = await api(`/api/saga/versions?seed=${d.seed}`);
+        if (!vs.length) { await ask('Versioni precedenti', `Galassia ${d.seed}: ancora nessuna. Se ne conserva una all'inizio di ogni sessione di gioco.`, [], '--eng', 'Chiudi'); break; }
+        const v = await ask('Tornare a una versione precedente?', `Galassia ${d.seed}. Lo stato attuale resta fra le versioni.`, [{ label: 'Versione', type: 'select', options: vs.map((x) => [x.name, `${when(x.updated)} · ${x.jumps} salti, onore ${x.onore}, ${x.bases} basi`]) }], '--eng', 'Ripristina');
+        if (v) await act(`/api/saga/restore?seed=${d.seed}&name=${enc(v[0])}`); break;
+      }
       case 'delsaga': if (await ask('Eliminare la cronaca?', `Galassia ${d.seed}: archi, fama e conseguenze in attesa.`, [], '--arm', 'Elimina')) await act(`/api/saga/delete?seed=${d.seed}`); break;
       case 'delrival': if (await ask('Eliminare la fazione rivale?', `Galassia ${d.seed}: alla prossima partita ne nascerà una nuova.`, [], '--arm', 'Elimina')) await act(`/api/rival/delete?seed=${d.seed}`); break;
       case 'delplayer': if (await ask(`Eliminare il profilo di ${d.name}?`, 'Esce dalla classifica; tornerà alla prossima sincronizzazione del giocatore.', [], '--arm', 'Elimina')) await act(`/api/player/delete?id=${enc(d.id)}`); break;

@@ -60,6 +60,8 @@ namespace Melchior
         static string Cap(string s) => char.ToUpper(s[0]) + s[1..];
 
         static readonly List<int> foes = new(); static int boss = -1, foeSector = -1;
+        // Dopo un caricamento o un cambio di partita (Saga): le navi di prima non ci sono più, la battaglia ricomincia all'arrivo.
+        internal static void ResetBattle() { foes.Clear(); boss = foeSector = -1; if (C != null) C.spawned = false; }
         public static void Tick()
         {
             if (!Host || !Saga.Loaded || Stations.MyShip == null) return;

@@ -120,8 +120,11 @@ namespace Melchior
         }
         public static void DropHunt() { Saga.State.hunt = null; Saga.MarkDirty(); GalaxyView.Dirty(); }
         static float nextHunt;
+        // Dopo un caricamento o un cambio di partita (Saga): le navi di prima non ci sono più, la battaglia ricomincia all'arrivo.
+        internal static void ResetBattle() { if (Saga.State.hunt != null) { Saga.State.hunt.spawned = false; Saga.State.hunt.shipId = -1; } }
         public static void HuntTick()
         {
+            if (!Host || !Saga.Loaded || Stations.MyShip == null) return; // senza la nostra nave il bersaglio non risulta abbattuto, solo assente
             var h = Saga.State.hunt; if (h == null || !h.accepted || UnityEngine.Time.time < nextHunt) return; nextHunt = UnityEngine.Time.time + 1f;
             var me = Stations.MyShip; bool warp = false; try { warp = me.InWarp; } catch { }
             int sec = -1; try { sec = PLServer.GetCurrentSector().ID; } catch { }

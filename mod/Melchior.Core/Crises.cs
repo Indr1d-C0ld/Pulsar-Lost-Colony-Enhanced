@@ -31,6 +31,8 @@ namespace Melchior
         static float Power() => Stations.MyShip == null ? 1f : Director.Power(Stations.MyShip, out _, out _);
         static long nextTick; static readonly System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();
         static readonly List<int> guards = new(); static int guardSector = -1;
+        // Dopo un caricamento o un cambio di partita (Saga): le navi di prima non ci sono più, la battaglia ricomincia all'arrivo.
+        internal static void ResetBattle() { guards.Clear(); guardSector = -1; if (Saga.State.crisis != null) Saga.State.crisis.spawned = false; }
 
         // prossima crisi: memorizzata come salto (nello stato della cronaca, voce "crises" con "next:<salto>")
         static int NextAt

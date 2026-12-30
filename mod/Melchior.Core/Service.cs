@@ -141,7 +141,7 @@ namespace Melchior
     {
         public static RankingConfig Cfg = new(); public static ServiceProfile Me = new();
         public static List<BoardRow> Board = new(); public static string BoardStat = "points"; public static string BoardStatus = "in attesa del relay";
-        static string savePath = ""; static bool dirty; static readonly HttpClient http = new() { Timeout = TimeSpan.FromSeconds(4) };
+        static string savePath = ""; static bool dirty, canSave = true; static readonly HttpClient http = new() { Timeout = TimeSpan.FromSeconds(4) };
         static readonly System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();
         static long nextPoll, nextSync = 8000, nextSave;
         static int lastJumps = -1, lastBlind = -1, lastKills = -1, lastSpent = -1; static float lastHull = -1, lastShields = -1; static bool wasInRoom;
@@ -159,15 +159,18 @@ namespace Melchior
                 if (File.Exists(cfg))
                 {
                     Cfg = JsonSerializer.Deserialize<RankingConfig>(File.ReadAllText(cfg), json) ?? new RankingConfig();
+                    if (Cfg.Stats == null || Cfg.Ranks == null || Cfg.Specs == null) throw new InvalidDataException("mancano statistiche, gradi o specializzazioni");
                     // statistiche nuove delle versioni successive: si aggiungono alla configurazione esistente
                     var have = Cfg.Stats.Select(x => x.Id).ToHashSet(); var add = new RankingConfig().Stats.Where(x => !have.Contains(x.Id)).ToArray();
-                    if (add.Length > 0) { Cfg.Stats = Cfg.Stats.Concat(add).ToArray(); File.WriteAllText(cfg, JsonSerializer.Serialize(Cfg, json)); }
+                    if (add.Length > 0) { Cfg.Stats = Cfg.Stats.Concat(add).ToArray(); SafeFile.Write(cfg, JsonSerializer.Serialize(Cfg, json)); }
                 }
-                else File.WriteAllText(cfg, JsonSerializer.Serialize(Cfg, json));
-                if (File.Exists(savePath)) Me = JsonSerializer.Deserialize<ServiceProfile>(File.ReadAllText(savePath), json) ?? new ServiceProfile();
-                else dirty = true;
+                else SafeFile.Write(cfg, JsonSerializer.Serialize(Cfg, json));
             }
-            catch (Exception e) { Plugin.L.LogError("Stato di servizio non caricato: " + e.Message); }
+            catch (Exception e) { Plugin.L.LogError("melchior.ranking.json non valido, uso i valori predefiniti (il file resta com'è, da correggere): " + e.Message); Cfg = new RankingConfig(); }
+            // la carriera si legge a parte: un errore nella configurazione non deve toccarla
+            var me = SafeFile.Load<ServiceProfile>(savePath, json, "Stato di servizio", out canSave);
+            if (me == null) dirty = true;
+            else { me.Stats ??= new(); me.Talents ??= new(); if (string.IsNullOrEmpty(me.Id)) me.Id = new ServiceProfile().Id; Me = me; }
             Plugin.L.LogInfo($"Stato di servizio: {Cfg.Stats.Length} statistiche, {Cfg.Ranks.Length} gradi, {Cfg.Specs.Length} specializzazioni. Grado attuale: {Rank().Name} ({Points():0} punti).");
         }
 
@@ -228,7 +231,8 @@ namespace Melchior
 
         public static void Save()
         {
-            try { File.WriteAllText(savePath, JsonSerializer.Serialize(Me, json)); dirty = false; }
+            if (!canSave) { dirty = false; return; }
+            try { SafeFile.Write(savePath, JsonSerializer.Serialize(Me, json)); dirty = false; }
             catch (Exception e) { Plugin.L.LogError("Stato di servizio non salvato: " + e.Message); }
         }
 

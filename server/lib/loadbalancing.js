@@ -43,7 +43,7 @@ class Room {
     }
     const bar = msg.indexOf('|'); const id = Number(msg.slice(0, bar)); if (bar <= 0 || !Number.isInteger(id)) return;
     const values = {};
-    for (const part of msg.slice(bar + 1).split(';')) { const eq = part.indexOf('='); if (eq > 0) { const v = Number(part.slice(eq + 1)); if (isFinite(v)) values[part.slice(0, eq).slice(0, 32)] = v; } }
+    for (const part of msg.slice(bar + 1).split(';')) { const eq = part.indexOf('='); if (eq > 0 && part[0] !== '@') { const v = Number(part.slice(eq + 1)); if (isFinite(v)) values[part.slice(0, eq).slice(0, 32)] = v; } }
     if (Object.keys(values).length === 0) this.ships.delete(id); else if (this.ships.size < 64 || this.ships.has(id)) this.ships.set(id, { values, at: Date.now() });
   }
   tick() { const now = Date.now(); if (now - this.rateStart >= 5000) { this.rate = this.rateCount / ((now - this.rateStart) / 1000); this.rateCount = 0; this.rateStart = now; } }

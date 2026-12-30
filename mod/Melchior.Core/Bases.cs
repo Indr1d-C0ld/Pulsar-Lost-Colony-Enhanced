@@ -214,6 +214,8 @@ namespace Melchior
             News.Post("flotta", $"{b.name}, base della «{Ship()}», è sotto attacco.");
         }
         static readonly List<int> foes = new(); static int foeSector = -1;
+        // Dopo un caricamento o un cambio di partita (Saga): le navi di prima non ci sono più, la battaglia ricomincia all'arrivo.
+        internal static void ResetBattle() { foes.Clear(); foeSector = -1; foreach (var b in Saga.State.bases) b.spawned = false; }
         static void Defend(int sec, bool warp)
         {
             var b = All.FirstOrDefault(x => x.raidUntil >= 0 && x.sector == sec); if (b == null) { if (foes.Count > 0 && (sec != foeSector || warp)) { foes.Clear(); foreach (var x in All.Where(x => x.spawned)) x.spawned = false; } return; }

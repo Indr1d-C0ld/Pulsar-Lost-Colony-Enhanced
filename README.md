@@ -640,19 +640,24 @@ Il gioco è **interamente in italiano**: 10.690 stringhe tradotte con glossario 
 
 Un server Node.js, senza dipendenze esterne, che parla il protocollo di **Photon PUN** (GpBinary 1.6 su TCP, scambio di chiavi Diffie-Hellman e cifratura AES): master server con lobby ed elenco partite, game server con stanze, proprietà, cache degli eventi e passaggio dell'host. In più:
 
-- **classifica** e **statistiche globali** inviate dai giocatori, con copia di sicurezza giornaliera;
+- **classifica** e **statistiche globali** inviate dai giocatori;
 - **fazioni rivali** e **cronache delle galassie** persistenti;
+- **copie di sicurezza** giornaliere di statistiche e cronache; di ogni galassia si conservano anche le ultime dieci versioni, una per sessione di gioco, ripristinabili dalla console;
 - **telemetria di plancia** letta dagli eventi delle stazioni, **giornale di bordo** e **storico delle partite**;
 - **annunci** a schermo, messaggi privati, avvisi, espulsioni ed **esclusioni** (anche a tempo e per indirizzo);
 - **modalità manutenzione**, regolazioni dal vivo, riavvio pulito che salva tutto su disco.
 
 Gira come servizio utente systemd su **Balthasar**, la macchina della rete di casa.
 
+**I salvataggi non si perdono per un guasto.** Ogni cronaca ha un numero di revisione: chi salva dichiara da quale è partito, e uno stato vecchio o vuoto viene rifiutato. Il mod salva una galassia solo dopo averla letta; se il relay non risponde, la galassia viva resta in attesa (l'equipaggio viene avvisato) e riprende da sola. Un file di dati illeggibile viene messo da parte e si riparte dalla copia più recente. Una richiesta HTTP malformata riceve un errore e non ferma le partite.
+
+**Stazioni sincronizzate.** Lo stato completo di una nave lo trasmette solo l'host; gli altri giocatori mandano il singolo comando che hanno toccato, così due regolazioni contemporanee convivono. Tutti i giocatori devono avere la stessa versione del mod.
+
 ---
 
 ## Console di amministrazione
 
-All'indirizzo `http://balthasar.local:4580/` c'è la console di gestione del server, nello stesso stile LCARS delle postazioni di bordo. È **riservata**: utente e password (salvata solo come hash scrypt), sessione in cookie protetto, blocco progressivo dopo i tentativi falliti, registro di ogni azione dell'amministratore. Nella scheda di ogni galassia compaiono anche la borsa delle merci (stiva, guadagni, ultimi carichi dei mercanti NPC), la logistica (viveri, medicinali, paghe arretrate), la ricerca, i porti con prosperità, sicurezza ed eventi, i capitani NPC conosciuti con livello, stile e talenti, le conoscenze del traffico e la scorta in corso. Il relay accetta cronache fino a 1,5 MB.
+All'indirizzo `http://balthasar.local:4580/` c'è la console di gestione del server, nello stesso stile LCARS delle postazioni di bordo. È **riservata**: utente e password (salvata solo come hash scrypt), sessione in cookie protetto, blocco progressivo dopo i tentativi falliti, registro di ogni azione dell'amministratore. Nella scheda di ogni galassia compaiono anche la borsa delle merci (stiva, guadagni, ultimi carichi dei mercanti NPC), la logistica (viveri, medicinali, paghe arretrate), la ricerca, i porti con prosperità, sicurezza ed eventi, i capitani NPC conosciuti con livello, stile e talenti, le conoscenze del traffico e la scorta in corso. Il pulsante **Versioni precedenti** riporta una galassia a una sessione passata. Il relay accetta cronache fino a 1,5 MB.
 
 ![Console di amministrazione: plancia](docs/console-plancia.png)
 
@@ -740,7 +745,7 @@ In `BepInEx/config/melchior.core.cfg`, sezione `[Relay]`: `Host = balthasar.loca
 
 ## Configurazione
 
-Tutti i file si trovano in `BepInEx/config/` e vengono creati con i valori predefiniti al primo avvio.
+Tutti i file si trovano in `BepInEx/config/` e vengono creati con i valori predefiniti al primo avvio. Un errore di scrittura in un file di configurazione fa usare i valori predefiniti per quella sessione, senza toccare il file né i progressi. Carriera e obiettivi (`melchior.service.json`, `melchior.achievements.progress.json`) hanno una copia `.bak` dell'ultimo avvio.
 
 | File | Contenuto |
 |---|---|
@@ -759,7 +764,8 @@ Tutti i file si trovano in `BepInEx/config/` e vengono creati con i valori prede
 ```bash
 mod/Melchior.Core/build.sh          # compila il plugin (csc dell'SDK .NET, senza NuGet) e lo copia nel gioco
 mod/tools/sig.sh Assembly-CSharp 'PLShipStats' 'Hull'   # firme interop di tipi e membri del gioco
-node server/test/smoke.js           # collaudo end-to-end del relay: protocollo, partite, amministrazione, accesso
+node server/test/smoke.js           # collaudo end-to-end del relay: protocollo, partite, amministrazione, accesso, cronache, richieste malformate
+mod/test/prova.sh                   # collaudo del mod fuori dal gioco: cronaca, carriera, battaglie da riprendere, stazioni fra tre macchine
 ```
 
 **Prove in gioco senza mouse né tastiera.** Con `DevConsole = true` il plugin esegue i comandi scritti in `BepInEx/config/melchior.cmd`; gli script in `mod/tools/prova/` li usano per avviare una partita in finestra, entrare a bordo, aprire i pannelli, scattare schermate e provare missioni e archi:
@@ -797,9 +803,10 @@ Il progetto Ghidra e le uscite (`re/out`) non sono nel repository: si rigenerano
 
 | Percorso | Contenuto |
 |---|---|
-| `mod/Melchior.Core/` | Il plugin (78 file, circa 20.000 righe): `Stations.cs` (stazioni e pannelli LCARS), `Director.cs`, `Missions.cs`, `Saga.cs` (stato salvato), `Rivals.cs`, `Bots.cs` e `CrewMind.cs` (mente dell'equipaggio), `Rarity.cs` e `Loot.cs` (bottino), `Traffic.cs` e `Derelicts.cs`, `Mysteries.cs` (indagini), `Passengers.cs` e `PassengersWalk.cs`, `Wear.cs` (usura), `Fabrication.cs` (officina), `Voices.cs`, `HudSkin.cs`, `Janitor.cs` e `HeapScan.cs` (memoria), `Achievements.cs`, `Service.cs`, `Ui.cs`, `DevConsole.cs`, `Plugin.cs` |
+| `mod/Melchior.Core/` | Il plugin (79 file, circa 20.000 righe): `Stations.cs` (stazioni e pannelli LCARS), `Director.cs`, `Missions.cs`, `Saga.cs` (stato salvato), `Rivals.cs`, `Bots.cs` e `CrewMind.cs` (mente dell'equipaggio), `Rarity.cs` e `Loot.cs` (bottino), `Traffic.cs` e `Derelicts.cs`, `Mysteries.cs` (indagini), `Passengers.cs` e `PassengersWalk.cs`, `Wear.cs` (usura), `Fabrication.cs` (officina), `Voices.cs`, `HudSkin.cs`, `Janitor.cs` e `HeapScan.cs` (memoria), `SafeFile.cs` (salvataggi personali), `Achievements.cs`, `Service.cs`, `Ui.cs`, `DevConsole.cs`, `Plugin.cs` |
 | `mod/i18n/` | Traduzione italiana: blocchi di testo, glossario, correzioni, script di controllo e generazione |
 | `mod/achievements/` | Definizioni e icone degli obiettivi |
+| `mod/test/` | Collaudo del mod fuori dal gioco |
 | `mod/tools/` | Lettore delle firme interop, script di prova in gioco, generatore delle icone degli obiettivi, cottura del font del terminale, modello GLB di controllo |
 | `mod/pacchetto.sh`, `mod/play.sh` | Pacchetto per altri PC e avvio sotto Wine |
 | `server/` | Subspace Relay: `server.js`, `lib/` (protocollo, partite, accesso, telemetria, rivali), `admin.html`, `test/`, `deploy/` |

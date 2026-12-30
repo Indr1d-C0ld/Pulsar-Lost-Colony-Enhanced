@@ -28,7 +28,7 @@ namespace Melchior
         public static Dictionary<string, AchState> State = new();
         public static readonly Queue<AchDef> Toasts = new();
         public static string IconDir = "";
-        static string savePath = "";
+        static string savePath = ""; static bool canSave = true;
         static readonly HashSet<string> unknownStats = new();
         static readonly JsonSerializerOptions json = new()
         {
@@ -43,15 +43,18 @@ namespace Melchior
             try
             {
                 Defs = JsonSerializer.Deserialize<List<AchDef>>(File.ReadAllText(Path.Combine(pluginDir, "achievements", "achievements.json")), json) ?? new();
-                if (File.Exists(savePath)) State = JsonSerializer.Deserialize<Dictionary<string, AchState>>(File.ReadAllText(savePath), json) ?? new();
             }
             catch (Exception e) { Plugin.L.LogError("Obiettivi non caricati: " + e.Message); }
+            // i progressi si leggono a parte: un errore nelle definizioni non deve toccarli
+            State = SafeFile.Load<Dictionary<string, AchState>>(savePath, json, "Progressi degli obiettivi", out canSave) ?? new();
+            foreach (var id in State.Where(x => x.Value == null).Select(x => x.Key).ToList()) State.Remove(id);
             Plugin.L.LogInfo($"Obiettivi: {Defs.Count} definiti, {State.Values.Count(s => s.Done)} raggiunti.");
         }
 
         static void Save()
         {
-            try { File.WriteAllText(savePath, JsonSerializer.Serialize(State, json)); }
+            if (!canSave) return;
+            try { SafeFile.Write(savePath, JsonSerializer.Serialize(State, json)); }
             catch (Exception e) { Plugin.L.LogError("Progressi degli obiettivi non salvati: " + e.Message); }
         }
 

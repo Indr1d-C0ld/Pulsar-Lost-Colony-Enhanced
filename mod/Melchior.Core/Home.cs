@@ -80,6 +80,8 @@ namespace Melchior
         }
 
         static readonly List<int> foes = new(); static int foeSector = -1;
+        // Dopo un caricamento o un cambio di partita (Saga): le navi di prima non ci sono più, la battaglia ricomincia all'arrivo.
+        internal static void ResetBattle() { foes.Clear(); foeSector = -1; if (Saga.State.home != null) Saga.State.home.spawned = false; }
         static void Defend(PLShipInfo ship)
         {
             float p = Director.Power(ship, out _, out _); foes.Clear(); foeSector = H.sector;

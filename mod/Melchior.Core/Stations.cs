@@ -309,6 +309,7 @@ namespace Melchior
 
         static void SetLocal(int ship, string id, float v)
         {
+            if (!float.IsFinite(v)) return;
             if (!IsDynamic(id)) { var c = Find(id); if (c == null) return; v = Math.Clamp(v, c.Min, c.Max); }
             if (!state.TryGetValue(ship, out var d)) state[ship] = d = new Dictionary<string, float>();
             if (Math.Abs(v) < 0.001f) d.Remove(id); else d[id] = v;
@@ -405,12 +406,12 @@ namespace Melchior
 
         public static void SetQuiet(int ship, string id, float v) => SetLocal(ship, id, v); // senza invio immediato: lo ripete il ciclo dell'host
 
-        public static void Set(int ship, string id, float v) { SetLocal(ship, id, v); Broadcast(ship); if (!IsDynamic(id)) Service.Add("stazioni.regolazioni", 1); }
+        public static void Set(int ship, string id, float v) { SetLocal(ship, id, v); Share(ship, id); if (!IsDynamic(id)) Service.Add("stazioni.regolazioni", 1); }
 
         public static void ApplyPreset(int ship, StationPreset p)
         {
             foreach (var c in Cfg.Controls) SetLocal(ship, c.Id, p.Values.TryGetValue(c.Id, out var v) ? v : 0f);
-            Broadcast(ship); Service.Add("stazioni.assetti", 1);
+            Share(ship, Cfg.Controls.Select(c => c.Id).ToArray()); Service.Add("stazioni.assetti", 1);
             try
             {
                 if (p.Alert >= 0 && PhotonNetwork.isMasterClient && PLServer.Instance != null) PLServer.Instance.MasterClientShipSetAlertLevel(ship, p.Alert);
@@ -513,11 +514,74 @@ namespace Melchior
         }
 
         // ---- rete
+        // Lo stato completo di una nave («nave|comando=valore;…») lo trasmette solo l'host, che simula nucleo, danni e timer.
+        // Gli altri mandano soltanto i comandi che hanno toccato («set|nave|numero|comando=valore;…»): così due regolazioni
+        // contemporanee convivono e nessuno riporta indietro i valori dell'host. Nello stato l'host conferma l'ultima modifica
+        // ricevuta da ciascuno («@attore=numero»): finché manca la conferma, chi l'ha fatta tiene il proprio valore.
+        static readonly Dictionary<(int ship, string id), (int seq, float v, long until)> pending = new();
+        static readonly Dictionary<(int ship, int actor), int> acks = new();
+        static readonly HashSet<int> announced = new(); // navi trasmesse nell'ultimo giro: quando restano senza regolazioni va detto un'ultima volta
+        static int editSeq, myActor = -1; static bool wasInRoom;
+        const long PendingMs = 5000;
+
+        static void Share(int ship, params string[] ids)
+        {
+            bool room = false, host = false; try { room = PhotonNetwork.inRoom; host = room && PhotonNetwork.isMasterClient; } catch { }
+            if (!room) return;
+            if (host) { Broadcast(ship); return; }
+            try { PhotonNetwork.RaiseEvent(EventCode, (Il2CppSystem.Object)EncodeEdit(ship, ids), true, new RaiseEventOptions { Receivers = ReceiverGroup.Others }); }
+            catch (Exception e) { Plugin.L.LogWarning("Regolazioni non inviate: " + e.Message); }
+        }
+
+        static string EncodeEdit(int ship, string[] ids)
+        {
+            int n = ++editSeq; long until = clock.ElapsedMilliseconds + PendingMs;
+            var sb = new StringBuilder("set|").Append(ship).Append('|').Append(n).Append('|');
+            foreach (var id in ids)
+            {
+                float v = Get(ship, id); pending[(ship, id)] = (n, v, until); // zero compreso: vuol dire «comando a riposo»
+                sb.Append(id).Append('=').Append(v.ToString("0.###", CultureInfo.InvariantCulture)).Append(';');
+            }
+            return sb.ToString();
+        }
+
+        static IEnumerable<(string id, float v)> Pairs(string text)
+        {
+            foreach (var part in text.Split(';', StringSplitOptions.RemoveEmptyEntries))
+            {
+                int eq = part.IndexOf('=');
+                if (eq > 0 && float.TryParse(part.AsSpan(eq + 1), NumberStyles.Float, CultureInfo.InvariantCulture, out float v)) yield return (part[..eq], v);
+            }
+        }
+
+        // Una modifica fatta da un altro giocatore: tocca solo i comandi indicati.
+        static void ApplyEdit(string msg, int sender, bool host)
+        {
+            var p = msg.Split('|', 4); if (p.Length < 4 || !int.TryParse(p[1], out int ship) || !int.TryParse(p[2], out int n)) return;
+            foreach (var (id, v) in Pairs(p[3])) SetLocal(ship, id, v);
+            if (host) { acks[(ship, sender)] = n; nextSync = Math.Min(nextSync, clock.ElapsedMilliseconds + 250); } // conferma quasi subito
+        }
+
+        // Lo stato completo trasmesso dall'host, con sopra le nostre modifiche che non ha ancora ricevuto.
+        static void ApplyState(string msg)
+        {
+            int bar = msg.IndexOf('|'); if (bar <= 0 || !int.TryParse(msg.AsSpan(0, bar), out int ship)) return;
+            state.Remove(ship); int confirmed = 0;
+            foreach (var (id, v) in Pairs(msg[(bar + 1)..]))
+                if (id[0] != '@') SetLocal(ship, id, v); else if (int.TryParse(id.AsSpan(1), out int actor) && actor == myActor) confirmed = (int)v;
+            long now = clock.ElapsedMilliseconds;
+            foreach (var (key, e) in pending.Where(x => x.Key.ship == ship).ToArray())
+                if (e.seq <= confirmed || now >= e.until) pending.Remove(key); else SetLocal(ship, key.id, e.v);
+        }
+
+        static void ForgetRoom() { state.Clear(); pending.Clear(); acks.Clear(); announced.Clear(); }
+
         static string Encode(int ship)
         {
             var sb = new StringBuilder().Append(ship).Append('|');
             if (state.TryGetValue(ship, out var d))
                 foreach (var (id, v) in d) sb.Append(id).Append('=').Append(v.ToString("0.##", CultureInfo.InvariantCulture)).Append(';');
+            foreach (var (key, n) in acks) if (key.ship == ship) sb.Append('@').Append(key.actor).Append('=').Append(n).Append(';');
             return sb.ToString();
         }
 
@@ -531,7 +595,7 @@ namespace Melchior
             catch (Exception e) { Plugin.L.LogWarning("Regolazioni non inviate: " + e.Message); }
         }
 
-        public static void Receive(string msg)
+        public static void Receive(string msg, int sender)
         {
             if (msg.StartsWith("msg|"))
             {
@@ -569,14 +633,10 @@ namespace Melchior
                 if (lp.Length == 3 && me != null && int.TryParse(lp[1], out int ls) && ls == me.ShipID) { AddJournal(lp[2]); Panels.RefreshAll(); }
                 return;
             }
-            int bar = msg.IndexOf('|'); if (bar <= 0 || !int.TryParse(msg.AsSpan(0, bar), out int ship)) return;
-            state.Remove(ship);
-            foreach (var part in msg[(bar + 1)..].Split(';', StringSplitOptions.RemoveEmptyEntries))
-            {
-                int eq = part.IndexOf('=');
-                if (eq > 0 && float.TryParse(part.AsSpan(eq + 1), NumberStyles.Float, CultureInfo.InvariantCulture, out float v)) SetLocal(ship, part[..eq], v);
-            }
-            Panels.RefreshAll();
+            bool host = PhotonNetwork.isMasterClient;
+            if (msg.StartsWith("set|")) { ApplyEdit(msg, sender, host); Panels.RefreshAll(); return; }
+            if (host || PhotonNetwork.masterClient?.ID != sender) return; // lo stato completo vale solo se viene dall'host
+            myActor = PhotonNetwork.player.ID; ApplyState(msg); Panels.RefreshAll();
         }
 
         static long nextSim; static readonly System.Random simRng = new();
@@ -585,11 +645,15 @@ namespace Melchior
         public static void Tick()
         {
             long now = clock.ElapsedMilliseconds;
-            bool host = false; try { host = PhotonNetwork.inRoom && PhotonNetwork.isMasterClient; } catch { }
+            bool room = false, host = false; try { room = PhotonNetwork.inRoom; host = room && PhotonNetwork.isMasterClient; } catch { }
+            if (wasInRoom && !room) ForgetRoom(); // le navi della partita appena lasciata non esistono più
+            wasInRoom = room;
             if (host && Cfg.Core.Enabled && now >= nextSim) { nextSim = now + 1000; try { SimulateCores(); } catch (Exception e) { Plugin.L.LogWarning("Nucleo: " + e.Message); } }
-            if (state.Count == 0 || now < nextSync) return;
+            if (now < nextSync) return;
             nextSync = now + (state.Values.Any(d => d.Keys.Any(IsDynamic)) ? 2000 : 6000);
-            if (host) foreach (var ship in state.Keys.ToArray()) BroadcastRaw(ship);
+            if (!host) { announced.Clear(); return; }
+            foreach (var ship in state.Keys.Union(announced).ToArray()) Broadcast(ship);
+            announced.Clear(); announced.UnionWith(state.Keys);
         }
 
         static void SimulateCores()
@@ -704,10 +768,6 @@ namespace Melchior
             if (Math.Abs(np - pos) > 0.001f) SetLocal(ship, "plx_pos", np);
             if (pos < 100f && np >= 100f) { LogEvent(ship, "Pilota: posizione d'ingaggio consolidata"); Service.Add("pilota.posizioni", 1); Initiative(ship, Cfg.Captain.GainPerSuccess); }
         }
-
-        static void BroadcastRaw(int ship) => Broadcast(ship);
-
-        public static void Clear() { state.Clear(); Journal.Clear(); }
     }
 
     [HarmonyPatch(typeof(NetworkingPeer), nameof(NetworkingPeer.OnEvent))]
@@ -719,7 +779,9 @@ namespace Melchior
             try
             {
                 var data = photonEvent[245]; // 245 = contenuto dell'evento
-                if (data != null) Stations.Receive(Il2CppInterop.Runtime.IL2CPP.Il2CppStringToManaged(data.Pointer));
+                var from = photonEvent[254]; // 254 = numero dell'attore che lo ha mandato (int)
+                int sender = from == null ? -1 : System.Runtime.InteropServices.Marshal.ReadInt32(Il2CppInterop.Runtime.IL2CPP.il2cpp_object_unbox(from.Pointer));
+                if (data != null) Stations.Receive(Il2CppInterop.Runtime.IL2CPP.Il2CppStringToManaged(data.Pointer), sender);
             }
             catch (Exception e) { Plugin.L.LogWarning("Regolazioni ricevute non valide: " + e.Message); }
         }

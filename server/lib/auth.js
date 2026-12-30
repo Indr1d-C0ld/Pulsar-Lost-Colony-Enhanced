@@ -27,8 +27,10 @@ class Auth {
   }
   get configured() { return !!(this.cfg.adminUser && this.cfg.adminPassHash); }
 
+  // I cookie arrivano anche da altri servizi dello stesso host: uno malformato si legge così com'è, senza errori.
   static cookies(req) {
-    const out = {}; for (const part of String(req.headers.cookie || '').split(';')) { const i = part.indexOf('='); if (i > 0) out[part.slice(0, i).trim()] = decodeURIComponent(part.slice(i + 1).trim()); }
+    const decode = (v) => { try { return decodeURIComponent(v); } catch { return v; } };
+    const out = {}; for (const part of String(req.headers.cookie || '').split(';')) { const i = part.indexOf('='); if (i > 0) out[part.slice(0, i).trim()] = decode(part.slice(i + 1).trim()); }
     return out;
   }
   static ip(req) { return String(req.socket.remoteAddress || '').replace(/^::ffff:/, ''); }

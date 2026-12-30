@@ -64,15 +64,29 @@ function log(...a) {
 }
 
 // ---------------------------------------------------------------- dati persistenti
-function load(name, fallback) { try { return JSON.parse(fs.readFileSync(path.join(dataDir, name), 'utf8')); } catch { return fallback; } }
+// Un file che manca è un archivio nuovo; uno illeggibile no: lo si mette da parte e si riparte dalla copia giornaliera più recente.
+const backupDir = path.join(dataDir, 'backup');
+const dailyCopies = (prefix) => { try { return fs.readdirSync(backupDir).filter((x) => new RegExp(`^${prefix}-\\d{4}-\\d\\d-\\d\\d\\.json$`).test(x)).sort(); } catch { return []; } };
+function load(name, fallback, daily = '') {
+  const f = path.join(dataDir, name); let text;
+  try { text = fs.readFileSync(f, 'utf8'); } catch (e) { if (e.code === 'ENOENT') return fallback; throw e; } // non leggibile (permessi, disco): meglio non partire che ripartire da zero
+  try { return JSON.parse(text); } catch (e) {
+    const aside = `${f}.illeggibile-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}`;
+    fs.copyFileSync(f, aside); log(`[dati] ${name} illeggibile (${e.message}): messo da parte in ${path.basename(aside)}`);
+  }
+  for (const x of daily ? dailyCopies(daily).reverse() : []) {
+    try { const v = JSON.parse(fs.readFileSync(path.join(backupDir, x), 'utf8')); log(`[dati] ${name} ripreso dalla copia ${x}`); return v; } catch { /* si prova la precedente */ }
+  }
+  return fallback;
+}
 function save(name, value) {
   try { fs.mkdirSync(dataDir, { recursive: true }); const f = path.join(dataDir, name); fs.writeFileSync(f + '.tmp', JSON.stringify(value)); fs.renameSync(f + '.tmp', f); }
   catch (e) { log(`[dati] ${name} non salvato:`, e.message); }
 }
 const statsFile = cfg.statsFile ? path.basename(cfg.statsFile) : 'stats.json';
-let players = load(statsFile, {});
+let players = load(statsFile, {}, 'stats');
 let sessions = load('sessions.json', []);
-let sagas = load('sagas.json', {}); // cronaca di ogni galassia (archi, fama, conseguenze), scritta dall'host della partita
+let sagas = load('sagas.json', {}, 'saghe'); // cronaca di ogni galassia (archi, fama, conseguenze), scritta dall'host della partita
 let users = load('users.json', {}); // registro dei giocatori visti dal server: nomi, indirizzi, accessi, note
 let audit = load('audit.json', []);  // azioni dell'amministratore
 const dirty = new Set();
@@ -166,20 +180,20 @@ function summary() {
 }
 
 // ---------------------------------------------------------------- copie di sicurezza
-const backupDir = path.join(dataDir, 'backup');
-function backup() { // giornaliera, solo statistiche
-  try {
-    const f = path.join(backupDir, `stats-${today()}.json`);
-    if (!Object.keys(players).length || fs.existsSync(f)) return;
-    fs.mkdirSync(backupDir, { recursive: true }); fs.writeFileSync(f, JSON.stringify(players));
-    const old = fs.readdirSync(backupDir).filter((x) => /^stats-\d{4}-\d\d-\d\d\.json$/.test(x)).sort().slice(0, -Math.max(1, cfg.backupDays));
-    for (const x of old) fs.unlinkSync(path.join(backupDir, x));
-    log(`[dati] copia di sicurezza delle statistiche: ${path.basename(f)}`);
-  } catch (e) { log('[dati] copia di sicurezza fallita:', e.message); }
+function backup() { // giornaliera: statistiche dei giocatori e cronache delle galassie
+  for (const [prefix, data, what] of [['stats', players, 'statistiche'], ['saghe', sagas, 'cronache']]) {
+    try {
+      const f = path.join(backupDir, `${prefix}-${today()}.json`);
+      if (!Object.keys(data).length || fs.existsSync(f)) continue;
+      fs.mkdirSync(backupDir, { recursive: true }); fs.writeFileSync(f + '.tmp', JSON.stringify(data)); fs.renameSync(f + '.tmp', f);
+      for (const x of dailyCopies(prefix).slice(0, -Math.max(1, cfg.backupDays))) fs.unlinkSync(path.join(backupDir, x));
+      log(`[dati] copia di sicurezza delle ${what}: ${path.basename(f)}`);
+    } catch (e) { log(`[dati] copia di sicurezza delle ${what} fallita:`, e.message); }
+  }
 }
 function fullBackup() { // completa, su richiesta
   flush();
-  const bundle = { made: Date.now(), players, sessions, sagas, rivals: rivals.data, users, bans: { users: [...hub.bans.users], addresses: [...hub.bans.addresses] } };
+  const bundle = { made: Date.now(), players, sessions, sagas, rivals: rivals.data, challenges: challenge.data, legacy, audit, users, bans: { users: [...hub.bans.users], addresses: [...hub.bans.addresses] } };
   fs.mkdirSync(backupDir, { recursive: true });
   const name = `completo-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.json`;
   fs.writeFileSync(path.join(backupDir, name), JSON.stringify(bundle));
@@ -193,16 +207,52 @@ function backups() {
 }
 backup(); setInterval(backup, 3600000).unref();
 
+// ---- cronache: ogni salvataggio dichiara la revisione da cui parte, così uno stato vecchio o vuoto non cancella quello buono
+const SAGA_VERSIONS = 10; // versioni precedenti conservate per ogni galassia, una per sessione di gioco
+const sagaDir = path.join(dataDir, 'saghe');
+const sagaRev = (x) => (x ? Math.max(1, Number(x.rev) || 0) : 0);
+const sagaVersions = (seed) => { try { return fs.readdirSync(sagaDir).filter((x) => x.replace(/_\d+\.json$/, '') === String(seed) && x.endsWith('.json')).sort((a, b) => Number(a.split('_')[1].slice(0, -5)) - Number(b.split('_')[1].slice(0, -5))); } catch { return []; } };
+function archiveSaga(seed) {
+  const x = sagas[seed]; if (!x || !x.state) return;
+  try {
+    fs.mkdirSync(sagaDir, { recursive: true }); const f = path.join(sagaDir, `${seed}_${Date.now()}.json`);
+    fs.writeFileSync(f + '.tmp', JSON.stringify(x)); fs.renameSync(f + '.tmp', f);
+    for (const old of sagaVersions(seed).slice(0, -SAGA_VERSIONS)) fs.unlinkSync(path.join(sagaDir, old));
+  } catch (e) { log(`[dati] versione precedente della galassia ${seed} non conservata:`, e.message); }
+}
+function putSaga(seed, o, asked, writer) {
+  const cur = sagas[seed], rev = sagaRev(cur);
+  if (cur) {
+    // chi non dichiara la revisione (mod più vecchi) non può comunque far tornare indietro il viaggio
+    const stale = asked === null ? (Number((cur.state || {}).jumps) || 0) > (Number(o.jumps) || 0) : asked < rev && !(writer && writer === cur.writer); // più avanti di noi: il relay ha ripreso una copia, vale chi sta giocando
+    if (stale) { log(`[cronaca] galassia ${seed}: rifiutato un salvataggio superato (revisione ${asked === null ? 'non dichiarata' : asked}, qui ${rev})`); return { ok: false, error: 'versione superata', rev }; }
+    if (writer ? writer !== cur.writer : Date.now() - cur.updated > 3600000) archiveSaga(seed); // comincia un'altra sessione
+  }
+  if (Array.isArray(o.log) && (!cur || !cur.state || JSON.stringify(cur.state.log) !== JSON.stringify(o.log))) {
+    const last = o.log[o.log.length - 1]; if (last && last.text) log(`[cronaca] galassia ${seed}: ${String(last.text).slice(0, 120)}`);
+  }
+  sagas[seed] = { first: cur ? cur.first : Date.now(), updated: Date.now(), rev: Math.max(rev, asked || 0) + 1, writer, state: o }; dirty.add('sagas');
+  return { ok: true, rev: sagas[seed].rev };
+}
+
 // ---------------------------------------------------------------- pannello e API
-function body(req, cb) {
-  let data = ''; let over = false;
+// Una richiesta sbagliata riceve un errore: non deve mai fermare il relay, che tiene vive le partite.
+function fail(req, res, e, code = 500) {
+  log(`[http] ${req.method} ${String(req.url).slice(0, 120)}: ${e.message}`);
+  if (res.writableEnded) return;
+  if (res.headersSent) return res.destroy();
+  res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
+  res.end(JSON.stringify({ ok: false, error: code === 400 ? 'richiesta non valida' : 'errore interno' }));
+}
+function body(req, res, cb) {
+  let data = ''; let over = false; req.setEncoding('utf8');
   req.on('data', (d) => { data += d; if (data.length > 2097152) { over = true; req.destroy(); } }); // le cronache delle galassie possono essere grandi
-  req.on('end', () => { if (over) return; let o = null; try { o = data ? JSON.parse(data) : {}; } catch { o = null; } cb(o); });
+  req.on('end', () => { if (over) return; let o = null; try { o = data ? JSON.parse(data) : {}; } catch { o = null; } try { cb(o); } catch (e) { fail(req, res, e); } });
 }
 const userRow = (id) => { const u = users[id] || {}; const ban = hub.banEntry(id, ''); return { id, ...u, banned: ban, online: [...hub.gamePeers, ...hub.masterPeers].some((p) => p.session && p.session.userId === id) }; };
 
-http.createServer((req, res) => {
-  const url = new URL(req.url, 'http://x'); const q = url.searchParams; const post = req.method === 'POST';
+function handle(req, res) {
+  let url; try { url = new URL(req.url, 'http://x'); } catch (e) { return fail(req, res, e, 400); } const q = url.searchParams; const post = req.method === 'POST';
   const json = (o, code = 200, headers = {}) => { res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers }); res.end(JSON.stringify(o)); };
   const route = url.pathname; const ip = Auth.ip(req);
   // ---- aperte a tutti: la pagina (che chiede l'accesso da sé) e le API usate dai client di gioco
@@ -222,36 +272,33 @@ http.createServer((req, res) => {
     const f = rivals.get(seed); const since = Number(q.get('since')) || 0;
     return json({ name: f.name, leader: f.leader, temper: f.temper, strength: Math.round(f.strength), grudge: Math.round(f.grudge), encounters: f.encounters, defeats: f.defeats, victories: f.victories, news: rivals.unread(seed, since).slice(-5), now: Date.now() });
   }
-  if (route === '/api/rival' && post) return body(req, (o) => {
+  if (route === '/api/rival' && post) return body(req, res, (o) => {
     const seed = Number(q.get('seed')); if (!o || !Number.isInteger(seed)) return json({ ok: false }, 400);
     const f = rivals.report(seed, { outcome: String(o.outcome || ''), killed: Math.max(0, Math.min(20, Number(o.killed) || 0)), leader: !!o.leader });
     json({ ok: !!f, strength: f ? Math.round(f.strength) : 0 }, f ? 200 : 400);
   });
-  if (route === '/api/saga' && !post) { const seed = Number(q.get('seed')); if (!Number.isInteger(seed)) return json({ error: 'seme mancante' }, 400); return json((sagas[seed] || {}).state || {}); }
+  if (route === '/api/saga' && !post) { const seed = Number(q.get('seed')); if (!Number.isInteger(seed)) return json({ error: 'seme mancante' }, 400); return json((sagas[seed] || {}).state || {}, 200, { 'x-saga-rev': String(sagaRev(sagas[seed])) }); }
   if (route === '/api/saga' && post) {
     const seed = Number(q.get('seed'));
-    return body(req, (o) => {
-      if (!Number.isInteger(seed) || !o || typeof o !== 'object' || Array.isArray(o) || JSON.stringify(o).length > 1500000) return json({ ok: false }, 400);
-      const prev = sagas[seed] || { first: Date.now() };
-      if (Array.isArray(o.log) && (!prev.state || JSON.stringify(prev.state.log) !== JSON.stringify(o.log))) {
-        const last = o.log[o.log.length - 1]; if (last && last.text) log(`[cronaca] galassia ${seed}: ${String(last.text).slice(0, 120)}`);
-      }
-      sagas[seed] = { first: prev.first, updated: Date.now(), state: o }; dirty.add('sagas'); json({ ok: true });
+    const rev = q.has('rev') ? Number(q.get('rev')) : null, writer = (q.get('w') || '').slice(0, 40);
+    return body(req, res, (o) => {
+      if (!Number.isInteger(seed) || (rev !== null && !Number.isInteger(rev)) || !o || typeof o !== 'object' || Array.isArray(o) || JSON.stringify(o).length > 1500000) return json({ ok: false }, 400);
+      const r = putSaga(seed, o, rev, writer); json(r, r.ok ? 200 : 409);
     });
   }
   if (route === '/api/legacy' && !post) return json(legacy.slice(-200));
-  if (route === '/api/legacy' && post) return body(req, (o) => {
+  if (route === '/api/legacy' && post) return body(req, res, (o) => {
     const seed = Number(q.get('seed')); const ship = String((o && o.ship) || '').slice(0, 40), deed = String((o && o.deed) || '').slice(0, 200), kind = String((o && o.kind) || '').slice(0, 20);
     if (!Number.isInteger(seed) || !ship || !deed) return json({ ok: false }, 400);
     if (!legacy.some((x) => x.seed === seed && x.deed === deed)) { legacy.push({ t: Date.now(), seed, ship, deed, kind }); if (legacy.length > 500) legacy.shift(); dirty.add('legacy'); log(`[annali] ${ship}: ${deed}`); }
     json({ ok: true });
   });
   if (route === '/api/challenge' && !post) return json(challenge.info());
-  if (route === '/api/challenge' && post) return body(req, (o) => { const seed = Number(q.get('seed')); if (!o || !Number.isInteger(seed)) return json({ ok: false }, 400); json({ ok: challenge.report(seed, o) }); });
-  if (route === '/api/stats' && post) return body(req, (o) => { const ok = putStats(o); json({ ok }, ok ? 200 : 400); });
+  if (route === '/api/challenge' && post) return body(req, res, (o) => { const seed = Number(q.get('seed')); if (!o || !Number.isInteger(seed)) return json({ ok: false }, 400); json({ ok: challenge.report(seed, o) }); });
+  if (route === '/api/stats' && post) return body(req, res, (o) => { const ok = putStats(o); json({ ok }, ok ? 200 : 400); });
 
   // ---- accesso
-  if (route === '/api/login' && post) return body(req, (o) => {
+  if (route === '/api/login' && post) return body(req, res, (o) => {
     const r = auth.login(req, o && o.user, o && o.pass);
     return r.ok ? json({ ok: true }, 200, { 'set-cookie': r.cookie }) : json({ ok: false, error: r.error }, r.status);
   });
@@ -270,6 +317,7 @@ http.createServer((req, res) => {
       case '/api/log': { const f = (q.get('q') || '').toLowerCase(); const lines = f ? logLines.filter((l) => l.toLowerCase().includes(f)) : logLines; return json(lines.slice(-Math.max(1, Math.min(3000, Number(q.get('n')) || 400)))); }
       case '/api/sessions': return json(sessions.slice(-Math.max(1, Math.min(500, Number(q.get('n')) || 30))).reverse());
       case '/api/sagas': return json(Object.entries(sagas).map(([seed, x]) => ({ seed: Number(seed), first: x.first, updated: x.updated, ...x.state })).sort((a, b) => b.updated - a.updated));
+      case '/api/saga/versions': return json(sagaVersions(q.get('seed')).reverse().map((name) => { const x = JSON.parse(fs.readFileSync(path.join(sagaDir, name), 'utf8')), g = x.state || {}; return { name, updated: x.updated, onore: g.onore || 0, infamia: g.infamia || 0, jumps: g.jumps || 0, bases: (g.bases || []).length }; }));
       case '/api/rivals': return json(rivals.all().map((f) => ({ ...f, strength: Math.round(f.strength), grudge: Math.round(f.grudge) })));
       case '/api/players': return json(Object.entries(players).map(([id, p]) => ({ id, ...p })).sort((a, b) => b.points - a.points));
       case '/api/users': return json(Object.keys(users).map(userRow).sort((a, b) => (b.last || 0) - (a.last || 0)));
@@ -296,26 +344,26 @@ http.createServer((req, res) => {
     case '/api/kick': return hub.kick(room, Number(q.get('actor'))) ? done('espulso', `${room} attore ${q.get('actor')}`) : json({ ok: false }, 404);
     case '/api/kickuser': return done('espulso giocatore', q.get('userId'), { closed: hub.kickUser(q.get('userId') || '') });
     case '/api/kickall': return done('espulsi tutti', '', { closed: hub.kickAll() });
-    case '/api/ban': return body(req, (o) => {
+    case '/api/ban': return body(req, res, (o) => {
       o = o || {}; const w = { userId: o.userId || q.get('userId') || '', address: o.address || q.get('address') || '', reason: o.reason || '', minutes: Math.max(0, Number(o.minutes) || 0) };
       if (!w.userId && !w.address) return json({ ok: false }, 400);
       hub.ban(w); dirty.add('bans'); done('escluso', `${w.userId || w.address}${w.minutes ? ` per ${w.minutes} min` : ''}${w.reason ? ' — ' + w.reason : ''}`);
     });
     case '/api/unban': { const w = { userId: q.get('userId') || '', address: q.get('address') || '' }; const ok = hub.unban(w); dirty.add('bans'); return ok ? done('riammesso', w.userId || w.address) : json({ ok: false }, 404); }
-    case '/api/warn': return body(req, (o) => {
+    case '/api/warn': return body(req, res, (o) => {
       const text = (o && o.text) || ''; if (!hub.whisper(room, Number(q.get('actor')), 'AVVISO DEL SERVER: ' + text)) return json({ ok: false }, 404);
       const r = hub.rooms.get(room); const a = r && r.actors.get(Number(q.get('actor'))); if (a && users[a.userId]) { users[a.userId].warnings = (users[a.userId].warnings || 0) + 1; dirty.add('users'); }
       done('avviso', `${room} attore ${q.get('actor')}: ${text}`);
     });
-    case '/api/whisper': return body(req, (o) => (hub.whisper(room, Number(q.get('actor')), (o && o.text) || '') ? done('messaggio privato', `${room} attore ${q.get('actor')}`) : json({ ok: false }, 404)));
-    case '/api/announce': return body(req, (o) => { const n = hub.announce(room, (o && o.text) || ''); done('annuncio', `${room || 'tutte le partite'}: ${(o && o.text) || ''}`, { reached: n }); });
+    case '/api/whisper': return body(req, res, (o) => (hub.whisper(room, Number(q.get('actor')), (o && o.text) || '') ? done('messaggio privato', `${room} attore ${q.get('actor')}`) : json({ ok: false }, 404)));
+    case '/api/announce': return body(req, res, (o) => { const n = hub.announce(room, (o && o.text) || ''); done('annuncio', `${room || 'tutte le partite'}: ${(o && o.text) || ''}`, { reached: n }); });
     case '/api/room': {
       const flag = (k) => (q.has(k) ? q.get(k) === '1' : undefined);
       return hub.setRoom(room, { open: flag('open'), visible: flag('visible'), max: q.has('max') ? Number(q.get('max')) : undefined }) ? done('partita modificata', `${room} ${[...q].filter(([k]) => k !== 'room').map(([k, v]) => k + '=' + v).join(' ')}`) : json({ ok: false }, 404);
     }
     case '/api/close': return hub.closeRoom(room) ? done('partita terminata', room) : json({ ok: false }, 404);
-    case '/api/user/note': return body(req, (o) => { const id = q.get('userId'); if (!users[id]) return json({ ok: false }, 404); users[id].notes = String((o && o.notes) || '').slice(0, 500); dirty.add('users'); done('nota giocatore', id); });
-    case '/api/settings': return body(req, (o) => {
+    case '/api/user/note': return body(req, res, (o) => { const id = q.get('userId'); if (!users[id]) return json({ ok: false }, 404); users[id].notes = String((o && o.notes) || '').slice(0, 500); dirty.add('users'); done('nota giocatore', id); });
+    case '/api/settings': return body(req, res, (o) => {
       if (!o || typeof o !== 'object') return json({ ok: false }, 400);
       const changes = {}; for (const [k, fix] of Object.entries(EDITABLE)) if (k in o) changes[k] = fix(o[k]);
       Object.assign(cfg, changes); saveCfg(changes); hub.cfg = cfg;
@@ -323,7 +371,7 @@ http.createServer((req, res) => {
     });
     case '/api/backup': return done('copia di sicurezza', '', { name: fullBackup() });
     case '/api/restart': { done('riavvio', ''); flush(); setTimeout(() => { log('[server] riavvio richiesto dal pannello'); for (const r of hub.rooms.values()) hub.onRoomClosed(r); flush(); process.exit(75); }, 500); return; }
-    case '/api/password': return body(req, (o) => {
+    case '/api/password': return body(req, res, (o) => {
       if (!o || !auth.configured || !verifyPassword(o.old, cfg.adminPassHash)) { addAudit(ip, 'cambio password rifiutato', ''); return json({ ok: false, error: 'Password attuale errata' }, 403); }
       if (String(o.next || '').length < 8) return json({ ok: false, error: 'La nuova password deve avere almeno 8 caratteri' }, 400);
       cfg.adminPassHash = hashPassword(o.next); saveCfg({ adminPassHash: cfg.adminPassHash }); done('password cambiata', '');
@@ -332,13 +380,22 @@ http.createServer((req, res) => {
     case '/api/admins/revokeall': return done('sessioni revocate', '', { closed: auth.revokeAll() });
     case '/api/player/delete': { const id = q.get('id'); if (!players[id]) return json({ ok: false }, 404); const n = players[id].name; delete players[id]; dirty.add('stats'); return done('profilo eliminato', `${n} (${id})`); }
     case '/api/leaderboard/reset': { fullBackup(); players = {}; dirty.add('stats'); return done('classifica azzerata', 'copia di sicurezza fatta prima'); }
-    case '/api/saga/delete': { const s = q.get('seed'); if (!sagas[s]) return json({ ok: false }, 404); delete sagas[s]; dirty.add('sagas'); return done('cronaca eliminata', 'galassia ' + s); }
+    case '/api/saga/delete': { const s = q.get('seed'); if (!sagas[s]) return json({ ok: false }, 404); archiveSaga(s); delete sagas[s]; dirty.add('sagas'); return done('cronaca eliminata', 'galassia ' + s); }
+    case '/api/saga/restore': { // torna a una versione precedente; quella attuale resta fra le versioni
+      const s = q.get('seed') || '', name = q.get('name') || ''; if (!sagaVersions(s).includes(name)) return json({ ok: false }, 404);
+      const old = JSON.parse(fs.readFileSync(path.join(sagaDir, name), 'utf8')); archiveSaga(s);
+      sagas[s] = { ...old, updated: Date.now(), rev: Math.max(sagaRev(sagas[s]), sagaRev(old)) + 1, writer: '' }; dirty.add('sagas'); return done('cronaca ripristinata', `galassia ${s}, versione ${name}`);
+    }
     case '/api/rival/delete': { const s = q.get('seed'); if (!rivals.data[s]) return json({ ok: false }, 404); delete rivals.data[s]; dirty.add('rivals'); return done('fazione rivale eliminata', 'galassia ' + s); }
     case '/api/sessions/clear': { sessions = []; dirty.add('sessions'); return done('storico partite svuotato', ''); }
     case '/api/log/clear': { logLines.length = 0; return done('registro svuotato', ''); }
   }
   json({ error: 'non trovato' }, 404);
-}).listen(cfg.adminPort, cfg.adminBind, () => log(`[admin] pannello su http://${cfg.adminBind}:${cfg.adminPort}/ (${auth.configured ? `accesso riservato a "${cfg.adminUser}"` : cfg.adminToken ? 'solo token' : 'SENZA PROTEZIONE'})`));
+}
+http.createServer((req, res) => { try { handle(req, res); } catch (e) { fail(req, res, e); } }).listen(cfg.adminPort, cfg.adminBind, () => log(`[admin] pannello su http://${cfg.adminBind}:${cfg.adminPort}/ (${auth.configured ? `accesso riservato a "${cfg.adminUser}"` : cfg.adminToken ? 'solo token' : 'SENZA PROTEZIONE'})`));
+
+// Un errore imprevisto ferma comunque il processo (systemd lo riavvia), ma prima si salvano i dati in memoria.
+process.on('uncaughtException', (e) => { log('[server] errore imprevisto:', e.stack || e); try { flush(); } finally { process.exit(1); } });
 
 // Arresto pulito: i dati in memoria finiscono su disco prima di uscire.
 for (const sig of ['SIGTERM', 'SIGINT']) {

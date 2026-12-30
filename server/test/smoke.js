@@ -179,12 +179,35 @@ if (require.main === module) (async () => {
     assert.strictEqual((await (await fetch('http://127.0.0.1:14580/api/saga?seed=77')).json()).onore, 3);
     assert.strictEqual((await (await fetch('http://127.0.0.1:14580/api/saga?seed=77', { method: 'POST', body: '[1,2]' })).json()).ok, false);
     assert.strictEqual((await admin('/api/sagas'))[0].seed, 77);
+    // --- cronache: uno stato vecchio o vuoto non cancella quello buono, e si può tornare indietro
+    const S = 'http://127.0.0.1:14580/api/saga?seed=78';
+    const put = async (q, o) => { const x = await fetch(S + q, { method: 'POST', body: JSON.stringify(o) }); return { code: x.status, ...(await x.json()) }; };
+    const get = async () => { const x = await fetch(S); return { rev: Number(x.headers.get('x-saga-rev')), state: await x.json() }; };
+    assert.strictEqual((await get()).rev, 0);
+    assert.strictEqual((await put('&rev=0&w=uno', { onore: 57, jumps: 41 })).rev, 1);
+    assert.strictEqual((await put('&rev=0&w=due', { onore: 0, jumps: 0 })).code, 409, 'chi non ha letto la cronaca non la sovrascrive');
+    assert.strictEqual((await put('', { onore: 0, jumps: 0 })).code, 409, 'nemmeno un mod vecchio che non dichiara la revisione');
+    assert.strictEqual((await get()).state.onore, 57);
+    assert.strictEqual((await put('&rev=0&w=uno', { onore: 58, jumps: 42 })).rev, 2, 'risposta persa: la stessa sessione può ripetere');
+    assert.strictEqual((await put('&rev=2&w=due', { onore: 1, jumps: 43 })).rev, 3, 'una sessione nuova, partita dalla revisione giusta');
+    const vers = await admin('/api/saga/versions?seed=78'); assert.strictEqual(vers.length, 1); assert.strictEqual(vers[0].onore, 58);
+    assert.strictEqual((await admin(`/api/saga/restore?seed=78&name=${vers[0].name}`, 'POST')).ok, true);
+    const back = await get(); assert.strictEqual(back.state.onore, 58); assert.strictEqual(back.rev, 4);
+    assert.strictEqual((await put('&rev=3&w=due', { onore: 1, jumps: 44 })).code, 409, 'dopo il ripristino chi sta giocando deve rileggere');
+    // --- richieste malformate: un errore a chi le manda, il relay resta in piedi
+    const raw = (text) => new Promise((ok) => { let got = ''; const k = net.connect(14580, '127.0.0.1', () => k.write(text)); k.on('data', (d) => { got += d; k.destroy(); }); k.on('close', () => ok(got.split('\r\n')[0])); k.on('error', () => ok('caduto')); });
+    assert.ok((await raw('GET // HTTP/1.1\r\nHost: x\r\n\r\n')).includes(' 400 '));
+    assert.ok((await raw('GET /api/me HTTP/1.1\r\nHost: x\r\nCookie: tema=50%\r\n\r\n')).includes(' 200 '));
+    for (const route of ['stats', 'saga?seed=1', 'rival?seed=1', 'legacy?seed=1', 'challenge?seed=1', 'login'])
+      for (const b of ['null', '5', '"x"', '[]', '{"log":5}', '{"log":[null]}', '{"stats":5,"id":"' + 'c'.repeat(32) + '","name":{"a":1}}', '{'])
+        await (await fetch('http://127.0.0.1:14580/api/' + route, { method: 'POST', body: b })).text();
+    assert.strictEqual((await (await fetch('http://127.0.0.1:14580/api/health')).json()).ok, true, 'il relay risponde ancora');
     console.log('COLLAUDO SUPERATO');
   } catch (e) { failed = true; console.error('COLLAUDO FALLITO:', e.message, '\n--- log server ---\n' + out); }
   srv.kill(); await new Promise((r) => srv.on('exit', r));
   if (!failed) {
     // all'arresto i dati finiscono su disco
-    const saved = JSON.parse(fs.readFileSync(path.join(dataDir, 'sessions.json'), 'utf8')); const ok = saved.length === 1 && fs.existsSync(path.join(dataDir, 'stats.json'));
+    const saved = JSON.parse(fs.readFileSync(path.join(dataDir, 'sessions.json'), 'utf8')); const ok = saved.length === 1 && fs.existsSync(path.join(dataDir, 'stats.json')) && JSON.parse(fs.readFileSync(path.join(dataDir, 'sagas.json'), 'utf8'))['78'].rev === 4;
     if (!ok) { failed = true; console.error('COLLAUDO FALLITO: dati non salvati all\'arresto'); } else console.log('dati salvati all\'arresto');
   }
   fs.unlinkSync(cfg); fs.rmSync(dataDir, { recursive: true, force: true }); process.exit(failed ? 1 : 0);

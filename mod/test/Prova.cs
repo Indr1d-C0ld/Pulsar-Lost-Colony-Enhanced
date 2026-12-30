@@ -1,0 +1,173 @@
+// Collaudo fuori dal gioco delle parti che custodiscono i dati: cronaca della galassia, carriera, battaglie, stazioni.
+// Carica la DLL vera del mod e, dove serve, avvia un relay usa e getta su porte sue. Si lancia con mod/test/prova.sh.
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Net.Http;
+using System.Reflection;
+using System.Runtime.Loader;
+using System.Text.Json;
+using System.Threading;
+
+// Una copia del mod con il suo stato statico: ognuna fa da macchina a sé.
+sealed class Macchina
+{
+    const BindingFlags F = BindingFlags.Static | BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+    readonly Assembly mod;
+    public Macchina(string dll, string gioco)
+    {
+        var ctx = new AssemblyLoadContext("macchina");
+        ctx.Resolving += (c, n) => new[] { "core", "interop" }.Select(d => Path.Combine(gioco, "BepInEx", d, n.Name + ".dll")).Where(File.Exists).Select(c.LoadFromAssemblyPath).FirstOrDefault();
+        mod = ctx.LoadFromAssemblyPath(dll);
+        var log = ctx.LoadFromAssemblyPath(Path.Combine(gioco, "BepInEx/core/BepInEx.Core.dll")).GetType("BepInEx.Logging.ManualLogSource");
+        Set("Plugin", "L", Activator.CreateInstance(log, F, null, new object[] { "prova" }, null));
+    }
+    public Type T(string n) => mod.GetType("Melchior." + n, true);
+    public object Get(string t, string f) => T(t).GetField(f, F).GetValue(null);
+    public void Set(string t, string f, object v) => T(t).GetField(f, F).SetValue(null, v);
+    public object Call(string t, string m, params object[] a)
+    {
+        var mi = T(t).GetMethods(F).First(x => x.Name == m && x.GetParameters().Length == a.Length);
+        try { return mi.Invoke(null, a); } catch (TargetInvocationException e) { throw new Exception(t + "." + m + ": " + e.InnerException, e.InnerException); }
+    }
+    public static object Campo(object o, string f) => o.GetType().GetField(f, F).GetValue(o);
+    public static void Scrivi(object o, string f, object v) => o.GetType().GetField(f, F).SetValue(o, v);
+}
+
+static class Prova
+{
+    static int errori;
+    static void Verifica(string cosa, bool ok, object visto = null) { Console.WriteLine($"  {(ok ? "ok    " : "ERRORE")} {cosa}{(ok || visto == null ? "" : $"  (visto: {visto})")}"); if (!ok) errori++; }
+
+    static string dll, gioco, server, tmp;
+    static int Main(string[] a)
+    {
+        (dll, gioco, server, tmp) = (a[0], a[1], a[2], a[3]);
+        foreach (var (nome, prova) in new (string, Action)[] { ("Cronaca della galassia", Cronaca), ("Carriera e obiettivi", Carriera), ("Stazioni fra tre macchine", Stazioni) })
+        {
+            Console.WriteLine(nome);
+            try { prova(); } catch (Exception e) { errori++; Console.WriteLine("  ERRORE " + e); }
+        }
+        Console.WriteLine(errori == 0 ? "PROVE SUPERATE" : $"PROVE FALLITE: {errori}");
+        return errori == 0 ? 0 : 1;
+    }
+
+    // ---------------------------------------------------------------- cronaca
+    const int Admin = 24580; static readonly HttpClient http = new(); static string Url(int seed) => $"http://127.0.0.1:{Admin}/api/saga?seed={seed}";
+    static Process Relay()
+    {
+        string cfg = Path.Combine(tmp, "relay.json");
+        File.WriteAllText(cfg, JsonSerializer.Serialize(new { bind = "127.0.0.1", masterPort = 24530, gamePort = 24531, adminPort = Admin, dataDir = Path.Combine(tmp, "dati") }));
+        var p = Process.Start(new ProcessStartInfo("node") { ArgumentList = { server, cfg }, RedirectStandardOutput = true }); p.OutputDataReceived += (_, _) => { }; p.BeginOutputReadLine();
+        for (int i = 0; i < 100; i++) { try { http.GetStringAsync($"http://127.0.0.1:{Admin}/api/health").Wait(); return p; } catch { Thread.Sleep(50); } }
+        throw new Exception("il relay di prova non parte");
+    }
+    static void Spegni(Process p) { Process.Start("kill", $"-TERM {p.Id}").WaitForExit(); p.WaitForExit(); } // arresto pulito: salva i dati
+    static JsonElement Leggi(int seed) => JsonDocument.Parse(http.GetStringAsync(Url(seed)).Result).RootElement;
+    static void Semina(int seed, string stato) => http.PostAsync(Url(seed), new StringContent(stato)).Result.EnsureSuccessStatusCode();
+    static bool Attendi(Macchina m, Func<bool> quando, int ms = 8000) { var t = Stopwatch.StartNew(); while (t.ElapsedMilliseconds < ms) { m.Call("Saga", "Pump"); if (quando()) return true; Thread.Sleep(20); } return false; }
+    static bool Letta(Macchina m) => (bool)m.Get("Saga", "loaded");
+    static object Stato(Macchina m) => m.Get("Saga", "st");
+    static Macchina Host() { var m = new Macchina(dll, gioco); m.Set("Plugin", "relayAddress", "127.0.0.1"); Macchina.Scrivi(m.Get("Service", "Cfg"), "AdminPort", Admin); return m; }
+
+    static void Cronaca()
+    {
+        const string piena = "{\"onore\":57,\"jumps\":41,\"bases\":[{\"name\":\"Alfa\",\"spawned\":true,\"raidUntil\":50},{}],\"log\":[{\"t\":1,\"text\":\"a\"}]," +
+            "\"campaign\":{\"f\":1,\"act\":1,\"sector\":9,\"deadline\":60,\"spawned\":true},\"threat\":{\"name\":\"x\",\"stage\":4,\"heart\":3,\"spawned\":true}," +
+            "\"crisis\":{\"kind\":\"epidemia\",\"spawned\":true},\"home\":{\"sector\":5,\"spawned\":true},\"hunt\":{\"ship\":\"y\",\"accepted\":true,\"spawned\":true,\"shipId\":12}}";
+        var relay = Relay(); Process altro = null;
+        try
+        {
+            Semina(777, piena); Spegni(relay);
+            var m = Host(); m.Call("Saga", "Open", 777);
+            Verifica("relay spento: la cronaca non risulta letta", !Attendi(m, () => Letta(m), 3500));
+            m.Call("Saga", "MarkDirty"); m.Call("Saga", "Pump");
+            altro = Relay();
+            Verifica("relay tornato: si legge da sola", Attendi(m, () => Letta(m), 12000));
+            Verifica("la galassia è quella di prima", (int)Macchina.Campo(Stato(m), "onore") == 57 && (int)Macchina.Campo(Stato(m), "jumps") == 41, Macchina.Campo(Stato(m), "onore"));
+            foreach (var f in new[] { "campaign", "threat", "crisis", "home", "hunt" }) Verifica($"battaglia da ripetere: {f}", !(bool)Macchina.Campo(Macchina.Campo(Stato(m), f), "spawned"));
+            Verifica("battaglia da ripetere: bases", ((IEnumerable)Macchina.Campo(Stato(m), "bases")).Cast<object>().All(b => !(bool)Macchina.Campo(b, "spawned")));
+
+            Macchina.Scrivi(Stato(m), "onore", 60); m.Call("Saga", "MarkDirty");
+            Verifica("il salvataggio arriva", Attendi(m, () => Leggi(777).GetProperty("onore").GetInt32() == 60)); // le basi restano due
+            Verifica("e non perde il resto", Leggi(777).GetProperty("bases").GetArrayLength() == 2 && Leggi(777).GetProperty("jumps").GetInt32() == 41);
+
+            // un'altra macchina continua la stessa galassia: la prima non deve riportarla indietro
+            var n = Host(); n.Call("Saga", "Open", 777); Attendi(n, () => Letta(n));
+            Macchina.Scrivi(Stato(n), "onore", 70); n.Call("Saga", "MarkDirty"); Attendi(n, () => Leggi(777).GetProperty("onore").GetInt32() == 70);
+            Macchina.Scrivi(Stato(m), "onore", 61); m.Call("Saga", "MarkDirty");
+            Verifica("sessione superata: rilegge invece di sovrascrivere", Attendi(m, () => Letta(m) && (int)Macchina.Campo(Stato(m), "onore") == 70) && Leggi(777).GetProperty("onore").GetInt32() == 70);
+
+            // uscita dalla partita: si salva subito, senza aspettare
+            Macchina.Scrivi(Stato(m), "onore", 80); m.Call("Saga", "MarkDirty"); m.Call("Saga", "Close");
+            Thread.Sleep(700); Verifica("all'uscita si salva l'ultima modifica", Leggi(777).GetProperty("onore").GetInt32() == 80 && !Letta(m));
+            m.Call("Saga", "Open", 777); Verifica("al rientro si riparte da lì", Attendi(m, () => Letta(m)) && (int)Macchina.Campo(Stato(m), "onore") == 80);
+
+            m.Call("Saga", "Open", 778); Verifica("galassia nuova: parte vuota e si salva", Attendi(m, () => Letta(m)) && (int)Macchina.Campo(Stato(m), "jumps") == 0);
+            m.Call("Saga", "MarkDirty"); Verifica("galassia nuova sul relay", Attendi(m, () => Leggi(778).TryGetProperty("onore", out _)));
+
+            // archivio del relay troncato: si riprende dalla copia giornaliera, non da zero
+            Spegni(altro); altro = Relay(); Spegni(altro);
+            string f0 = Path.Combine(tmp, "dati", "sagas.json"); File.WriteAllText(f0, File.ReadAllText(f0)[..200]);
+            altro = Relay(); Verifica("archivio troncato: ripreso dalla copia giornaliera", Leggi(777).TryGetProperty("jumps", out var j) && j.GetInt32() == 41);
+            Verifica("e il file rovinato resta da parte", Directory.GetFiles(Path.Combine(tmp, "dati"), "sagas.json.illeggibile-*").Length == 1);
+        }
+        finally { if (altro is { HasExited: false }) altro.Kill(); if (!relay.HasExited) relay.Kill(); }
+    }
+
+    // ---------------------------------------------------------------- carriera
+    static void Carriera()
+    {
+        string dir = Path.Combine(tmp, "config"), plug = Path.Combine(tmp, "plugin"); Directory.CreateDirectory(dir); Directory.CreateDirectory(Path.Combine(plug, "achievements"));
+        string rk = Path.Combine(dir, "melchior.ranking.json"), sv = Path.Combine(dir, "melchior.service.json"), ac = Path.Combine(dir, "melchior.achievements.progress.json");
+        File.WriteAllText(sv, "{\"Id\":\"abc\",\"Name\":\"Prova\",\"Stats\":{\"salti\":120,\"nemici\":45}}"); File.WriteAllText(ac, "{\"MEL_X\":{\"Done\":true}}");
+        object Me(Macchina x) => x.Get("Service", "Me"); int N(Macchina x) => ((IDictionary)Macchina.Campo(Me(x), "Stats")).Count;
+        Macchina Avvia() { var x = new Macchina(dll, gioco); x.Call("Service", "Load", dir); x.Call("Achievements", "Load", plug, dir); return x; }
+
+        var m = Avvia(); Verifica("carriera letta", (string)Macchina.Campo(Me(m), "Id") == "abc" && N(m) == 2);
+        string buona = File.ReadAllText(rk), rotta = buona.Remove(buona.IndexOf(','), 1); File.WriteAllText(rk, rotta);
+        m = Avvia(); Verifica("configurazione con una virgola in meno: carriera intatta", (string)Macchina.Campo(Me(m), "Id") == "abc" && N(m) == 2);
+        m.Call("Service", "Save"); Verifica("e intatta anche dopo il salvataggio", File.ReadAllText(sv).Contains("\"salti\": 120"));
+        Verifica("la configurazione da correggere non viene toccata", File.ReadAllText(rk) == rotta); File.WriteAllText(rk, buona);
+        Verifica("obiettivi intatti senza il file delle definizioni", ((IDictionary)m.Get("Achievements", "State")).Contains("MEL_X"));
+
+        File.WriteAllText(sv, "{\"Id\":\"abc\",\"Sta"); File.WriteAllText(ac, "");
+        m = Avvia(); Verifica("carriera troncata: ripresa dalla copia", (string)Macchina.Campo(Me(m), "Id") == "abc" && N(m) == 2);
+        Verifica("obiettivi troncati: ripresi dalla copia", ((IDictionary)m.Get("Achievements", "State")).Contains("MEL_X"));
+        Verifica("i file rovinati restano da parte", Directory.GetFiles(dir, "*.illeggibile-*").Length == 2);
+        m.Call("Service", "Save"); Verifica("il salvataggio torna sano", File.ReadAllText(sv).Contains("\"salti\": 120") && !File.Exists(sv + ".tmp"));
+    }
+
+    // ---------------------------------------------------------------- stazioni
+    static void Stazioni()
+    {
+        var h = new Macchina(dll, gioco); var a = new Macchina(dll, gioco); var b = new Macchina(dll, gioco); const int nave = 7;
+        a.Set("Stations", "myActor", 2); b.Set("Stations", "myActor", 3);
+        float G(Macchina m, string id) => (float)m.Call("Stations", "Get", nave, id);
+        void Tocca(Macchina m, string id, float v) => m.Call("Stations", "SetQuiet", nave, id, v);
+        string Modifica(Macchina m, params string[] ids) => (string)m.Call("Stations", "EncodeEdit", nave, ids);
+        string Istantanea() => (string)h.Call("Stations", "Encode", nave);
+        void Ricevi(Macchina m, string msg) => m.Call("Stations", "ApplyState", msg);
+
+        Tocca(h, "core_stress", 40); Tocca(h, "dmx_weapons", 20); Ricevi(a, Istantanea()); Ricevi(b, Istantanea());
+        Verifica("lo stato dell'host arriva a tutti", G(a, "core_stress") == 40 && G(b, "dmx_weapons") == 20);
+
+        // due regolazioni nello stesso istante, mentre l'host va avanti con la simulazione
+        Tocca(h, "core_stress", 55); Tocca(h, "dmx_weapons", 35); string vecchia = Istantanea();
+        Tocca(a, "eng_overdrive", 70); string da = Modifica(a, "eng_overdrive"); Tocca(b, "sci_gain", 100); string db = Modifica(b, "sci_gain");
+        Verifica("si manda solo il comando toccato", !da.Contains("core_stress") && !da.Contains("dmx_"), da);
+        Ricevi(a, vecchia); Verifica("uno stato partito prima non annulla la modifica", G(a, "eng_overdrive") == 70 && G(a, "core_stress") == 55);
+        h.Call("Stations", "ApplyEdit", da, 2, true); b.Call("Stations", "ApplyEdit", da, 2, false); h.Call("Stations", "ApplyEdit", db, 3, true); a.Call("Stations", "ApplyEdit", db, 3, false);
+        Verifica("sull'host restano entrambe", G(h, "eng_overdrive") == 70 && G(h, "sci_gain") == 100);
+        Verifica("e i valori dell'host non tornano indietro", G(h, "core_stress") == 55 && G(h, "dmx_weapons") == 35);
+        Ricevi(a, Istantanea()); Ricevi(b, Istantanea());
+        Verifica("tutti d'accordo", new[] { a, b }.All(m => G(m, "eng_overdrive") == 70 && G(m, "sci_gain") == 100 && G(m, "core_stress") == 55));
+
+        Tocca(h, "eng_overdrive", 0); Ricevi(a, Istantanea()); Verifica("dopo la conferma vale l'host (arresto del nucleo)", G(a, "eng_overdrive") == 0);
+        Tocca(a, "sci_gain", 0); string zero = Modifica(a, "sci_gain"); h.Call("Stations", "ApplyEdit", zero, 2, true); Verifica("anche lo zero viaggia", G(h, "sci_gain") == 0 && zero.Contains("sci_gain=0"), zero);
+        h.Call("Stations", "ApplyEdit", $"set|{nave}|9|core_stress=NaN;dmx_weapons=Infinity;", 2, true); Verifica("valori non numerici scartati", G(h, "core_stress") == 55 && G(h, "dmx_weapons") == 35);
+    }
+}

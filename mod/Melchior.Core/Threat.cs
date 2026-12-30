@@ -81,6 +81,8 @@ namespace Melchior
 
         // Il cuore: un'ammiraglia infetta e la sua scorta. Abbatterla è la vittoria.
         static readonly List<int> guards = new(); static int boss = -1, bossSector = -1;
+        // Dopo un caricamento o un cambio di partita (Saga): le navi di prima non ci sono più, la battaglia ricomincia all'arrivo.
+        internal static void ResetBattle() { guards.Clear(); boss = bossSector = -1; if (Saga.State.threat != null) Saga.State.threat.spawned = false; }
         static void Heart(ThreatState t)
         {
             if (t.stage < 4 || t.heart < 0) return;
