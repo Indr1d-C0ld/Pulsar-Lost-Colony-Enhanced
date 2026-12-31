@@ -16,7 +16,7 @@ namespace Melchior
     public class Plugin : BasePlugin
     {
         public const string Id = "melchior.core";
-        public const string Version = "0.7.0"; // uguale al tag della release su GitHub, da cambiare a ogni rilascio: chi gioca insieme deve avere la stessa (Handshake.cs)
+        public const string Version = "0.7.1"; // uguale al tag della release su GitHub, da cambiare a ogni rilascio: chi gioca insieme deve avere la stessa (Handshake.cs)
         internal static ManualLogSource L;
         // Seconda istanza sullo stesso computer (prove a due client): MELCHIOR_INSTANCE=2 separa profilo, obiettivi e console.
         internal static readonly string Inst = Environment.GetEnvironmentVariable("MELCHIOR_INSTANCE") ?? "";
@@ -89,6 +89,7 @@ namespace Melchior
             try { RarityCtorHook.Install(); } catch (Exception e) { L.LogError("Detour dei costruttori non installato: " + e.Message); }
             var h = new Harmony(Id);
             h.PatchAll(typeof(Plugin).Assembly);
+            try { SharedCode.Check(); } catch (Exception e) { L.LogWarning("Controllo degli agganci: " + e.Message); }
             L.LogInfo($"Melchior Core {Version} attivo, configurazione {Handshake.Config}. Relay: {(RelayEnabled.Value ? RelayHost.Value + ":" + RelayPort.Value : "disattivato")}");
         }
     }

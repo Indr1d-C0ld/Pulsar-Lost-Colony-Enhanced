@@ -124,9 +124,9 @@ namespace Melchior
     static class PawnDamage
     {
         static IEnumerable<System.Reflection.MethodBase> TargetMethods() =>
-            typeof(PLPawnItem).Assembly.GetTypes().Where(t => typeof(PLPawnItem).IsAssignableFrom(t))
+            SharedCode.Once(typeof(PLPawnItem).Assembly.GetTypes().Where(t => typeof(PLPawnItem).IsAssignableFrom(t))
                 .SelectMany(t => t.GetMethods(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.DeclaredOnly))
-                .Where(m => m.Name == "CalcDamageDone" && m.ReturnType == typeof(float) && !m.IsAbstract);
+                .Where(m => m.Name == "CalcDamageDone" && m.ReturnType == typeof(float) && !m.IsAbstract));
         static readonly Random rng = new();
         static void Postfix(PLPawnItem __instance, ref float __result)
         {

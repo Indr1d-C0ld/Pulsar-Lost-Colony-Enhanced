@@ -201,6 +201,7 @@ namespace Melchior
                 }
                 case "errori": if (a.Length > 1) { Errors.Enabled = a[1] == "on"; return "registro delle eccezioni " + (Errors.Enabled ? "acceso" : "spento"); } return "sistemi: " + Systems.Describe() + "\n      eccezioni: " + Errors.Describe(); // guasti dei sistemi ed eccezioni ignorate
                 case "riepilogo": return GalaxyView.Describe(); // quello che i client sanno di navi e fazioni
+                case "agganci": return a.Length > 1 ? string.Join("; ", (a[1] == "danno" && a.Length > 2 ? a.Skip(2) : Enum.GetNames<EPawnItemType>()).Select(SharedCode.Damage)) : SharedCode.Describe(); // metodi agganciati il cui codice è condiviso con altri
                 case "versioni": return $"mod {Plugin.Version}, configurazione {Handshake.Config}";
                 case "hail": return Hail.Execute(a.Length > 1 ? a[1] : "notizie"); // chiamata al bersaglio: notizie | resa
                 case "species": if (a.Length > 4 && a[1] == "set") { Species.Change(a[2], int.Parse(a[3]), int.Parse(a[4])); } return Species.Describe(); // specie aliene

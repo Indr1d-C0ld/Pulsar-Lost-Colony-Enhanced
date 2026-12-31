@@ -25,7 +25,7 @@ for f in Behave.Unity.Runtime CrewAILibraryBuild PilotAIBuild UnityEngine.Physic
 BIN="${OUT:-$HERE/bin}"; mkdir -p "$BIN"
 # gli incontri dei file JSON viaggiano anche dentro la DLL: se la cartella nel gioco manca, il mod usa questa copia
 inc=(); while IFS= read -r f; do inc+=("-resource:$HERE/../incontri/$f,incontri/$f"); done < <(cd "$HERE/../incontri" && find . -type f \( -name '*.json' -o -name '*.md' \) -printf '%P\n' | LC_ALL=C sort)
-"$DOTNET" "$CSC" -noconfig -nostdlib -nologo -target:library -langversion:latest -optimize+ -nowarn:CS1701,CS1702,CS8632 \
+"$DOTNET" "$CSC" -noconfig -nostdlib -nologo -target:library -langversion:latest -optimize+ -unsafe -nowarn:CS1701,CS1702,CS8632 \
   "${refs[@]}" "${inc[@]}" -out:"$BIN/Melchior.Core.dll" "$HERE"/*.cs
 [ -n "${OUT:-}" ] && exit 0
 mkdir -p "$GAME/BepInEx/plugins" && cp "$BIN/Melchior.Core.dll" "$GAME/BepInEx/plugins/"
