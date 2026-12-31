@@ -1,0 +1,36 @@
+{
+  "id": "ricevimento",
+  "titolo": "Un invito formale",
+  "peso": 1.0,
+  "quando": "fazione.codice == 'gentlemen'",
+  "testo": "Un ufficiale dell'Alliance of Gentlemen, in alta uniforme, ci consegna un biglietto: «Il Commodoro sarà lieto di ricevere il capitano a bordo dell'ammiraglia. Abito da cerimonia gradito. Un dono, altrettanto.»",
+  "scelte": [
+    {
+      "testo": "Partecipare, con un dono adeguato",
+      "costo": "500 + livello * 300",
+      "esiti": [
+        {
+          "effetti": [{ "reputazione": 8, "fazione": "gentlemen" }, { "bottino": [2, 5], "se": "caso(0.5)" }],
+          "testo": "Una serata di brindisi, discorsi e nodi diplomatici. Il Commodoro ci congeda con calore e un ricordo per la nostra stiva."
+        }
+      ]
+    },
+    {
+      "testo": "Partecipare e proporre un brindisi alla Frontiera",
+      "richiede": "onore",
+      "tono": "onore",
+      "esiti": [
+        {
+          "effetti": [{ "reputazione": 12, "fazione": "gentlemen" }, { "onore": 1 }],
+          "testo": "Il nostro nome precede il brindisi. Il Commodoro alza il bicchiere per primo."
+        }
+      ]
+    },
+    {
+      "testo": "Declinare con cortesia",
+      "esiti": [
+        { "effetti": [{ "reputazione": -2, "fazione": "gentlemen" }], "testo": "«Che peccato.» Il biglietto torna indietro con un lieve gelo." }
+      ]
+    }
+  ]
+}

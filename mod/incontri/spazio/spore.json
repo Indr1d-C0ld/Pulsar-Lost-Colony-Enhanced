@@ -1,0 +1,42 @@
+{
+  "id": "spore",
+  "titolo": "Nube di spore",
+  "peso": 1.2,
+  "quando": "fazione.codice == 'infetti' o crisi == 'epidemia'",
+  "testo": "Entriamo in una nube di spore dell'infezione: si attaccano allo scafo e cercano le prese d'aria. Ogni secondo conta.",
+  "scelte": [
+    {
+      "testo": "Sigillare le prese e bruciare le spore con il plasma",
+      "richiede": "ingegneria",
+      "esiti": [
+        {
+          "effetti": [{ "stress_nucleo": 25 }],
+          "testo": "Il plasma brucia le spore sullo scafo. Il nucleo protesta, ma l'aria resta pulita."
+        }
+      ]
+    },
+    {
+      "testo": "Uscire dalla nube alla massima spinta",
+      "richiede": "pilota",
+      "esiti": [
+        { "peso": 0.7, "testo": "Fuori in pochi secondi, con le spore che scivolano via dallo scafo." },
+        {
+          "peso": 0.3,
+          "effetti": [{ "danni": 30, "sistema": "supporto_vitale" }],
+          "testo": "Non abbastanza in fretta: qualcosa è entrato nei filtri."
+        }
+      ]
+    },
+    {
+      "testo": "Attraversarla a scudi alzati",
+      "esiti": [
+        { "peso": 0.5, "effetti": [{ "danni": 30, "sistema": "scudi" }], "testo": "Gli scudi reggono, ma ne escono corrosi." },
+        {
+          "peso": 0.5,
+          "effetti": [{ "danni": 35, "sistema": "supporto_vitale" }, { "scafo": -10 }],
+          "testo": "Le spore trovano una via: supporto vitale contaminato."
+        }
+      ]
+    }
+  ]
+}

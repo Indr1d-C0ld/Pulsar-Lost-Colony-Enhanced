@@ -1,0 +1,38 @@
+{
+  "id": "fantasma_1",
+  "titolo": "La nave fantasma",
+  "peso": 0.5,
+  "quando": "non storia('fantasma')",
+  "testo": "Un relitto alla deriva trasmette un codice di identificazione che conosciamo bene: è il nostro. Stesso nome, stessa matricola. La data del registro di bordo è fra tre settimane.",
+  "scelte": [
+    {
+      "testo": "Abbordarlo",
+      "esiti": [
+        {
+          "effetti": [{ "storia": "fantasma" }, { "incontro": "fantasma_2", "salti": [2, 4], "argomento": "abbordaggio" }, { "bottino": [2, 4] }],
+          "testo": "Corridoi identici ai nostri, coperti di brina. Nella plancia, un messaggio registrato con la voce del capitano: «Non andate nel settore che vi indicheranno.» Poi il relitto svanisce."
+        }
+      ]
+    },
+    {
+      "testo": "Scansionarlo da lontano",
+      "richiede": "scienza",
+      "esiti": [
+        {
+          "effetti": [{ "storia": "fantasma" }, { "incontro": "fantasma_2", "salti": [2, 4], "argomento": "scansione" }, { "onore": 1 }],
+          "testo": "La firma temporale è reale: quel relitto viene davvero dal nostro futuro. Prima che la Scienza finisca, sparisce."
+        }
+      ]
+    },
+    {
+      "testo": "Distruggerlo",
+      "richiede": "armi",
+      "esiti": [
+        {
+          "effetti": [{ "storia": "fantasma" }, { "bottino": [1, 3] }],
+          "testo": "Pochi colpi e il relitto si dissolve in polvere luminosa. Nessuno a bordo dorme bene, quella notte."
+        }
+      ]
+    }
+  ]
+}

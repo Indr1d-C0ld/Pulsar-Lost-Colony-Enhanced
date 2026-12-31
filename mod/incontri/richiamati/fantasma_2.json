@@ -1,0 +1,38 @@
+{
+  "id": "fantasma_2",
+  "titolo": "La nave fantasma (seconda parte)",
+  "peso": 0,
+  "testo": "Il relitto con il nostro nome riappare, più vicino, più integro. Stavolta trasmette coordinate e una sola frase, con la voce del capitano: «Venite qui. È l'unico modo per chiudere il cerchio.»",
+  "scelte": [
+    {
+      "testo": "Seguire le coordinate",
+      "esiti": [
+        {
+          "effetti": [{ "incontro": "fantasma_3", "salti": [1, 2], "argomento": "seguito" }, { "morale": -2 }],
+          "testo": "Tracciamo la rotta. L'equipaggio fa finta di non avere paura."
+        }
+      ]
+    },
+    {
+      "testo": "Rispondere sul loro stesso canale",
+      "richiede": "scienza",
+      "tono": "onore",
+      "esiti": [
+        {
+          "effetti": [{ "incontro": "fantasma_3", "salti": [1, 3], "argomento": "risposta" }, { "onore": 1 }],
+          "testo": "Il canale resta aperto per un istante. Dall'altra parte qualcuno sussurra: «Grazie.»"
+        }
+      ]
+    },
+    {
+      "testo": "Ignorarlo: non siamo noi",
+      "esiti": [
+        {
+          "effetti": [{ "storia_conclusa": "La nave fantasma" }, { "morale": -3 }],
+          "testo": "Il relitto si allontana. Per settimane, a bordo, nessuno nomina il nostro codice di identificazione."
+        }
+      ]
+    }
+  ],
+  "si_ripresenta": true
+}

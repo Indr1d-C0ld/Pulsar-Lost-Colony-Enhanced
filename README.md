@@ -79,7 +79,7 @@ Un mod che trasforma **PULSAR: Lost Colony** in un'esperienza più profonda, viv
 | **Galassia viva** | Guerra fra fazioni sulla mappa stellare, flotte con un'agenda (convogli, pattuglie, predoni), bacheca dei contratti, notiziario del subspazio, tempo che passa anche senza giocatori, fazioni rivali persistenti, onore e infamia, conseguenze ritardate |
 | **Reputazione** | Da guerra aperta a leggenda presso ogni fazione: prezzi dei negozi, pattuglie che vi intercettano, rifugi e rifornimenti, compensi; legata alla reputazione nativa del gioco e salvata |
 | **Personaggi ricorrenti** | Pirati, trafficanti e comandanti ribelli con soprannome, grado e tratti, che ricordano ogni incontro, tornano sfregiati dalle capsule di salvataggio e lasciano eredi in cerca di vendetta; taglie con rotta tracciata |
-| **Incontri con scelta** | 31 situazioni, 3 incontri di porto e 7 tipi di luoghi da esplorare, da risolvere dal pannello del capitano: opzioni sbloccate dalle stazioni, esiti probabili, seguiti che tornano qualche salto dopo |
+| **Incontri con scelta** | 114 incontri fra viaggio, porti, vita di bordo, luoghi da esplorare e seguiti di storie, da risolvere dal pannello del capitano: opzioni sbloccate dalle stazioni, esiti probabili, seguiti che tornano qualche salto dopo. Si modificano e si aggiungono con file JSON |
 | **Esplorazione** | Luoghi nascosti in un settore su quattro, Atlante delle scoperte, frammenti di mappa e luoghi leggendari con guardiano |
 | **Ambienti stellari** | Nebulose, asteroidi, radiazioni, tempeste di plasma, pozzi gravitazionali, correnti subspaziali e quiete: un settore su tre ha condizioni proprie, attenuate dalle stazioni giuste |
 | **Meraviglie e cataclismi** | Eventi rari: una supernova da cui evacuare una colonia, una cometa errante da inseguire, allineamenti subspaziali, ondate di spazio morto |
@@ -418,6 +418,35 @@ Risolvere una crisi porta un pezzo raro, onore e riconoscenza; anche durante l'a
 - Alcuni incontri hanno una **manovra combinata** che richiede due stazioni insieme — [SCIENZA+PILOTA], [INGEGNERIA+ARMI], [SCIENZA+INGEGNERIA]… — e dà l'esito migliore e più sicuro: scansionare una capsula sospetta con i cannoni puntati, avvicinarsi in silenzio a un segnale di soccorso, entrare nel relitto più grande di un campo di battaglia, leggere la memoria di una sonda aliena. Più persone (o ufficiali) alle stazioni, più strade possibili.
 - Ogni opzione ha **esiti probabili** che toccano crediti, bottino, scafo e sistemi, reputazione, onore e infamia, personaggi ricorrenti e crisi in corso.
 - Alcune scelte hanno **seguiti** che arrivano qualche salto dopo: i cacciatori di taglie che reclamano il disertore accolto, la colonia fondata dai profughi scortati, i legittimi proprietari della merce di contrabbando, un naufrago che ricambia con una pista.
+
+**Incontri scritti da chi gioca.** Il catalogo sta in file JSON leggibili, uno per incontro: basta un file in più nella cartella `BepInEx/config/melchior.incontri` per aggiungerne uno, senza compilare niente.
+
+```json
+{
+  "id": "la_mia_boa",
+  "titolo": "Una boa alla deriva",
+  "quando": "fazione.presente e onore >= 2",
+  "testo": "Una vecchia boa trasmette sempre la stessa parola: «Aspettatemi».",
+  "scelte": [
+    {
+      "testo": "Recuperare la boa",
+      "richiede": "ingegneria",
+      "esiti": [
+        { "peso": 0.7, "effetti": [{ "bottino": [0, 2] }, { "crediti": "200 + livello * 100" }], "testo": "Dentro c'è ancora qualcosa di utile." },
+        { "peso": 0.3, "effetti": [{ "scafo": -5 }], "testo": "La boa urta la chiglia." }
+      ]
+    },
+    { "testo": "Lasciarla dov'è", "esiti": [{ "testo": "Chiunque aspetti, non siamo noi." }] }
+  ]
+}
+```
+
+- La cartella nasce al primo avvio con la **[guida](mod/incontri/GUIDA.md)** (il formato e tutti i valori, le funzioni e gli effetti che si possono usare) e quattro **[esempi](mod/incontri/esempi)** da copiare, compresa una storia in due parti.
+- Pesi, prezzi e condizioni possono essere **formule** (`"1200 + livello * 800"`, `"fazione.civile e onore >= 6"`), e i testi possono contenere nomi e numeri fra graffe o cambiare secondo la situazione.
+- Un file con lo stesso `id` **sostituisce** l'incontro di serie, `"disattivato": true` lo **toglie**; gli aggiornamenti del mod non toccano questa cartella.
+- Ogni file si **controlla all'avvio**. Un incontro sbagliato si scarta da solo, e `errori.txt` dice in italiano che cosa non va e dove («scelta 1, esito 2, effetto 1: l'effetto «scafi» non esiste (forse «scafo»)»).
+- Gli incontri girano **solo da chi guida la partita**: gli altri ricevono titolo, testo e scelte già pronti. Per questo non entrano nel confronto delle versioni e delle configurazioni all'ingresso, e i compagni non devono installare niente.
+- Dei 114 incontri del mod, 77 stanno nei file ([`mod/incontri/`](mod/incontri)) e 37 restano nel codice, perché dipendono da un altro sistema (passeggeri, indagini, campagne, prigionieri, abbordaggi).
 - Se il capitano è un bot decide lui; se nessuno risponde entro due minuti si sceglie un'opzione che non costa crediti e non è una cattiva azione; se non ce n'è una, l'occasione sfuma. Un salto lascia indietro l'incontro, ma quelli che seguono una storia si ripresentano.
 
 ![Un incontro con scelta sulla Bacheca del capitano](docs/incontro-scelta.png)
@@ -720,6 +749,7 @@ flowchart LR
 - Lo stato delle stazioni è per nave e viaggia con un evento Photon proprio; l'host simula le chiavi dinamiche (nucleo, scansioni, manovre, danni, direttore) e le ripete periodicamente, così chi entra dopo si allinea da solo.
 - Ogni sistema del mod gira per conto suo: se uno sbaglia tre volte di fila viene sospeso per mezzo minuto e poi riprovato, gli altri continuano. Lo stesso vale per i pannelli a schermo e i riquadri dell'HUD. Le eccezioni ignorate di proposito si contano; il comando `errori` le elenca.
 - Quando finisce una partita lo stato in memoria di ogni sistema torna quello iniziale: niente passa da una galassia all'altra.
+- Gli incontri con scelta si leggono dai file JSON all'avvio e diventano gli stessi oggetti di quelli scritti nel codice: il motore non li distingue. Formule, condizioni ed effetti passano da un vocabolario chiuso (`EncounterWords.cs`), quindi un file non può eseguire codice. Se la cartella di serie manca, il mod usa la copia dentro la DLL.
 - Le missioni si registrano nelle due liste della campagna (`MissionTypes` e `PickupMissionTypes`) su ogni macchina; gli obiettivi personalizzati si completano sull'host.
 
 ---
@@ -765,6 +795,7 @@ Tutti i file si trovano in `BepInEx/config/` e vengono creati con i valori prede
 | `melchior.director.json` | Tempi di calma, allerta e respiro, soglie di tensione, pesi degli eventi, navi per fascia di potenza |
 | `melchior.rarity.json` | Gradi di rarità (colori, pesi, livelli, affissi, difetti), catalogo degli affissi, leggendari e set: tutto modificabile |
 | `melchior.ranking.json` | Statistiche, gradi e specializzazioni dello stato di servizio |
+| `melchior.incontri/` | Gli incontri aggiunti o modificati da chi gioca, un file JSON per incontro, con la guida, gli esempi e l'elenco degli errori (`errori.txt`) |
 | `melchior.ui.json` | Lingua e pulizia dell'interfaccia |
 | `server/config.json` | Porte, indirizzi, credenziali (hash), messaggio di benvenuto, limiti, espulsione dei muti, controllo di chi scrive, manutenzione, conservazione dei dati |
 
@@ -776,7 +807,15 @@ Tutti i file si trovano in `BepInEx/config/` e vengono creati con i valori prede
 mod/Melchior.Core/build.sh          # compila il plugin (csc dell'SDK .NET, senza NuGet) e lo copia nel gioco
 mod/tools/sig.sh Assembly-CSharp 'PLShipStats' 'Hull'   # firme interop di tipi e membri del gioco
 node server/test/smoke.js           # collaudo end-to-end del relay: protocollo, partite, amministrazione, accesso, cronache, travaso e recupero dell'archivio delle galassie, richieste malformate
-mod/test/prova.sh                   # collaudo del mod fuori dal gioco: cronaca, carriera, battaglie, stazioni fra tre macchine, economia, abbordaggi, incontri, contratti, taglie e guerre, rarità, isolamento dei sistemi
+mod/test/prova.sh                   # collaudo del mod fuori dal gioco: cronaca, carriera, battaglie, stazioni fra tre macchine, economia, abbordaggi, incontri e loro file, contratti, taglie e guerre, rarità, isolamento dei sistemi
+```
+
+`prova.sh` mette anche ogni incontro in dodici situazioni di un mondo finto, ne esegue ogni esito di ogni scelta e confronta testi, pesi, requisiti ed effetti con le impronte registrate quando stavano ancora nel codice: se uno cambia dice quale. Per vedere che cosa è cambiato, o per registrare una modifica voluta:
+
+```bash
+mod/test/incontri/traccia.sh prima.txt 9dfd253     # la traccia completa di una versione
+mod/test/incontri/traccia.sh dopo.txt              # quella della cartella di lavoro; poi: diff prima.txt dopo.txt
+python3 -I mod/test/incontri/impronte.py < dopo.txt > mod/test/incontri/impronte.txt
 ```
 
 **Prove in gioco senza mouse né tastiera.** Con `DevConsole = true` il plugin esegue i comandi scritti in `BepInEx/config/melchior.cmd`; gli script in `mod/tools/prova/` li usano per avviare una partita in finestra, entrare a bordo, aprire i pannelli, scattare schermate e provare missioni e archi:
@@ -787,7 +826,7 @@ mod/tools/prova/cmd.sh "panels" "shot prova"    # elenca i pannelli e scatta una
 mod/tools/prova/famiglie.sh scorta              # avvia una missione, salta nel settore e la porta a termine
 ```
 
-Alcuni comandi della console: `war` (`step`, `flip`), `fleets` (`step`, `near`), `news` (`diceria`, `bacheca`), `map`, `saga offline <ore>`, `loot` (bottino: `list`, `give`, `forge`, `bonus`), `ships`, `spawn`, `target`, `hit`, `panels click`, `con get|set`, `dir` (direttore), `mis` (missioni, anche `mis warp`), `saga` (cronaca), `rival`, `journal`, `svc`, `ach`, `errori`, `versioni`, `riepilogo`. Con `MELCHIOR_INSTANCE=2` si avvia una seconda istanza sullo stesso computer per le prove a due giocatori.
+Alcuni comandi della console: `war` (`step`, `flip`), `fleets` (`step`, `near`), `news` (`diceria`, `bacheca`), `map`, `saga offline <ore>`, `loot` (bottino: `list`, `give`, `forge`, `bonus`), `ships`, `spawn`, `target`, `hit`, `enc` (incontri: `start`, `choose`, `ricarica`, `errori`), `panels click`, `con get|set`, `dir` (direttore), `mis` (missioni, anche `mis warp`), `saga` (cronaca), `rival`, `journal`, `svc`, `ach`, `errori`, `versioni`, `riepilogo`. Con `MELCHIOR_INSTANCE=2` si avvia una seconda istanza sullo stesso computer per le prove a due giocatori.
 
 ---
 
@@ -814,10 +853,11 @@ Il progetto Ghidra e le uscite (`re/out`) non sono nel repository: si rigenerano
 
 | Percorso | Contenuto |
 |---|---|
-| `mod/Melchior.Core/` | Il plugin (82 file, circa 20.000 righe): `Stations.cs` (stazioni e pannelli LCARS), `Director.cs`, `Missions.cs`, `Saga.cs` (stato salvato), `Rivals.cs`, `Bots.cs` e `CrewMind.cs` (mente dell'equipaggio), `Rarity.cs` e `Loot.cs` (bottino), `Traffic.cs` e `Derelicts.cs`, `Mysteries.cs` (indagini), `Passengers.cs` e `PassengersWalk.cs`, `Wear.cs` (usura), `Fabrication.cs` (officina), `Voices.cs`, `HudSkin.cs`, `Janitor.cs` e `HeapScan.cs` (memoria), `SafeFile.cs` (salvataggi personali), `SaveLink.cs` (cronaca legata al salvataggio), `Systems.cs` (sistemi isolati, errori, stato della partita), `Handshake.cs` (versioni a confronto), `Achievements.cs`, `Service.cs`, `Ui.cs`, `DevConsole.cs`, `Plugin.cs` |
+| `mod/Melchior.Core/` | Il plugin (86 file, circa 20.000 righe): `Stations.cs` (stazioni e pannelli LCARS), `Director.cs`, `Missions.cs`, `Saga.cs` (stato salvato), `Rivals.cs`, `Bots.cs` e `CrewMind.cs` (mente dell'equipaggio), `Rarity.cs` e `Loot.cs` (bottino), `Traffic.cs` e `Derelicts.cs`, `Mysteries.cs` (indagini), `Passengers.cs` e `PassengersWalk.cs`, `Wear.cs` (usura), `Fabrication.cs` (officina), `Voices.cs`, `HudSkin.cs`, `Janitor.cs` e `HeapScan.cs` (memoria), `SafeFile.cs` (salvataggi personali), `SaveLink.cs` (cronaca legata al salvataggio), `Systems.cs` (sistemi isolati, errori, stato della partita), `Handshake.cs` (versioni a confronto), `Encounters.cs` (motore degli incontri), `EncounterFiles.cs`, `EncounterWords.cs` e `Formula.cs` (lettura, vocabolario e formule dei file JSON), `EncountersCode.cs` (incontri rimasti nel codice), `Achievements.cs`, `Service.cs`, `Ui.cs`, `DevConsole.cs`, `Plugin.cs` |
+| `mod/incontri/` | Gli incontri con scelta in JSON, la guida per scriverne (`GUIDA.md`) e gli esempi |
 | `mod/i18n/` | Traduzione italiana: blocchi di testo, glossario, correzioni, script di controllo e generazione |
 | `mod/achievements/` | Definizioni e icone degli obiettivi |
-| `mod/test/` | Collaudo del mod fuori dal gioco |
+| `mod/test/` | Collaudo del mod fuori dal gioco; in `incontri/` il mondo finto e le impronte degli incontri |
 | `mod/tools/` | Lettore delle firme interop, script di prova in gioco, generatore delle icone degli obiettivi, cottura del font del terminale, modello GLB di controllo |
 | `mod/pacchetto.sh`, `mod/play.sh` | Pacchetto per altri PC e avvio sotto Wine |
 | `server/` | Subspace Relay: `server.js`, `lib/` (protocollo, partite, accesso, telemetria, rivali), `admin.html`, `test/`, `deploy/` |
@@ -832,11 +872,12 @@ Verificato in gioco, con salti veri e due istanze in rete: tutte le stazioni e l
 
 Provati con due istanze, relay locale e comandi da console (31/12/2026): la cattura di una nave vuota da parte di un giocatore remoto, le ricariche condivise, il confronto delle versioni, il ricaricamento di una partita con la sua cronaca, gli incontri scaduti e quelli interrotti da un salto, la regolazione dei secondi di silenzio dalla console del relay.
 
-Provati in gioco con una sola istanza su una copia isolata: la bacheca con l'abbandono di un contratto, la versione del mod scritta in testa ai pannelli, l'aggiunta dei comandi nuovi a un file di configurazione vecchio, un salto con la pulizia della memoria, il conto separato di navi fuggite e abbattute.
+Provati in gioco con una sola istanza su una copia isolata: la bacheca con l'abbandono di un contratto, la versione del mod scritta in testa ai pannelli, l'aggiunta dei comandi nuovi a un file di configurazione vecchio, un salto con la pulizia della memoria, il conto separato di navi fuggite e abbattute, gli incontri letti dai file JSON (quelli di serie, uno aggiunto, uno sbagliato con il suo avviso, la rilettura a partita in corso).
 
 Ancora da verificare o da fare:
 
-- gli incontri sono scritti nel codice: portarli in file JSON, modificabili da chiunque, è un lavoro ancora da fare;
+- i danni e le riparazioni dello scafo dati dagli incontri si annunciano ma non hanno effetto: il gioco non conserva il valore che il mod scrive (visto in gioco il 31/12/2026; lo stesso modo di scrivere è usato anche altrove, per esempio ambienti e indagini);
+- 37 incontri su 114 restano nel codice: portarli nei file richiede di aprire al vocabolario anche i sistemi da cui dipendono (passeggeri, indagini, campagne, prigionieri);
 - le correzioni su scorte, conseguenze in coda e difesa dei mercanti: provate nelle regole con i collaudi automatici o controllate nel codice, non viste in gioco;
 - la precedenza agli ordini delle persone sui bot, il cambio di soprannome di un ricercato e la cura dei feriti gravi: provati con i collaudi automatici, non visti in gioco;
 - con la macchina molto carica, sotto Wine, il secondo giocatore può restare diversi minuti sul caricamento (succedeva anche con la versione precedente);

@@ -1,0 +1,39 @@
+{
+  "id": "campioni",
+  "titolo": "Campioni della minaccia",
+  "peso": 1.2,
+  "stagioni": { "fiera": 2 },
+  "quando": "minaccia.fase >= 1",
+  "testo": "Una nave di ricerca dell'Accademia ci chiama: «State attraversando le zone toccate da {minaccia}. Ci servono campioni e dati, e chi li raccoglie viene pagato bene.»",
+  "scelte": [
+    {
+      "testo": "Raccogliere e analizzare i campioni",
+      "richiede": "scienza",
+      "tono": "onore",
+      "esiti": [
+        {
+          "peso": 0.8,
+          "effetti": [
+            { "minaccia": -6, "motivo": "la ricerca della Scienza" },
+            { "crediti": "600 + livello * 300" },
+            { "onore": 1 },
+            { "nota": "minaccia -6" }
+          ],
+          "testo": "Le analisi rivelano un punto debole. L'Accademia trasmette i risultati a tutte le flotte."
+        },
+        {
+          "peso": 0.2,
+          "effetti": [{ "minaccia": -6, "motivo": "la ricerca della Scienza" }, { "danni": 30, "sistema": "supporto_vitale" }, { "nota": "minaccia -6" }],
+          "testo": "I campioni non sono del tutto inerti: qualcosa contamina i filtri."
+        }
+      ]
+    },
+    {
+      "testo": "Raccogliere i campioni e consegnarli così come sono",
+      "esiti": [
+        { "effetti": [{ "minaccia": -3 }, { "crediti": 400 }, { "nota": "minaccia -3" }], "testo": "Consegniamo tutto all'Accademia. Faranno loro." }
+      ]
+    },
+    { "testo": "Non è affar nostro", "esiti": [{ "effetti": [{ "minaccia": 1 }], "testo": "La nave di ricerca resta sola davanti al buio." }] }
+  ]
+}

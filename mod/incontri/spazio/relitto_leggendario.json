@@ -1,0 +1,36 @@
+{
+  "id": "relitto_leggendario",
+  "titolo": "Il relitto di una leggenda",
+  "peso": 0.6,
+  "quando": "leggenda.presente",
+  "testo": "Alla deriva, coperto di brina, c'è il relitto della «{leggenda.nave}»: la nave che {leggenda.impresa}. Il suo nome si racconta ancora nei porti. Nessuno sa come sia finita qui.",
+  "scelte": [
+    {
+      "testo": "Rendere gli onori",
+      "tono": "onore",
+      "esiti": [
+        {
+          "effetti": [{ "onore": 2 }, { "morale": 4 }, { "trofeo": "Memoria della «{leggenda.nave}»", "origine": "relitto leggendario" }],
+          "testo": "Un minuto di silenzio in plancia, la bandiera a mezz'asta. Qualcuno, un giorno, lo farà anche per noi."
+        }
+      ]
+    },
+    {
+      "testo": "Recuperare il loro diario di bordo",
+      "richiede": "scienza",
+      "esiti": [
+        {
+          "effetti": [{ "bottino": [4, 6] }, { "rinomanza": 15 }],
+          "testo": "Il diario della «{leggenda.nave}» racconta rotte, nemici e trucchi del mestiere. E nella cassaforte del capitano c'è ancora qualcosa."
+        }
+      ]
+    },
+    {
+      "testo": "Smontare quello che resta",
+      "tono": "infamia",
+      "esiti": [
+        { "effetti": [{ "bottino": [3, 5] }, { "morale": -3 }], "testo": "Il relitto rende bene. Nessuno, a bordo, ne va fiero." }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "id": "supernova_colonia",
+  "titolo": "Prima della supernova",
+  "peso": 0,
+  "testo": "La stella è gonfia e rossa, la superficie scossa da lampi. Sul pianeta della colonia mineraria trecento persone aspettano in fila davanti allo spazioporto: non hanno navi. Il tempo stringe.",
+  "scelte": [
+    {
+      "testo": "Evacuare la colonia",
+      "tono": "onore",
+      "esiti": [
+        {
+          "effetti": [
+            { "evacuazione": true },
+            { "onore": 4 },
+            { "morale": 6 },
+            { "scafo": -10 },
+            { "trofeo": "Gli ultimi della supernova", "origine": "evacuazione" }
+          ],
+          "testo": "Trecento persone stipate in ogni corridoio della nave. Ripartiamo con la stella che urla alle nostre spalle."
+        }
+      ]
+    },
+    {
+      "testo": "Evacuare e raccogliere i dati della stella",
+      "richiede": "pilota",
+      "tono": "onore",
+      "esiti": [
+        {
+          "effetti": [
+            { "evacuazione": true },
+            { "onore": 4 },
+            { "morale": 6 },
+            { "bottino": [4, 6] },
+            { "trofeo": "Gli ultimi della supernova", "origine": "evacuazione" }
+          ],
+          "testo": "Il pilota tiene la nave ferma nel vento della stella abbastanza a lungo da caricare tutti e registrare tutto."
+        }
+      ]
+    },
+    {
+      "testo": "Non c'è tempo per tutti",
+      "esiti": [
+        { "effetti": [{ "morale": -5 }], "testo": "Ce ne andiamo. Nessuno, in plancia, parla per ore." }
+      ]
+    }
+  ]
+}

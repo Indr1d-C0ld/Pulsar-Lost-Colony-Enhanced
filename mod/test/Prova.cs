@@ -42,11 +42,11 @@ static class Prova
     static int errori;
     static void Verifica(string cosa, bool ok, object visto = null) { Console.WriteLine($"  {(ok ? "ok    " : "ERRORE")} {cosa}{(ok || visto == null ? "" : $"  (visto: {visto})")}"); if (!ok) errori++; }
 
-    static string dll, gioco, server, tmp;
+    static string dll, gioco, server, tmp, incontri, impronte;
     static int Main(string[] a)
     {
-        (dll, gioco, server, tmp) = (a[0], a[1], a[2], a[3]);
-        foreach (var (nome, prova) in new (string, Action)[] { ("Cronaca della galassia", Cronaca), ("Carriera e obiettivi", Carriera), ("Regole minori", Minori), ("Stazioni fra tre macchine", Stazioni), ("Economia, abbordaggi e incontri", Regole), ("Pezzi rari e versioni", Rarita), ("Sistemi e passaggio fra partite", Sistemi) })
+        (dll, gioco, server, tmp, incontri, impronte) = (a[0], a[1], a[2], a[3], a[4], a[5]);
+        foreach (var (nome, prova) in new (string, Action)[] { ("Cronaca della galassia", Cronaca), ("Carriera e obiettivi", Carriera), ("Regole minori", Minori), ("Stazioni fra tre macchine", Stazioni), ("Economia, abbordaggi e incontri", Regole), ("Incontri nei file", Incontri), ("Pezzi rari e versioni", Rarita), ("Sistemi e passaggio fra partite", Sistemi) })
         {
             Console.WriteLine(nome);
             try { prova(); } catch (Exception e) { errori++; Console.WriteLine("  ERRORE " + e); }
@@ -283,6 +283,70 @@ static class Prova
         string cfg = (string)a.Call("Handshake", "get_Config"), v = (string)a.Get("Plugin", "Version");
         Verifica("stessa configurazione, stessa impronta", cfg == (string)b.Call("Handshake", "get_Config") && (string)a.Call("Handshake", "Compare", v, cfg) == "");
         Verifica("versione o configurazione diverse: lo si dice", ((string)a.Call("Handshake", "Compare", "0.1.0", cfg)).Contains("0.1.0") && ((string)a.Call("Handshake", "Compare", v, "0")).Contains("configurazione"));
+    }
+
+    // ---------------------------------------------------------------- incontri nei file JSON
+    static void Incontri()
+    {
+        // prima e dopo: testi, pesi, requisiti, scelte ed effetti di ogni incontro, in dodici situazioni (mod/test/incontri)
+        Dictionary<string, string> Leggi(string f) => File.ReadAllLines(f).Select(x => x.Split(' ')).ToDictionary(x => x[0], x => x[1]);
+        var (prima, oggi) = (Leggi(impronte), Leggi(Path.Combine(tmp, "impronte.txt"))); var diversi = prima.Where(x => !oggi.TryGetValue(x.Key, out var y) || y != x.Value).Select(x => x.Key).ToList();
+        Verifica($"i {prima.Count} incontri fanno le stesse cose di quando erano nel codice", prima.Count == 114 && diversi.Count == 0, string.Join(", ", diversi));
+
+        string mia = Path.Combine(tmp, "miei"); List<string> Elenco(Macchina x, string f) => ((IEnumerable)Macchina.Campo(x.Get("Encounters", "Defs"), "_items") ?? Array.Empty<object>()).Cast<object>().Where(d => d != null).Select(d => (string)Macchina.Campo(d, f)).ToList();
+        string[] Voci(Macchina x, string f) => ((IEnumerable<string>)x.T("Encounters").GetNestedType("Files", BindingFlags.NonPublic).GetField(f).GetValue(null)).ToArray();
+        string Tutti(Macchina x) => string.Join("\n", Voci(x, "Errors").Concat(Voci(x, "Warnings")));
+        var m = new Macchina(dll, gioco); void Carica(string serie = null) => m.Call("Encounters", "Load", serie ?? incontri, mia);
+        void Scrivi(string nome, string testo) { Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(mia, nome))); File.WriteAllText(Path.Combine(mia, nome), testo); }
+        void Vuota() { foreach (var f in Directory.GetFiles(mia, "*.json")) File.Delete(f); }
+
+        string Impronta(Macchina x) { x.Set("Handshake", "config", null); return (string)x.Call("Handshake", "get_Config"); } string impronta = Impronta(m); Carica(); var serie = Elenco(m, "id"); int nel = Elenco(m, "file").Count(x => x == null);
+        Verifica("quelli di serie si caricano tutti, senza errori né avvisi", serie.Count == 114 && nel == 37 && Tutti(m) == "", Tutti(m) + " " + serie.Count);
+        Verifica("la cartella dei giocatori nasce con guida ed esempi, che non entrano in gioco", File.Exists(Path.Combine(mia, "GUIDA.md")) && Directory.GetFiles(Path.Combine(mia, "esempi")).Length == 4 && !serie.Any(x => x.StartsWith("esempio_")) && !File.Exists(Path.Combine(mia, "errori.txt")));
+
+        // un solo file in più
+        const string buono = "{ \"id\": \"mio\", \"titolo\": \"Prova\", \"testo\": \"Siamo a {settore}.\", \"scelte\": [{ \"testo\": \"Bene\", \"esiti\": [{ \"effetti\": [{ \"crediti\": \"100 * livello\" }], \"testo\": \"Fatto.\" }] }] }";
+        Scrivi("mio.json", buono); Carica(); Verifica("un incontro aggiunto con un solo file viene caricato", Elenco(m, "id").Contains("mio") && Elenco(m, "id").Count == 115 && Voci(m, "Added").SequenceEqual(new[] { "mio" }) && Tutti(m) == "", Tutti(m));
+        Verifica("e non cambia l'impronta della configurazione: gli incontri girano solo sull'host", Impronta(m) == impronta && Impronta(new Macchina(dll, gioco)) == impronta);
+        Carica(); Verifica("ricaricare non raddoppia niente", Elenco(m, "id").Count == 115);
+
+        // gli errori: si scarta solo quello sbagliato, e si dice perché
+        void Sbaglia(string cosa, string testo, params string[] attesi)
+        {
+            Scrivi("rotto.json", testo); Carica(); string e = string.Join("\n", Voci(m, "Errors")), f = Path.Combine(mia, "errori.txt");
+            Verifica("errore spiegato: " + cosa, attesi.All(e.Contains) && Elenco(m, "id").Contains("mio") && Elenco(m, "id").Count == 115 && File.Exists(f) && attesi.All(File.ReadAllText(f).Contains), e);
+        }
+        string Con(string da, string a) { string t = buono.Replace("\"mio\"", "\"rotto\""); if (!t.Contains(da)) throw new Exception("prova da rivedere: " + da); return t.Replace(da, a); }
+        Sbaglia("una virgola in meno", "{\n  \"id\": \"rotto\"\n  \"titolo\": \"x\"\n}", "rotto.json, riga 3, colonna 3", "manca una virgola");
+        Sbaglia("una voce che non esiste", Con("\"titolo\"", "\"titlo\""), "incontro «rotto»", "«titlo»", "forse «titolo»", "manca «titolo»");
+        Sbaglia("un effetto che non esiste", Con("\"crediti\"", "\"credito\""), "scelta 1, esito 1, effetto 1: l'effetto «credito» non esiste (forse «crediti»)");
+        Sbaglia("una formula sbagliata", Con("100 * livello", "100 * livelo"), "carattere 7", "«livelo»", "forse «livello»");
+        Sbaglia("un testo dove serve un numero", Con("100 * livello", "settore"), "non dà un numero");
+        Sbaglia("un segnaposto che non esiste", Con("{settore}", "{setore}"), "testo", "«setore»", "forse «settore»");
+        Sbaglia("un id già usato nel codice", Con("\"rotto\"", "\"banca\""), "«banca»", "resta nel codice");
+        Sbaglia("due incontri con lo stesso id", buono, "c'è già in mio.json");
+        Sbaglia("una scelta senza esiti", Con("\"esiti\"", "\"_esiti\""), "manca «esiti»");
+        Scrivi("rotto.json", $"[{Con("\"titolo\"", "\"titlo\"")}, {buono.Replace("\"mio\"", "\"sano\"")}]"); Carica(); Verifica("in un elenco si scarta solo l'incontro sbagliato", Elenco(m, "id").Contains("sano") && !Elenco(m, "id").Contains("rotto") && Tutti(m).Contains("incontro «rotto»"), Tutti(m));
+
+        // sostituire e togliere quelli di serie
+        Vuota(); Scrivi("miei/torneo.json", buono.Replace("\"mio\"", "\"torneo\"")); Carica(); Verifica("un file con lo stesso id sostituisce quello di serie", Elenco(m, "id").Count == 114 && Elenco(m, "file").Contains("miei/torneo.json") && Voci(m, "Replaced").SequenceEqual(new[] { "torneo" }) && !File.Exists(Path.Combine(mia, "errori.txt")), Tutti(m));
+        Scrivi("miei/torneo.json", buono.Replace("\"mio\"", "\"torneo\"").Replace("crediti", "credito")); Carica(); Verifica("ma se è sbagliato resta quello di serie", Elenco(m, "file").Contains("bordo/torneo.json") && Voci(m, "Errors").Length == 1);
+        Scrivi("miei/torneo.json", "{ \"id\": \"torneo\", \"disattivato\": true }"); Carica(); Verifica("e si può togliere", !Elenco(m, "id").Contains("torneo") && Elenco(m, "id").Count == 113 && Tutti(m) == "", Tutti(m));
+        Scrivi("miei/torneo.json", "{ \"id\": \"seguito_profughi\", \"disattivato\": true }"); Carica(); Verifica("se altri lo chiamano lo si segnala", Voci(m, "Errors").Length == 0 && Voci(m, "Warnings").Any(x => x.Contains("«profughi»") && x.Contains("«seguito_profughi»")), Tutti(m));
+        File.Delete(Path.Combine(mia, "miei/torneo.json"));
+
+        // esempi e guida
+        foreach (var f in Directory.GetFiles(Path.Combine(incontri, "esempi"))) File.Copy(f, Path.Combine(mia, Path.GetFileName(f))); Carica();
+        Verifica("gli esempi, copiati, funzionano", Tutti(m) == "" && Voci(m, "Added").OrderBy(x => x).SequenceEqual(new[] { "esempio_boa", "esempio_dadi", "esempio_medico_1", "esempio_medico_2" }) && Voci(m, "Off").SequenceEqual(new[] { "torneo" }), Tutti(m)); Vuota();
+        string guida = File.ReadAllText(Path.Combine(incontri, "GUIDA.md")); var parole = m.Get("Encounters", "Words"); IEnumerable<string> Chiavi(object d) => ((IDictionary)d).Keys.Cast<string>();
+        var mute = Chiavi(Macchina.Campo(parole, "values")).Where(x => !guida.Contains($"`{x}`")).Concat(Chiavi(Macchina.Campo(parole, "functions")).Where(x => !guida.Contains($"`{x}(") && !guida.Contains($", `{x}("))).Concat(Chiavi(m.Get("Encounters", "Effects")).Where(x => !guida.Contains($"{{ \"{x}\": "))).ToList();
+        Verifica("la guida spiega ogni valore, funzione ed effetto", mute.Count == 0, string.Join(", ", mute));
+        var codice = Elenco(new Macchina(dll, gioco), "id"); // prima di leggere i file ci sono solo loro
+        Verifica("e nomina gli incontri rimasti nel codice", codice.Count == 37 && codice.All(x => guida.Contains($"`{x}`")), string.Join(", ", codice.Where(x => !guida.Contains($"`{x}`"))));
+        int n = 0; foreach (System.Text.RegularExpressions.Match b in System.Text.RegularExpressions.Regex.Matches(guida, "```json\n\\{\n  \"id\".*?```", System.Text.RegularExpressions.RegexOptions.Singleline)) Scrivi($"guida{n++}.json", b.Value[8..^3]); Carica(); Verifica("l'incontro scritto nella guida funziona", n == 1 && Tutti(m) == "" && Elenco(m, "id").Contains("la_mia_boa"), Tutti(m)); Vuota();
+
+        // senza la cartella di serie vale la copia dentro la DLL
+        Carica(Path.Combine(tmp, "non-esiste")); Verifica("senza la cartella di serie si usa la copia dentro la DLL", Elenco(m, "id").Count == 114 && Voci(m, "Errors").Length == 0, Tutti(m));
     }
 
     // ---------------------------------------------------------------- sistemi

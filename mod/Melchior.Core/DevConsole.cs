@@ -147,7 +147,9 @@ namespace Melchior
                     if (a.Length > 1 && (a[1] == "win" || a[1] == "lose")) return Crises.ForceEnd(a[1] == "win");
                     if (a.Length > 1 && a[1] == "here" && Crises.Cur != null) { Crises.Cur.sector = PLServer.GetCurrentSector().ID; Crises.Cur.spawned = false; return "settore della crisi: qui"; }
                     return Crises.Describe();
-                case "enc": // enc: incontro in corso; enc start [id]; enc choose <n>
+                case "enc": // enc: incontro in corso; enc start [id]; enc choose <n>; enc ricarica (rilegge i file); enc errori
+                    if (a.Length > 1 && a[1] == "ricarica") return Encounters.Reload();
+                    if (a.Length > 1 && a[1] == "errori") return Encounters.Problems();
                     if (a.Length > 1 && (a[1] == "start" || a[1] == "force")) return Encounters.Start(a.Length > 2 ? a[2] : null, a[1] == "force") ? Encounters.Describe() : "nessun incontro possibile adesso";
                     if (a.Length > 2 && a[1] == "choose") return Encounters.Choose(int.Parse(a[2]), "Prova");
                     if (a.Length > 1 && a[1] == "why") return Encounters.Why();

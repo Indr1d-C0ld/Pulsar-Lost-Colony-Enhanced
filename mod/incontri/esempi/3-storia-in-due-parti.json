@@ -1,0 +1,47 @@
+[
+  // Due incontri in un file, fra parentesi quadre. Il primo prepara il secondo, che arriva qualche salto dopo e si ricorda il nome della nave.
+  {
+    "id": "esempio_medico_1",
+    "titolo": "Un medico senza nave",
+    "peso": 0.8,
+    "quando": "non storia('esempio_medico')",
+    "variabili": { "nave": ["Santa Lucia", "Colibrì", "Vento di Levante"] },
+    "testo": "Un medico di bordo chiede un passaggio: la sua nave, la «{nave}», è ripartita senza aspettarlo.",
+    "scelte": [
+      {
+        "testo": "Prenderlo a bordo",
+        "tono": "onore",
+        "esiti": [
+          {
+            "effetti": [{ "storia": "esempio_medico" }, { "onore": 1 }, { "incontro": "esempio_medico_2", "salti": [2, 4], "argomento": "{nave}" }],
+            "testo": "Si sistema in infermeria e per qualche giorno nessuno ha più il raffreddore."
+          }
+        ]
+      },
+      { "testo": "Chiamare la capitaneria", "esiti": [{ "testo": "Se ne occuperanno loro. Prima o poi." }] }
+    ]
+  },
+  {
+    "id": "esempio_medico_2",
+    "titolo": "La nave del medico",
+    "peso": 0, // non capita mai da solo: lo chiama il primo
+    "si_ripresenta": true,
+    "testo": "Sugli schermi compare la «{argomento}». Il medico chiede di poter tornare dai suoi.",
+    "scelte": [
+      {
+        "testo": "Accompagnarlo al portello",
+        "esiti": [
+          { "effetti": [{ "crediti": "400 + livello * 200" }, { "storia_conclusa": "Un medico senza nave", "lieto_fine": true }], "testo": "L'equipaggio della «{argomento}» ha fatto una colletta per noi." }
+        ]
+      },
+      {
+        "testo": "Convincerlo a restare",
+        "costo": 800,
+        "esiti": [
+          { "peso": 0.6, "effetti": [{ "morale": 5 }, { "scafo": 5 }], "testo": "Resta. L'infermeria non è mai stata così in ordine." },
+          { "peso": 0.4, "effetti": [{ "morale": -2 }], "testo": "Ci ringrazia, ma stavolta la nave non l'ha lasciato a terra." }
+        ]
+      }
+    ]
+  }
+]

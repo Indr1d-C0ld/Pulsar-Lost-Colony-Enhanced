@@ -1,0 +1,39 @@
+{
+  "id": "erede_1",
+  "titolo": "L'erede",
+  "peso": 0.5,
+  "quando": "fazione.civile e non storia('erede')",
+  "testo": "Una navetta senza contrassegni chiede asilo. A bordo c'è il giovane erede di un ammiraglio della {fazione}, deposto da un colpo di stato. «Mi cercano. Se mi trovano, mi uccidono.»",
+  "scelte": [
+    {
+      "testo": "Dargli rifugio",
+      "tono": "onore",
+      "esiti": [
+        {
+          "effetti": [
+            { "storia": "erede" },
+            { "reputazione": -6 },
+            { "incontro": "erede_2", "salti": [2, 4], "argomento": "{fazione}", "fazione": "locale" }
+          ],
+          "testo": "La navetta attracca. Il ragazzo ringrazia con una cortesia d'altri tempi."
+        }
+      ]
+    },
+    {
+      "testo": "Consegnarlo ai nuovi padroni",
+      "tono": "infamia",
+      "esiti": [
+        {
+          "effetti": [{ "storia": "erede" }, { "reputazione": 10 }, { "crediti": 2500 }, { "infamia": 3 }],
+          "testo": "La ricompensa arriva subito. Il suo sguardo, mentre lo portano via, resterà a bordo per molto."
+        }
+      ]
+    },
+    {
+      "testo": "Rifiutare e lasciarlo andare",
+      "esiti": [
+        { "effetti": [{ "storia": "erede" }], "testo": "La navetta riparte verso il buio. Speriamo che trovi qualcun altro." }
+      ]
+    }
+  ]
+}

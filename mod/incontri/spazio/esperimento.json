@@ -1,0 +1,36 @@
+{
+  "id": "esperimento",
+  "titolo": "Esperimento scientifico",
+  "peso": 1.0,
+  "quando": "fazione.codice == 'polytechnic'",
+  "testo": "Una nave da ricerca della Polytechnic chiede il permesso di provare un nuovo modulatore sui nostri scudi. «Sicuro al novantadue per cento», assicura la ricercatrice capo.",
+  "scelte": [
+    {
+      "testo": "Concedere il permesso",
+      "esiti": [
+        {
+          "peso": 0.8,
+          "effetti": [{ "danni": -50, "sistema": "scudi" }, { "bottino": [2, 5] }, { "reputazione": 6, "fazione": "polytechnic" }],
+          "testo": "Il modulatore regge: gli scudi ne escono riparati e ricalibrati, e i ricercatori ci lasciano un prototipo."
+        },
+        {
+          "peso": 0.2,
+          "effetti": [{ "danni": 45, "sistema": "scudi" }, { "reputazione": 6, "fazione": "polytechnic" }],
+          "testo": "L'otto per cento. Gli scudi si spengono per un'ora buona."
+        }
+      ]
+    },
+    {
+      "testo": "Collaborare all'esperimento",
+      "richiede": "scienza",
+      "tono": "onore",
+      "esiti": [
+        {
+          "effetti": [{ "bottino": [3, 5] }, { "reputazione": 10, "fazione": "polytechnic" }, { "onore": 1 }],
+          "testo": "La nostra Scienza trova l'errore nei loro calcoli prima che diventi un problema. Ci firmano l'articolo."
+        }
+      ]
+    },
+    { "testo": "Declinare", "esiti": [{ "effetti": [{ "reputazione": -1, "fazione": "polytechnic" }], "testo": "«Capiamo.» Non sembrano capire." }] }
+  ]
+}

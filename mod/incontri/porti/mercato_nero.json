@@ -1,0 +1,35 @@
+{
+  "id": "mercato_nero",
+  "titolo": "Il mercato nero",
+  "dove": "porto",
+  "peso": 1.0,
+  "quando": "infamia >= 2 o caso(0.3)",
+  "testo": "Nei vicoli del porto qualcuno ci riconosce e ci fa cenno di seguirlo. Dietro una porta blindata, merci che nessuna dogana ha mai visto.",
+  "scelte": [
+    {
+      "testo": "Comprare un pezzo raro, senza domande",
+      "costo": "(2500 + livello * 800) / vocazione('corsari') * se(accordo('kethri'), 0.85, 1)",
+      "addebito": false,
+      "esiti": [
+        {
+          "peso": 0.75,
+          "effetti": [{ "crediti": "-((2500 + livello * 800) / vocazione('corsari') * se(accordo('kethri'), 0.85, 1))" }, { "bottino": [4, 6] }],
+          "testo": "Il pezzo è autentico. Da dove venga, meglio non saperlo."
+        },
+        {
+          "peso": 0.25,
+          "effetti": [{ "crediti": "-(2500 + livello * 800)" }, { "bottino": [2, 4] }],
+          "testo": "Il pezzo vale meno del prezzo. Lezione imparata."
+        }
+      ]
+    },
+    {
+      "testo": "Prendere un carico di contrabbando da consegnare",
+      "tono": "infamia",
+      "esiti": [
+        { "effetti": [{ "offerta_trasporto": "contrabbando" }], "testo": "Stretta di mano, nessun nome. L'offerta è sulla bacheca." }
+      ]
+    },
+    { "testo": "Andarsene", "esiti": [{ "testo": "La porta blindata si richiude alle nostre spalle." }] }
+  ]
+}

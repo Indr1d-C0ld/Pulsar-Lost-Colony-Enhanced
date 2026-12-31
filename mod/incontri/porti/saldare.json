@@ -1,0 +1,38 @@
+{
+  "id": "saldare",
+  "titolo": "Conti da saldare",
+  "dove": "porto",
+  "peso": 2.5,
+  "quando": "ricercati >= 1",
+  "testo": "Un funzionario del porto vi aspetta in banchina con un tablet in mano: «Sulla vostra nave pende una taglia di {ricercati.taglia} crediti. Possiamo sistemare la faccenda qui, con discrezione. Oppure no.»",
+  "scelte": [
+    {
+      "testo": "Pagare la taglia per intero",
+      "costo": "ricercati.taglia",
+      "esiti": [
+        { "effetti": [{ "fedina": 999 }], "testo": "Il funzionario timbra, firma e sorride. La nostra fedina torna pulita." }
+      ]
+    },
+    {
+      "testo": "Trattare uno sconto",
+      "costo": "intero(ricercati.taglia / 2)",
+      "esiti": [
+        {
+          "peso": 0.7,
+          "effetti": [{ "fedina": "intero(ricercati.calore / 2) + 1" }],
+          "testo": "Metà della cifra per metà dei problemi. Un affare, a modo suo."
+        },
+        { "peso": 0.3, "testo": "Il funzionario intasca i crediti e si dimentica di cancellare la taglia." }
+      ]
+    },
+    {
+      "testo": "Far valere il nostro buon nome",
+      "richiede": "onore",
+      "tono": "onore",
+      "esiti": [
+        { "effetti": [{ "fedina": 30 }], "testo": "Il funzionario riconosce il nome della nave e chiude un occhio. Forse due." }
+      ]
+    },
+    { "testo": "Andarsene prima che chiami la sicurezza", "esiti": [{ "testo": "Ripartiamo in fretta. La taglia resta dov'è." }] }
+  ]
+}

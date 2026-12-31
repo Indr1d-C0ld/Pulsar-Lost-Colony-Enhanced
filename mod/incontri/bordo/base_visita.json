@@ -1,0 +1,46 @@
+{
+  "id": "base_visita",
+  "titolo": "Alla nostra base",
+  "dove": "bordo",
+  "peso": 0,
+  "quando": "base.qui",
+  "variabili": {
+    "rapporto": [
+      "Il responsabile di {base} ci viene incontro con il rapporto in mano: i coloni lavorano sodo, ma chiedono qualcosa.",
+      "A {base} c'è aria di festa: è arrivata la nave che l'ha fondata.",
+      "{base} cresce: nuove famiglie, nuovi moduli, qualche problema nuovo."
+    ]
+  },
+  "testo": "{rapporto}",
+  "scelte": [
+    {
+      "testo": "Finanziare nuovi alloggi per i coloni",
+      "costo": 800,
+      "tono": "onore",
+      "esiti": [
+        {
+          "effetti": [{ "morale": 3 }, { "vocazione": "coloni", "punti": 2 }],
+          "testo": "I coloni ringraziano: la base ora può accogliere più famiglie, e la notizia gira."
+        }
+      ]
+    },
+    {
+      "testo": "Una serata con i coloni",
+      "tono": "onore",
+      "esiti": [
+        {
+          "effetti": [{ "morale": 5 }],
+          "testo": "Una lunga serata di racconti e brindisi. L'equipaggio riparte con la sensazione di avere una casa in più."
+        }
+      ]
+    },
+    {
+      "testo": "Fare di questa base la nostra casa",
+      "se": "non casa.presente",
+      "esiti": [
+        { "effetti": [{ "casa": true }], "testo": "Da oggi questa base è casa nostra." }
+      ]
+    },
+    { "testo": "Solo un'ispezione di routine", "esiti": [{ "testo": "Tutto in ordine. Si riparte." }] }
+  ]
+}

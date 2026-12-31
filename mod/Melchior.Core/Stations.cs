@@ -251,7 +251,7 @@ namespace Melchior
         public static string Notice = "", NoticeTitle = "", NoticeColor = "#F2A65A"; public static float NoticeUntil;
         // Gli annunci arrivati a breve distanza si mettono in coda: ognuno resta a schermo almeno 4 secondi.
         static readonly Queue<(string title, string text, string color)> notices = new();
-        static void ShowNotice(string title, string text, string color = "#F2A65A")
+        internal static void ShowNotice(string title, string text, string color = "#F2A65A")
         {
             float now = Time.realtimeSinceStartup;
             if (Notice.Length > 0 && now < NoticeUntil && NoticeUntil - now > 6f) { if (notices.Count < 8) notices.Enqueue((title, text, color)); return; }

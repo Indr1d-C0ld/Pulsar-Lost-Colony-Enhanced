@@ -1,0 +1,49 @@
+{
+  "id": "contatto",
+  "titolo": "Primo contatto",
+  "peso": 0.7,
+  "specie": "sconosciuta",
+  "testo": "{specie.aspetto} Nessun archivio conosce questa specie: è un primo contatto.",
+  "scelte": [
+    {
+      "testo": "Applicare il protocollo di primo contatto",
+      "richiede": "scienza",
+      "tono": "onore",
+      "esiti": [
+        {
+          "effetti": [{ "comprensione": 30, "simpatia": 20 }, { "onore": 2 }, { "nota": "nuova voce nella banca dati" }],
+          "testo": "La Scienza costruisce un ponte di numeri primi e immagini. {specie.saluto} Sono {specie}."
+        }
+      ]
+    },
+    {
+      "testo": "Salutare sulle frequenze standard",
+      "esiti": [
+        { "peso": 0.75, "effetti": [{ "comprensione": 12, "simpatia": 8 }], "testo": "Rispondono. {specie.saluto} La Scienza li chiamerà {specie}." },
+        {
+          "peso": 0.25,
+          "effetti": [{ "comprensione": 5, "simpatia": -15 }],
+          "testo": "Qualcosa nel nostro saluto li offende: si ritirano di colpo. La Scienza li chiamerà {specie}."
+        }
+      ]
+    },
+    {
+      "testo": "Alzare gli scudi e mostrare le armi",
+      "tono": "infamia",
+      "esiti": [
+        { "peso": 0.6, "effetti": [{ "comprensione": 5, "simpatia": -30 }], "testo": "Si allontanano, e non è un buon segno." },
+        {
+          "peso": 0.4,
+          "effetti": [{ "comprensione": 5, "simpatia": -30 }, { "navi_ostili": 2, "nome": "Sentinella aliena" }],
+          "testo": "Rispondono come chiunque risponderebbe a delle armi puntate."
+        }
+      ]
+    },
+    {
+      "testo": "Allontanarsi in silenzio",
+      "esiti": [
+        { "effetti": [{ "comprensione": 0, "simpatia": 0 }], "testo": "Li lasciamo in pace. Forse un giorno torneranno loro da noi." }
+      ]
+    }
+  ]
+}

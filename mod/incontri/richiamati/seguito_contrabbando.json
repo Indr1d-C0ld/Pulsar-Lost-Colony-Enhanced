@@ -1,0 +1,30 @@
+{
+  "id": "seguito_contrabbando",
+  "titolo": "I legittimi proprietari",
+  "peso": 0,
+  "testo": "Una nave armata ci affianca: «La merce che avete comprato, o preso, era nostra. La rivogliamo. Con gli interessi.»",
+  "scelte": [
+    {
+      "testo": "Pagare per chiudere la faccenda",
+      "costo": "1000 + livello * 400",
+      "esiti": [
+        { "testo": "Pagati gli interessi, la faccenda è chiusa." }
+      ]
+    },
+    {
+      "testo": "Mostrare i cannoni",
+      "richiede": "armi",
+      "esiti": [
+        { "peso": 0.6, "testo": "Ci guardano, contano i nostri cannoni e decidono che non ne vale la pena." },
+        { "peso": 0.4, "effetti": [{ "navi_ostili": "1 + intero(livello / 2)", "nome": "Recuperatori" }], "testo": "Decidono che ne vale la pena." }
+      ]
+    },
+    {
+      "testo": "Rifiutare",
+      "esiti": [
+        { "effetti": [{ "navi_ostili": "1 + intero(livello / 2)", "nome": "Recuperatori" }], "testo": "«Allora ce la prendiamo.»" }
+      ]
+    }
+  ],
+  "si_ripresenta": true
+}

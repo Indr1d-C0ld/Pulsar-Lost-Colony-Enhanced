@@ -1,0 +1,78 @@
+{
+  "id": "ispezione_carico",
+  "titolo": "Controllo doganale",
+  "peso": 3,
+  "quando": "contratto('contrabbando') e non stagione('franco') e caso(rischio_dogana / vocazione('commercio')) e fazione.civile e fazione.rapporti <= 1",
+  "testo": "Un cutter della dogana della {fazione} ci aggancia con il raggio traente: «Controllo del carico. Aprite la stiva.» Nella stiva c'è {carico}.",
+  "scelte": [
+    {
+      "testo": "Aprire la stiva",
+      "esiti": [
+        {
+          "effetti": [
+            { "ricorda": "merce", "valore": "{carico}" },
+            { "perdi_carico": "confiscato durante un'ispezione" },
+            { "crediti": "-(600 + livello * 300)" },
+            { "reputazione": -8 },
+            { "infamia": 1 }
+          ],
+          "testo": "Gli ispettori aprono la stiva e trovano {merce}. Carico confiscato, multa e una nota sul nostro conto."
+        }
+      ]
+    },
+    {
+      "testo": "Corrompere il doganiere",
+      "costo": "900 + livello * 300",
+      "tono": "infamia",
+      "esiti": [
+        { "peso": 0.7, "testo": "Il doganiere firma il modulo senza guardare. Il raggio traente si spegne." },
+        {
+          "peso": 0.3,
+          "effetti": [
+            { "ricorda": "merce", "valore": "{carico}" },
+            { "perdi_carico": "confiscato durante un'ispezione" },
+            { "crediti": "-(600 + livello * 300)" },
+            { "reputazione": -8 },
+            { "infamia": 1 }
+          ],
+          "testo": "Gli ispettori aprono la stiva e trovano {merce}. Carico confiscato, multa e una nota sul nostro conto."
+        }
+      ]
+    },
+    {
+      "testo": "Schermare la stiva dai loro sensori",
+      "richiede": "ingegneria",
+      "esiti": [
+        { "peso": 0.75, "testo": "Il cutter scansiona, non trova niente e ci lascia andare." },
+        {
+          "peso": 0.25,
+          "effetti": [
+            { "ricorda": "merce", "valore": "{carico}" },
+            { "perdi_carico": "confiscato durante un'ispezione" },
+            { "crediti": "-(600 + livello * 300)" },
+            { "reputazione": -8 },
+            { "infamia": 1 }
+          ],
+          "testo": "Gli ispettori aprono la stiva e trovano {merce}. Carico confiscato, multa e una nota sul nostro conto."
+        }
+      ]
+    },
+    {
+      "testo": "Spezzare il raggio traente e fuggire",
+      "richiede": "pilota",
+      "esiti": [
+        {
+          "peso": 0.7,
+          "effetti": [{ "reputazione": -6 }],
+          "testo": "Il raggio si spezza con uno strattone. Il carico è salvo, la nostra fedina meno."
+        },
+        {
+          "peso": 0.3,
+          "effetti": [{ "reputazione": -6 }, { "navi_ostili": 1, "nome": "Cutter della dogana" }],
+          "testo": "Il cutter non ci lascia andare tanto facilmente."
+        }
+      ]
+    }
+  ],
+  "senza_risposta": 1
+}

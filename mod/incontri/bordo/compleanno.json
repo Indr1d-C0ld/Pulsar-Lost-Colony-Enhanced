@@ -1,0 +1,33 @@
+{
+  "id": "compleanno",
+  "titolo": "Un compleanno a bordo",
+  "dove": "bordo",
+  "peso": 1,
+  "quando": "ufficiale.presente",
+  "testo": "Oggi è il compleanno di {ufficiale.esteso}. Qualcuno ha nascosto una torta nella cambusa, ma serve il permesso del capitano per festeggiare.",
+  "scelte": [
+    {
+      "testo": "Una festa come si deve",
+      "costo": 200,
+      "tono": "onore",
+      "esiti": [
+        {
+          "effetti": [{ "morale": 5 }, { "merito": 1 }],
+          "testo": "Musica, candeline e un brindisi del capitano. Per una sera la galassia può aspettare."
+        }
+      ]
+    },
+    {
+      "testo": "Gli auguri del capitano, e basta",
+      "esiti": [
+        { "effetti": [{ "morale": 1 }], "testo": "Gli auguri arrivano in plancia, la torta in cambusa. Tutti contenti." }
+      ]
+    },
+    {
+      "testo": "Niente feste in servizio",
+      "esiti": [
+        { "effetti": [{ "morale": -2 }], "testo": "La torta resta nascosta. Qualcuno la mangerà di nascosto, comunque." }
+      ]
+    }
+  ]
+}

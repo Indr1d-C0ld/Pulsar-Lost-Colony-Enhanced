@@ -1,0 +1,38 @@
+{
+  "id": "erede_2",
+  "titolo": "L'erede (seconda parte)",
+  "peso": 0,
+  "testo": "L'erede ha ricevuto un messaggio: gli ufficiali fedeli a suo padre lo aspettano in un settore di confine della {argomento}. «Portatemi da loro, e la {argomento} non dimenticherà.»",
+  "scelte": [
+    {
+      "testo": "Portarlo dai fedelissimi",
+      "tono": "onore",
+      "esiti": [
+        {
+          "effetti": [
+            { "navi_ostili": "1 + intero(livello / 2)", "nome": "Inseguitori" },
+            { "incontro": "erede_3", "salti": [1, 3], "argomento": "{argomento}", "fazione": "argomento" }
+          ],
+          "testo": "Gli uomini del nuovo regime ci aspettavano. Dovremo aprirci la strada."
+        }
+      ]
+    },
+    {
+      "testo": "Portarlo per vie traverse",
+      "richiede": "pilota",
+      "esiti": [
+        {
+          "effetti": [{ "incontro": "erede_3", "salti": [2, 3], "argomento": "{argomento}", "fazione": "argomento" }],
+          "testo": "Il pilota trova una rotta che nessuna pattuglia sorveglia."
+        }
+      ]
+    },
+    {
+      "testo": "Lasciarlo al porto più vicino",
+      "esiti": [
+        { "effetti": [{ "storia_conclusa": "L'erede" }], "testo": "Lo lasciamo al sicuro, ma da solo. Il suo destino non è più affar nostro." }
+      ]
+    }
+  ],
+  "si_ripresenta": true
+}

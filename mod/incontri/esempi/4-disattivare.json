@@ -1,0 +1,5 @@
+{
+  // Toglie dal gioco un incontro di serie: basta il suo id. Qui sparisce il torneo di scacchi.
+  "id": "torneo",
+  "disattivato": true
+}

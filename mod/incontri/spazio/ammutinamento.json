@@ -1,0 +1,36 @@
+{
+  "id": "ammutinamento",
+  "titolo": "Ammutinamento",
+  "peso": 0.8,
+  "quando": "fazione.civile",
+  "variabili": { "nave": ["Inflessibile", "Aurora", "Vigilanza", "Fiamma di Teth", "Costanza"] },
+  "testo": "Sulla «{nave}», della {fazione}, l'equipaggio si è ribellato al capitano. Entrambe le parti ci chiamano: il capitano chiede aiuto, gli ammutinati chiedono di non intervenire. «Ci tratta come schiavi.»",
+  "scelte": [
+    {
+      "testo": "Aiutare il capitano",
+      "esiti": [
+        {
+          "effetti": [{ "reputazione": 8 }, { "navi_ostili": 1, "nome": "Ammutinati della {nave}" }],
+          "testo": "Gli ammutinati prendono le armi della nave e si rivoltano contro di noi."
+        }
+      ]
+    },
+    {
+      "testo": "Stare con gli ammutinati",
+      "esiti": [
+        {
+          "effetti": [{ "reputazione": -8 }, { "ribelle": "capo" }],
+          "testo": [
+            {
+              "se": "capo != ''",
+              "testo": "Gli ammutinati prendono la nave. Il loro capo, {capo}, vi saluta: «Non lo dimenticherò.» Per la {fazione} ora è nella lista dei ribelli.",
+              "altrimenti": "Gli ammutinati prendono la nave e spariscono in curvatura."
+            }
+          ]
+        }
+      ]
+    },
+    { "testo": "Non intervenire", "esiti": [{ "testo": "Ascoltiamo le due parti in silenzio, poi ci allontaniamo. Non sapremo mai come è finita." }] }
+  ],
+  "si_ripresenta": true
+}

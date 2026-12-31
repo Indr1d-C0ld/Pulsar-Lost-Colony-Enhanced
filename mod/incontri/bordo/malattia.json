@@ -1,0 +1,32 @@
+{
+  "id": "malattia",
+  "titolo": "Una febbre misteriosa",
+  "dove": "bordo",
+  "peso": 1,
+  "quando": "ufficiale.presente",
+  "testo": "Mezzo equipaggio ha la febbre alta, e {ufficiale.esteso}, non si regge in piedi. Il medico di bordo non ha mai visto niente del genere.",
+  "scelte": [
+    {
+      "testo": "Far analizzare il contagio dalla Scienza",
+      "richiede": "scienza",
+      "tono": "onore",
+      "esiti": [
+        { "effetti": [{ "morale": 2 }, { "onore": 1 }], "testo": "Un virus dei filtri dell'aria, innocuo se curato in fretta. Lo curiamo in fretta." }
+      ]
+    },
+    {
+      "testo": "Quarantena per i malati",
+      "esiti": [
+        { "peso": 0.75, "effetti": [{ "morale": -1 }], "testo": "Qualche giorno di quarantena e la febbre passa." },
+        { "peso": 0.25, "effetti": [{ "infermeria": 2 }], "testo": "La quarantena funziona, ma non per tutti: un ufficiale resta in infermeria." }
+      ]
+    },
+    {
+      "testo": "Ignorare: passerà",
+      "esiti": [
+        { "peso": 0.5, "testo": "Passa, per fortuna." },
+        { "peso": 0.5, "effetti": [{ "infermeria": 3 }, { "morale": -4 }], "testo": "Non passa. Il capitano se ne ricorderà." }
+      ]
+    }
+  ]
+}

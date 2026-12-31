@@ -1,0 +1,34 @@
+{
+  "id": "mercante",
+  "titolo": "Mercante errante",
+  "peso": 1.1,
+  "testo": "Una nave-bazar dipinta di mille colori si affianca. Il mercante sorride con troppi denti: «Riparazioni, curiosità, mappe di posti che non esistono. Tutto ha un prezzo, capitano.»",
+  "scelte": [
+    {
+      "testo": "Comprare un frammento di mappa antica",
+      "costo": 2000,
+      "esiti": [
+        { "peso": 0.8, "effetti": [{ "frammento_da": "mercante" }], "testo": "Il frammento è autentico: combacia con le nostre carte." },
+        { "peso": 0.2, "testo": "Il frammento è un falso ben fatto. Il mercante è già lontano." }
+      ]
+    },
+    {
+      "testo": "Pagare riparazioni rapide",
+      "costo": 600,
+      "esiti": [
+        {
+          "effetti": [{ "scafo": 30 }, { "ripara_sistemi": 30 }, { "nota": "sistemi riparati" }],
+          "testo": "I suoi tecnici lavorano in fretta e bene. Sorprendentemente bene."
+        }
+      ]
+    },
+    {
+      "testo": "Comprare voci di corridoio",
+      "costo": 400,
+      "esiti": [
+        { "effetti": [{ "taglia": true, "altrimenti_voce": true }], "testo": "Il mercante sa sempre chi è stato visto dove." }
+      ]
+    },
+    { "testo": "Nessun acquisto", "esiti": [{ "testo": "«Tornerò, capitano. Torno sempre.»" }] }
+  ]
+}

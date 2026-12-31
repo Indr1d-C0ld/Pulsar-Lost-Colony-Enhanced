@@ -1,0 +1,31 @@
+{
+  "id": "informatore",
+  "titolo": "Informatore",
+  "peso": 0.9,
+  "stagioni": { "caccia": 2.5 },
+  "quando": "taglie.possibili",
+  "testo": "Una voce anonima sul canale privato: «So dove si nasconde qualcuno che cercate. Mille crediti e vi do il settore esatto.»",
+  "scelte": [
+    {
+      "testo": "Pagare l'informazione",
+      "costo": 1000,
+      "esiti": [
+        { "peso": 0.8, "effetti": [{ "taglia": true }], "testo": "Le coordinate arrivano subito, con una taglia già pronta sulla bacheca." },
+        { "peso": 0.2, "testo": "I crediti spariscono, la voce anche. Truffati." }
+      ]
+    },
+    {
+      "testo": "Rintracciare la fonte della trasmissione",
+      "richiede": "scienza",
+      "esiti": [
+        {
+          "peso": 0.6,
+          "effetti": [{ "taglia": true }],
+          "testo": "La Scienza rintraccia la fonte e i suoi archivi: l'informazione ce la prendiamo gratis."
+        },
+        { "peso": 0.4, "testo": "La fonte si spegne prima che riusciamo a rintracciarla." }
+      ]
+    },
+    { "testo": "Chiudere il canale", "esiti": [{ "testo": "Il canale si chiude. Chi era, non lo sapremo." }] }
+  ]
+}

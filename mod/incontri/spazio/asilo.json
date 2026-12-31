@@ -1,0 +1,65 @@
+{
+  "id": "asilo",
+  "titolo": "Richiesta di asilo",
+  "peso": 1.1,
+  "quando": "fazione.civile",
+  "variabili": { "chi": ["un ufficiale di rotta", "un tecnico degli armamenti", "un cartografo", "un medico di bordo", "un pilota di caccia"] },
+  "testo": "Una navetta della {fazione} chiede di attraccare: a bordo c'è {chi} che ha disertato e chiede asilo. Dice di avere dati riservati. La {fazione} ne chiede la consegna immediata.",
+  "scelte": [
+    {
+      "testo": "Concedere asilo",
+      "tono": "onore",
+      "esiti": [
+        {
+          "effetti": [
+            { "reputazione": -10 },
+            { "reputazione": 6, "fazione": "nemico" },
+            { "bottino": [2, 5] },
+            { "onore": 1 },
+            { "incontro": "seguito_asilo", "salti": [2, 5], "argomento": "{chi}", "fazione": "locale" }
+          ],
+          "testo": "Il disertore sale a bordo con i suoi dati. La {fazione} non la prenderà bene."
+        }
+      ]
+    },
+    {
+      "testo": "Consegnarlo alla sua fazione",
+      "esiti": [
+        {
+          "peso": 0.8,
+          "effetti": [{ "reputazione": 9 }, { "crediti": "500 + livello * 300" }],
+          "testo": "La consegna avviene senza una parola. La ricompensa arriva puntuale, gli sguardi della nostra plancia un po' meno."
+        },
+        {
+          "peso": 0.2,
+          "effetti": [
+            { "reputazione": 9 },
+            { "infamia": 1 },
+            {
+              "notizia": "Si dice che la «{nostra_nave}» abbia consegnato un disertore alla {fazione}. Nei porti c'è chi non lo dimenticherà.",
+              "sezione": "dicerie"
+            }
+          ],
+          "testo": "Lo consegniamo. Qualcuno, nei porti, l'ha visto."
+        }
+      ]
+    },
+    {
+      "testo": "Copiare i suoi dati, poi consegnarlo",
+      "richiede": "ingegneria",
+      "tono": "infamia",
+      "esiti": [
+        {
+          "peso": 0.7,
+          "effetti": [{ "reputazione": 6 }, { "reputazione": 3, "fazione": "nemico" }, { "crediti": "800 + livello * 400" }, { "infamia": 2 }],
+          "testo": "I dati finiscono nei nostri archivi e il disertore nelle loro celle. Doppio guadagno, coscienza a parte."
+        },
+        {
+          "peso": 0.3,
+          "effetti": [{ "reputazione": -8 }, { "infamia": 2 }],
+          "testo": "La fazione si accorge della copia: non gradisce affatto il nostro doppio gioco."
+        }
+      ]
+    }
+  ]
+}

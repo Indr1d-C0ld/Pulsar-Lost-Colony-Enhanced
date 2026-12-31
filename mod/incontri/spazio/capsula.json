@@ -1,0 +1,56 @@
+{
+  "id": "capsula",
+  "titolo": "Capsula di salvataggio",
+  "peso": 1.3,
+  "testo": "I sensori agganciano una capsula di salvataggio alla deriva. Il segnale vitale è debole. Nessun transponder, nessuna nave madre nei dintorni.",
+  "scelte": [
+    {
+      "testo": "Scansionare tenendo i cannoni puntati",
+      "richiede": "scienza+armi",
+      "tono": "onore",
+      "esiti": [
+        {
+          "effetti": [{ "onore": 1 }, { "bottino": [3, 5] }, { "piu_avanti": "informatore", "salti": [2, 4], "nome": "il naufrago" }],
+          "testo": "La Scienza scansiona, le Armi coprono: se è un'esca, non funzionerà. Non lo è: un naufrago stremato, e accanto a lui un carico di valore."
+        }
+      ]
+    },
+    {
+      "testo": "Scansionare la capsula prima di aprirla",
+      "richiede": "scienza",
+      "esiti": [
+        {
+          "peso": 0.55,
+          "effetti": [{ "onore": 1 }, { "piu_avanti": "informatore", "salti": [2, 4], "nome": "il naufrago" }],
+          "testo": "La scansione è pulita: dentro c'è un naufrago stremato, che giura di ripagarvi con un'informazione preziosa."
+        },
+        {
+          "peso": 0.45,
+          "effetti": [{ "bottino": [2, 5] }],
+          "testo": "La scansione rivela una capsula vuota usata come contenitore: dentro, un pezzo di valore nascosto da qualcuno."
+        }
+      ]
+    },
+    {
+      "testo": "Agganciarla e aprirla subito",
+      "esiti": [
+        {
+          "peso": 0.5,
+          "effetti": [{ "onore": 1 }, { "piu_avanti": "informatore", "salti": [2, 4], "nome": "il naufrago" }],
+          "testo": "Un naufrago, vivo per miracolo. Quando si riprende promette di ricambiare."
+        },
+        {
+          "peso": 0.3,
+          "effetti": [{ "navi_ostili": "1 + intero(livello / 2)", "nome": "Predoni in agguato" }],
+          "testo": "È un'esca: appena la capsula è a bordo, i predoni escono dall'ombra di un asteroide."
+        },
+        {
+          "peso": 0.2,
+          "effetti": [{ "danni": 30, "sistema": "supporto_vitale" }],
+          "testo": "Dentro c'è solo un contagio: i filtri del supporto vitale si intasano prima che riusciamo a sigillare il compartimento."
+        }
+      ]
+    },
+    { "testo": "Lasciarla dov'è", "esiti": [{ "testo": "Il segnale vitale si allontana. Qualcun altro, forse, la troverà." }] }
+  ]
+}

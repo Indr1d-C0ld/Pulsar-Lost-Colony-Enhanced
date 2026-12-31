@@ -1,0 +1,27 @@
+{
+  "id": "predoni_merci",
+  "titolo": "Una stiva che fa gola",
+  "peso": 1.8,
+  "quando": "merci.valore > 2500 e non carico.a_bordo",
+  "testo": "Predoni sul canale: «Avete la stiva piena, si vede da qui. Sganciatene metà e restiamo amici.»",
+  "scelte": [
+    {
+      "testo": "Sganciare metà del carico",
+      "esiti": [
+        {
+          "effetti": [{ "perdi_merci": 50, "motivo": "ceduti ai predoni", "in_memoria": "merci" }, { "morale": -2 }],
+          "testo": [{ "se": "merci != ''", "testo": "{merci}", "altrimenti": "Non c'era molto da prendere." }]
+        }
+      ]
+    },
+    {
+      "testo": "Seminarli",
+      "richiede": "pilota",
+      "esiti": [
+        { "peso": 0.65, "testo": "Il pilota taglia per un campo di detriti: li perdiamo." },
+        { "peso": 0.35, "effetti": [{ "navi_ostili": "1 + intero(livello / 2)", "nome": "Predoni" }], "testo": "Ci raggiungono." }
+      ]
+    },
+    { "testo": "Combattere", "esiti": [{ "effetti": [{ "navi_ostili": 2, "nome": "Predoni" }], "testo": "Le torrette si girano verso di loro." }] }
+  ]
+}

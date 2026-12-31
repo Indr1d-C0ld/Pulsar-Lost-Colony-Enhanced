@@ -1,0 +1,55 @@
+{
+  "id": "fronte",
+  "titolo": "Battaglia sul fronte",
+  "peso": 1.3,
+  "stagioni": { "tregua": 0.3 },
+  "quando": "fazione.civile e nemico.presente",
+  "testo": "Siamo finiti in mezzo a uno scontro: navi della {fazione} e della {nemico} si sparano a poca distanza. Entrambe ci chiedono di identificarci e di scegliere da che parte stare.",
+  "scelte": [
+    {
+      "testo": "Schierarsi con la {fazione}",
+      "esiti": [
+        {
+          "effetti": [
+            { "reputazione": 8 },
+            { "reputazione": -8, "fazione": "nemico" },
+            { "fronte": 4 },
+            { "navi_ostili": "1 + intero(livello / 2)", "nome": "Nave {nemico.sigla}" }
+          ],
+          "testo": "Apriamo il fuoco sulle navi della {nemico}."
+        }
+      ]
+    },
+    {
+      "testo": "Schierarsi con la {nemico}",
+      "esiti": [
+        {
+          "effetti": [
+            { "reputazione": 8, "fazione": "nemico" },
+            { "reputazione": -8 },
+            { "fronte": 4, "fazione": "nemico" },
+            { "navi_ostili": "1 + intero(livello / 2)", "nome": "Nave {fazione.sigla}" }
+          ],
+          "testo": "Apriamo il fuoco sulle navi della {fazione}."
+        }
+      ]
+    },
+    {
+      "testo": "Sgusciare via tra i due fuochi",
+      "richiede": "pilota",
+      "esiti": [
+        { "peso": 0.8, "testo": "Il pilota ci porta fuori dallo scontro senza un graffio." },
+        { "peso": 0.2, "effetti": [{ "scafo": -15 }], "testo": "Ne usciamo, ma con qualche colpo vagante nello scafo." }
+      ]
+    },
+    {
+      "testo": "Dichiararsi neutrali",
+      "esiti": [
+        {
+          "effetti": [{ "reputazione": -2 }, { "reputazione": -2, "fazione": "nemico" }],
+          "testo": "Nessuna delle due parti apprezza la neutralità, ma ci lasciano andare."
+        }
+      ]
+    }
+  ]
+}

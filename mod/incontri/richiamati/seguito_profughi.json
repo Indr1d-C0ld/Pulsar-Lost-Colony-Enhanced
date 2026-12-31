@@ -1,0 +1,31 @@
+{
+  "id": "seguito_profughi",
+  "titolo": "La nuova colonia",
+  "peso": 0,
+  "testo": "Un messaggio dai profughi di {argomento} che avevamo scortato: hanno fondato un insediamento su una luna di questo sistema e ci invitano a fermarci.",
+  "scelte": [
+    {
+      "testo": "Fermarsi alla colonia",
+      "tono": "onore",
+      "esiti": [
+        {
+          "peso": 0.7,
+          "effetti": [{ "scafo": 25 }, { "bottino": [2, 5] }, { "onore": 1 }],
+          "testo": "Una festa improvvisata, riparazioni fatte con amore e un dono che hanno custodito per noi."
+        },
+        {
+          "peso": 0.3,
+          "effetti": [{ "onore": 2 }, { "navi_ostili": "1 + intero(livello / 2)", "nome": "Predoni" }],
+          "testo": "Arriviamo appena in tempo: i predoni hanno trovato la colonia prima di noi."
+        }
+      ]
+    },
+    {
+      "testo": "Mandare un saluto e proseguire",
+      "esiti": [
+        { "effetti": [{ "crediti": 600 }], "testo": "Ci rispondono con una piccola colletta. Non hanno dimenticato." }
+      ]
+    }
+  ],
+  "si_ripresenta": true
+}

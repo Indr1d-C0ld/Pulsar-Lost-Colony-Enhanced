@@ -1,0 +1,81 @@
+{
+  "id": "avaria",
+  "titolo": "Nave in avaria",
+  "peso": 1.4,
+  "variabili": { "nave": ["Stella di Kepler", "Gabbiano", "Laboriosa", "Madre Vesta", "Seconda Occasione", "Tartaruga"] },
+  "testo": [
+    "La «{nave}», un mercantile ",
+    { "se": "fazione.presente", "testo": "della {fazione}", "altrimenti": "indipendente" },
+    ", è alla deriva con il nucleo spento. Il capitano chiede aiuto: hanno bambini a bordo e poca aria."
+  ],
+  "scelte": [
+    {
+      "testo": "Mandare una squadra a riavviare il loro nucleo",
+      "richiede": "ingegneria",
+      "tono": "onore",
+      "esiti": [
+        {
+          "peso": 0.8,
+          "effetti": [
+            { "reputazione": 7 },
+            { "onore": 2 },
+            { "piu_avanti": "gratitudine", "salti": [2, 4], "nome": "{nave}", "quantita": "1200 + livello * 800" }
+          ],
+          "testo": "Il nucleo riparte al terzo tentativo. Dalla loro plancia arrivano applausi e una promessa: non vi dimenticheranno."
+        },
+        {
+          "peso": 0.2,
+          "effetti": [{ "danni": 25, "sistema": "supporto_vitale" }, { "reputazione": 7 }, { "onore": 2 }],
+          "testo": "Il nucleo riparte, ma il ritorno di fiamma investe la nostra squadra: supporto vitale danneggiato. Ne valeva la pena."
+        }
+      ]
+    },
+    {
+      "testo": "Cedere celle di energia e scorte d'aria",
+      "costo": 400,
+      "tono": "onore",
+      "esiti": [
+        {
+          "effetti": [
+            { "reputazione": 5 },
+            { "onore": 1 },
+            { "piu_avanti": "gratitudine", "salti": [2, 5], "nome": "{nave}", "quantita": "900 + livello * 600" }
+          ],
+          "testo": "Le scorte passano attraverso il condotto di attracco. Il capitano vi stringe la mano attraverso il vetro."
+        }
+      ]
+    },
+    {
+      "testo": "Abbordarli e prendere il carico",
+      "tono": "infamia",
+      "esiti": [
+        {
+          "peso": 0.7,
+          "effetti": [{ "crediti": "600 + livello * 400" }, { "bottino": [1, 4] }, { "reputazione": -12 }, { "infamia": 3 }],
+          "testo": "Nessuna resistenza: non ne hanno la forza. La stiva è nostra; i loro sguardi resteranno con noi."
+        },
+        {
+          "peso": 0.3,
+          "effetti": [
+            { "crediti": 400 },
+            { "reputazione": -12 },
+            { "infamia": 3 },
+            { "navi_ostili": "1 + intero(livello / 2)", "nome": "Scorta del convoglio" }
+          ],
+          "testo": "Prendiamo il carico, ma il segnale di soccorso è arrivato a una scorta armata. Eccola."
+        }
+      ]
+    },
+    {
+      "testo": "Proseguire: non è affar nostro",
+      "esiti": [
+        {
+          "effetti": [
+            { "notizia": "La «{nave}» è stata trovata alla deriva nel settore {settore}. Nessuno si è fermato ad aiutarla.", "sezione": "commercio" }
+          ],
+          "testo": "La «{nave}» resta indietro, un puntino che si spegne sui sensori."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "id": "cantiere",
+  "titolo": "Il cantiere del porto",
+  "dove": "porto",
+  "peso": 1.2,
+  "testo": "Il capocantiere di {porto} squadra la nostra nave dal molo: «Ne avete passate parecchie. Posso sistemarvela, a un prezzo onesto. Più o meno onesto.»",
+  "scelte": [
+    {
+      "testo": "Revisione completa",
+      "costo": "800 + livello * 300",
+      "esiti": [
+        {
+          "effetti": [{ "scafo": 100 }, { "ripara_sistemi": 100 }, { "nota": "tutti i sistemi riparati" }],
+          "testo": "Il cantiere lavora tutta la notte: la nave esce come nuova."
+        }
+      ]
+    },
+    {
+      "testo": "Lavorare fianco a fianco con i loro tecnici",
+      "richiede": "ingegneria",
+      "esiti": [
+        {
+          "effetti": [{ "crediti": "-(300 + livello * 100)" }, { "scafo": 50 }, { "ripara_sistemi": 50 }, { "morale": 3 }],
+          "testo": "Le nostre squadre imparano due trucchi, i loro tecnici uno. Prezzo di favore."
+        }
+      ]
+    },
+    { "testo": "Ringraziare e ripartire", "esiti": [{ "testo": "«Come volete. Il molo resta aperto.»" }] }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "id": "ufficiale_offerta",
+  "titolo": "Un'offerta d'ingaggio",
+  "peso": 0.7,
+  "quando": "ufficiale.presente e ufficiale.grado >= 1",
+  "testo": "Un mercantile di passaggio trasmette un'offerta privata a {ufficiale}, {ufficiale.ruolo}: il doppio della paga e il comando di una nave tutta sua. L'ufficiale viene a parlarne con il capitano.",
+  "scelte": [
+    {
+      "testo": "Pareggiare l'offerta",
+      "costo": "800 + ufficiale.grado * 400",
+      "esiti": [
+        { "effetti": [{ "morale": 2 }], "testo": "Paga pareggiata. L'ufficiale resta, e lo dice a tutti." }
+      ]
+    },
+    {
+      "testo": "Ricordare all'ufficiale perché è a bordo",
+      "richiede": "onore",
+      "tono": "onore",
+      "esiti": [
+        {
+          "peso": 0.7,
+          "effetti": [{ "morale": 5 }, { "promozione": "primo" }],
+          "testo": "L'ufficiale resta. E al capitano viene in mente che una promozione era dovuta da tempo."
+        },
+        {
+          "peso": 0.3,
+          "effetti": [{ "congedo": "primo" }, { "morale": -3 }, { "nota": "sostituzione con un guardiamarina" }],
+          "testo": "Non basta: l'ufficiale accetta l'offerta. Ci lascia con una stretta di mano."
+        }
+      ]
+    },
+    {
+      "testo": "Lasciarlo andare con la nostra benedizione",
+      "tono": "onore",
+      "esiti": [
+        {
+          "effetti": [
+            { "congedo": "primo" },
+            { "onore": 1 },
+            { "piu_avanti": "gratitudine", "salti": [3, 6], "nome": "{ufficiale.cognome}, ex ufficiale della nostra nave", "quantita": 1500 },
+            { "nota": "sostituzione con un guardiamarina" }
+          ],
+          "testo": "Salutiamo l'ufficiale con il picchetto d'onore. Un giorno, forse, ricambierà la cortesia."
+        }
+      ]
+    }
+  ],
+  "senza_risposta": "nessuna"
+}

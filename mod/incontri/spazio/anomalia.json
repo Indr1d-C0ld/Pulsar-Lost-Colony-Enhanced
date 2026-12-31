@@ -1,0 +1,67 @@
+{
+  "id": "anomalia",
+  "titolo": "Anomalia spaziale",
+  "peso": 1.2,
+  "stagioni": { "fiera": 2 },
+  "variabili": {
+    "cosa": [
+      "una fenditura subspaziale che pulsa a intervalli regolari",
+      "una nube di tachioni che riflette la luce di stelle inesistenti",
+      "un vortice gravitazionale grande quanto una luna",
+      "un'eco della nostra nave, sfasata di qualche secondo nel tempo"
+    ]
+  },
+  "testo": "Davanti a noi c'è {cosa}. La Scienza è in fibrillazione: niente del genere è negli archivi.",
+  "scelte": [
+    {
+      "testo": "Studiarla da vicino, in assetto stabile",
+      "richiede": "scienza+pilota",
+      "esiti": [
+        {
+          "effetti": [{ "bottino": [4, 6] }, { "onore": 2 }, { "scafo": 15 }],
+          "testo": "Il pilota tiene la nave sul bordo dell'anomalia mentre la Scienza raccoglie dati per ore: un lavoro da manuale, e un frammento di materia esotica come ricompensa."
+        }
+      ]
+    },
+    {
+      "testo": "Studiarla con i sensori a piena potenza",
+      "richiede": "scienza",
+      "esiti": [
+        {
+          "peso": 0.75,
+          "effetti": [
+            { "bottino": [3, 6] },
+            { "onore": 2 },
+            {
+              "notizia": "L'Accademia delle Scienze ringrazia la «{nostra_nave}» per i dati sull'anomalia del settore {settore}.",
+              "sezione": "scienza"
+            }
+          ],
+          "testo": "I dati raccolti valgono una carriera accademica. E l'anomalia ci lascia un regalo: un frammento di materia esotica."
+        },
+        {
+          "peso": 0.25,
+          "effetti": [{ "danni": 40, "sistema": "sensori" }, { "bottino": [2, 4] }],
+          "testo": "I sensori si saturano e si bruciano, ma qualcosa resta nei collettori."
+        }
+      ]
+    },
+    {
+      "testo": "Attraversarla sfiorandone il bordo",
+      "richiede": "pilota",
+      "esiti": [
+        {
+          "peso": 0.6,
+          "effetti": [{ "crediti": "500 + livello * 300" }, { "scafo": 15 }],
+          "testo": "Il pilota infila il bordo dell'anomalia: gli scudi si ricaricano di energia esotica e lo scafo sembra ringiovanito."
+        },
+        {
+          "peso": 0.4,
+          "effetti": [{ "scafo": -20 }, { "danni": 30, "sistema": "curvatura" }],
+          "testo": "Troppo vicino: le sollecitazioni piegano le gondole di curvatura."
+        }
+      ]
+    },
+    { "testo": "Tenersi a distanza", "esiti": [{ "testo": "Registriamo le coordinate e proseguiamo. Forse qualcun altro avrà più coraggio." }] }
+  ]
+}

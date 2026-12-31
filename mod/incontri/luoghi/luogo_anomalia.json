@@ -1,0 +1,38 @@
+{
+  "id": "luogo_anomalia",
+  "titolo": "Anomalia stabile",
+  "testo": "Nel settore c'è {luogo}: un fenomeno stabile, che si può studiare con calma, se si ha il coraggio di avvicinarsi.",
+  "scelte": [
+    {
+      "testo": "Calibrare i sensori sull'anomalia",
+      "richiede": "scienza",
+      "esiti": [
+        {
+          "effetti": [{ "atlante": true }, { "danni": -60, "sistema": "sensori" }, { "bottino": [3, 5] }, { "onore": 1 }],
+          "testo": "I sensori escono dalla calibrazione più precisi di prima, e i collettori pieni di materia esotica."
+        }
+      ]
+    },
+    {
+      "testo": "Raccogliere materia esotica",
+      "esiti": [
+        {
+          "peso": 0.7,
+          "effetti": [{ "atlante": true }, { "bottino": [2, 5] }],
+          "testo": "I collettori si riempiono di qualcosa che non ha ancora un nome."
+        },
+        {
+          "peso": 0.3,
+          "effetti": [{ "atlante": true }, { "bottino": [2, 4] }, { "danni": 30, "sistema": "scudi" }],
+          "testo": "L'anomalia restituisce il favore: gli scudi perdono la fase."
+        }
+      ]
+    },
+    {
+      "testo": "Registrare e proseguire",
+      "esiti": [
+        { "effetti": [{ "atlante": true }], "testo": "Tutto finisce nell'Atlante. Per oggi basta così." }
+      ]
+    }
+  ]
+}

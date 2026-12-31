@@ -1,0 +1,40 @@
+{
+  "id": "duello",
+  "titolo": "Sfida d'onore",
+  "peso": 0.8,
+  "quando": "forza >= 3",
+  "variabili": { "chi": ["Varek", "Ottavia Rhun", "Tor Massey", "Kael Vantor", "Imre Saldan"] },
+  "testo": "Il capitano {chi}, mercenario di una certa fama, ci sfida: uno scontro leale, nave contro nave, niente rinforzi. «Il vincitore si prende la stima dei porti, e il carico dell'altro.»",
+  "scelte": [
+    {
+      "testo": "Accettare la sfida",
+      "tono": "onore",
+      "esiti": [
+        {
+          "effetti": [{ "onore": 2 }, { "sfidante": "Capitano {chi}", "scelto": true }],
+          "testo": "«Così si fa.» La nave dello sfidante si mette in posizione."
+        }
+      ]
+    },
+    {
+      "testo": "Accettare, ma con un colpo a sorpresa",
+      "richiede": "armi",
+      "tono": "infamia",
+      "esiti": [
+        {
+          "effetti": [{ "infamia": 2 }, { "sfidante": "Capitano {chi}", "senza_scudi": true }],
+          "testo": "Le Armi sparano prima del segnale: gli scudi dello sfidante sono già a terra. Non è leale, ma è efficace."
+        }
+      ]
+    },
+    {
+      "testo": "Declinare",
+      "esiti": [
+        {
+          "effetti": [{ "notizia": "Nei porti si ride della «{nostra_nave}», che ha declinato la sfida del capitano {chi}.", "sezione": "dicerie" }],
+          "testo": "«Come immaginavo.» Lo sfidante se ne va ridendo."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "id": "rivolta",
+  "titolo": "Malcontento a bordo",
+  "peso": 0,
+  "testo": "Una delegazione dell'equipaggio si presenta in plancia. Troppi salti, troppi rischi, troppe scelte che non condividono. «Capitano, così non si va avanti.»",
+  "scelte": [
+    {
+      "testo": "Promettere licenza e una paga extra",
+      "costo": 1500,
+      "esiti": [
+        {
+          "effetti": [{ "morale": 25, "motivo": "Paga extra e una promessa mantenuta" }],
+          "testo": "La delegazione torna ai posti. Per ora la promessa basta."
+        }
+      ]
+    },
+    {
+      "testo": "Parlare all'equipaggio",
+      "richiede": "onore",
+      "tono": "onore",
+      "esiti": [
+        {
+          "effetti": [{ "morale": 22, "motivo": "Il discorso del capitano" }],
+          "testo": "Il capitano parla a tutta la nave. Quando finisce, qualcuno applaude. Poi tutti."
+        }
+      ]
+    },
+    {
+      "testo": "Reprimere la protesta",
+      "tono": "infamia",
+      "esiti": [
+        { "peso": 0.6, "effetti": [{ "morale": 6 }, { "infamia": 1 }], "testo": "La protesta finisce. Il silenzio che resta non è pace." },
+        {
+          "peso": 0.4,
+          "effetti": [{ "morale": 3 }, { "piu_avanti": "sabotaggio", "salti": [1, 2], "nome": "gli scontenti" }],
+          "testo": "La protesta finisce. Qualcuno, però, non ha finito con noi."
+        }
+      ]
+    },
+    {
+      "testo": "Ignorarli",
+      "esiti": [
+        {
+          "effetti": [{ "morale": -5 }, { "piu_avanti": "sabotaggio", "salti": [1, 2], "nome": "gli scontenti" }],
+          "testo": "La delegazione se ne va senza una parola. Brutto segno."
+        }
+      ]
+    }
+  ]
+}

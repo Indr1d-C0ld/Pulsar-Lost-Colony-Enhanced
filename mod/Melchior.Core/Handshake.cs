@@ -2,6 +2,9 @@
 // pezzo mostra affissi diversi e i comandi non tornano. Ogni client si presenta all'host («ciao|versione|configurazione»), che confronta
 // e avvisa l'equipaggio; chi, finito di caricare e scelto il ruolo,
 // non si presenta entro un minuto ha il gioco senza mod, o un mod vecchio.
+// Gli incontri dei file JSON NON entrano nel confronto, di proposito: li sceglie, li calcola e li risolve solo chi guida la partita, e gli
+// altri ricevono titolo, testo e scelte già pronti (EncView). Chi ha incontri diversi, o non ne ha, gioca con quelli dell'host senza che
+// nulla si sfasi: segnalarlo come «configurazione diversa» sarebbe un falso allarme.
 using System;
 using System.Collections.Generic;
 using System.Text.Json;

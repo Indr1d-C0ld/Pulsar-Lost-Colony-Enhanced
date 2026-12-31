@@ -1,0 +1,37 @@
+{
+  "id": "lite",
+  "titolo": "Una lite in plancia",
+  "dove": "bordo",
+  "peso": 1,
+  "quando": "ufficiale.presente e ufficiale2.presente",
+  "testo": "{ufficiale.esteso}, e {ufficiale2.esteso}, litigano a voce alta su chi debba avere la precedenza sull'energia di bordo. L'equipaggio fa finta di non sentire.",
+  "scelte": [
+    {
+      "testo": "Dare ragione a {ufficiale.cognome}",
+      "esiti": [
+        {
+          "effetti": [{ "merito": 2 }, { "morale": -1 }],
+          "testo": "{ufficiale.cognome} ottiene la precedenza. {ufficiale2.cognome} incassa in silenzio."
+        }
+      ]
+    },
+    {
+      "testo": "Dare ragione a {ufficiale2.cognome}",
+      "esiti": [
+        {
+          "effetti": [{ "merito": 2, "ufficiale": "secondo" }, { "morale": -1 }],
+          "testo": "{ufficiale2.cognome} ottiene la precedenza. {ufficiale.cognome} incassa in silenzio."
+        }
+      ]
+    },
+    {
+      "testo": "Mediare: turni condivisi",
+      "richiede": "onore",
+      "tono": "onore",
+      "esiti": [
+        { "effetti": [{ "morale": 4 }], "testo": "Un compromesso che scontenta tutti un po' e nessuno troppo: funziona." }
+      ]
+    },
+    { "testo": "Richiamare entrambi all'ordine", "esiti": [{ "effetti": [{ "morale": -3 }], "testo": "La lite finisce. Il malumore no." }] }
+  ]
+}

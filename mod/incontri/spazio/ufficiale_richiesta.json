@@ -1,0 +1,44 @@
+{
+  "id": "ufficiale_richiesta",
+  "titolo": "Una richiesta personale",
+  "peso": 0.9,
+  "quando": "ufficiale.presente",
+  "variabili": {
+    "cosa": [
+      "una licenza per assistere alla nascita del primo figlio, su una colonia a due salti da qui",
+      "il permesso di sposarsi al prossimo porto, con tutto l'equipaggio come testimone",
+      "di portare a bordo un vecchio mentore malato, che non ha più nessuno",
+      "di dedicare il prossimo turno di riposo a una commemorazione per i caduti della sua accademia"
+    ]
+  },
+  "testo": "{maiuscola(ufficiale)}, {ufficiale.ruolo}, chiede udienza al capitano. Chiede {cosa}.",
+  "scelte": [
+    {
+      "testo": "Concedere",
+      "tono": "onore",
+      "esiti": [
+        {
+          "effetti": [{ "morale": 6 }, { "nota": "morale +6" }, { "merito": 2 }],
+          "testo": "L'ufficiale ringrazia con la voce che trema. In plancia la notizia gira in un attimo."
+        }
+      ]
+    },
+    {
+      "testo": "Concedere e organizzare le cose in grande",
+      "costo": 500,
+      "tono": "onore",
+      "esiti": [
+        {
+          "effetti": [{ "morale": 12, "motivo": "Una festa a bordo" }, { "nota": "morale +12" }, { "merito": 3 }],
+          "testo": "Ne viene fuori una festa che l'equipaggio ricorderà a lungo."
+        }
+      ]
+    },
+    {
+      "testo": "Negare: il servizio viene prima",
+      "esiti": [
+        { "effetti": [{ "morale": -4 }, { "nota": "morale -4" }], "testo": "«Signorsì.» L'ufficiale torna al suo posto. Non sorride per giorni." }
+      ]
+    }
+  ]
+}

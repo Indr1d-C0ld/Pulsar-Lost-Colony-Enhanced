@@ -1,0 +1,41 @@
+{
+  "id": "assalto_carico",
+  "titolo": "Il carico fa gola",
+  "peso": "2.2 * stiva_protetta",
+  "quando": "carico.a_bordo",
+  "variabili": { "capo": [{ "se": "personaggio.ruolo == 'pirata'", "testo": ", {personaggio}," }] },
+  "testo": "Predoni all'orizzonte. Il loro capo{capo} va dritto al punto: «Sappiamo cosa trasportate. Sganciate il carico e nessuno si fa male.»",
+  "scelte": [
+    {
+      "testo": "Sganciare il carico",
+      "esiti": [
+        {
+          "effetti": [{ "perdi_carico": "ceduto ai predoni" }, { "morale": -3 }],
+          "testo": "Il carico si allontana nel vuoto, agganciato dai predoni. Brucia."
+        }
+      ]
+    },
+    {
+      "testo": "Seminarli",
+      "richiede": "pilota",
+      "esiti": [
+        { "peso": 0.65, "testo": "Il pilota ci porta via prima che possano chiudere il cerchio." },
+        { "peso": 0.35, "effetti": [{ "navi_ostili": "1 + intero(livello / 2)", "nome": "Predoni" }], "testo": "Ci raggiungono comunque." }
+      ]
+    },
+    {
+      "testo": "Colpo d'avvertimento",
+      "richiede": "armi",
+      "esiti": [
+        { "peso": 0.5, "testo": "Un colpo solo, preciso, a un metro dalla loro plancia. Ci ripensano." },
+        { "peso": 0.5, "effetti": [{ "navi_ostili": 2, "nome": "Predoni" }], "testo": "Lo prendono come un invito." }
+      ]
+    },
+    {
+      "testo": "Difendere il carico",
+      "esiti": [
+        { "effetti": [{ "navi_ostili": "2 + intero(livello / 2)", "nome": "Predoni" }], "testo": "«Come volete.»" }
+      ]
+    }
+  ]
+}

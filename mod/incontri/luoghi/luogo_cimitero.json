@@ -1,0 +1,44 @@
+{
+  "id": "luogo_cimitero",
+  "titolo": "Cimitero di navi",
+  "testo": "Decine di scafi spenti, allineati come in parata: è {luogo}. Nessuno ha mai recuperato niente, qui.",
+  "scelte": [
+    {
+      "testo": "Infilarsi nel cuore del cimitero",
+      "richiede": "pilota",
+      "esiti": [
+        {
+          "peso": 0.75,
+          "effetti": [{ "atlante": true }, { "bottino": [4, 6] }],
+          "testo": "Il pilota ci porta dove nessuno era arrivato: l'ammiraglia della flotta perduta, con la stiva intatta."
+        },
+        {
+          "peso": 0.25,
+          "effetti": [{ "atlante": true }, { "bottino": [3, 5] }, { "scafo": -20 }],
+          "testo": "Ci arriviamo, ma lasciamo un pezzo di vernice e qualcosa di più."
+        }
+      ]
+    },
+    {
+      "testo": "Recuperare i pezzi migliori ai margini",
+      "esiti": [
+        { "peso": 0.6, "effetti": [{ "atlante": true }, { "bottino": [3, 5] }], "testo": "Lavoro lungo ma fruttuoso." },
+        {
+          "peso": 0.4,
+          "effetti": [{ "atlante": true }, { "bottino": [2, 4] }, { "navi_ostili": "1 + intero(livello / 2)", "nome": "Sciacalli" }],
+          "testo": "Non siamo i soli sciacalli in zona."
+        }
+      ]
+    },
+    {
+      "testo": "Onorare i caduti",
+      "tono": "onore",
+      "esiti": [
+        {
+          "effetti": [{ "atlante": true }, { "onore": 2 }, { "frammento": 25 }],
+          "testo": "Un minuto di silenzio in plancia. Tra i messaggi registrati dei caduti, un frammento di rotta."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  // Il più semplice: un titolo, un testo, due scelte. Copialo nella cartella qui sopra (melchior.incontri), cambia l'id e il resto.
+  "id": "esempio_boa",
+  "titolo": "Una boa alla deriva",
+  "testo": "Una vecchia boa di segnalazione gira su sé stessa e trasmette sempre la stessa parola: «Aspettatemi».",
+  "scelte": [
+    {
+      "testo": "Recuperare la boa",
+      "esiti": [
+        { "peso": 0.7, "effetti": [{ "bottino": [0, 2] }], "testo": "Dentro il guscio c'è ancora qualcosa di utile." },
+        { "peso": 0.3, "effetti": [{ "scafo": -5 }], "testo": "La boa urta la chiglia prima che il raggio traente la agganci." }
+      ]
+    },
+    { "testo": "Lasciarla dov'è", "esiti": [{ "testo": "Chiunque aspetti, non siamo noi." }] }
+  ]
+}

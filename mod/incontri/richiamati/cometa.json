@@ -1,0 +1,41 @@
+{
+  "id": "cometa",
+  "titolo": "La cometa errante",
+  "peso": 0,
+  "testo": "Eccola: una cometa grande come una luna, con una coda che attraversa mezzo settore e brilla di colori che i sensori non sanno classificare.",
+  "scelte": [
+    {
+      "testo": "Raccogliere materia dalla coda",
+      "richiede": "ingegneria",
+      "esiti": [
+        {
+          "effetti": [{ "bottino": [5, 7] }, { "trofeo": "Frammento della cometa errante", "origine": "meraviglia" }],
+          "testo": "I collettori si riempiono di qualcosa che vale più di tutta la nave."
+        }
+      ]
+    },
+    {
+      "testo": "Volare dentro la coda",
+      "richiede": "pilota",
+      "esiti": [
+        {
+          "peso": 0.7,
+          "effetti": [{ "bottino": [6, 7] }, { "trofeo": "Frammento della cometa errante", "origine": "meraviglia" }],
+          "testo": "Dentro la coda è come volare in un'aurora. Ne usciamo con la stiva piena di meraviglie."
+        },
+        {
+          "peso": 0.3,
+          "effetti": [{ "bottino": [5, 6] }, { "scafo": -25 }],
+          "testo": "La coda è più densa di quanto sembrasse: lo scafo ne esce graffiato, la stiva piena."
+        }
+      ]
+    },
+    {
+      "testo": "Fermarsi ad ammirarla",
+      "tono": "onore",
+      "esiti": [
+        { "effetti": [{ "morale": 8 }], "testo": "Tutto l'equipaggio alle finestre, in silenzio. Certe cose si vedono una volta sola." }
+      ]
+    }
+  ]
+}

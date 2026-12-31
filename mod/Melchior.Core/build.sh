@@ -23,11 +23,15 @@ for f in BepInEx.Core BepInEx.Unity.IL2CPP MonoMod.RuntimeDetour MonoMod.Utils 0
 for f in Behave.Unity.Runtime CrewAILibraryBuild PilotAIBuild UnityEngine.PhysicsModule UnityEngine.ParticleSystemModule ACTk.Runtime com.rlabrecque.steamworks.net UnityEngine.IMGUIModule UnityEngine.VideoModule UnityEngine.ScreenCaptureModule UnityEngine.UI UnityEngine.UIModule UnityEngine.ImageConversionModule UnityEngine.InputLegacyModule UnityEngine.TextRenderingModule Assembly-CSharp Assembly-CSharp-firstpass Photon3Unity3D Il2Cppmscorlib Il2CppSystem Il2CppSystem.Core UnityEngine.CoreModule UnityEngine; do refs+=("-r:$GAME/BepInEx/interop/$f.dll"); done
 # OUT=cartella: compila soltanto lì, senza installare nel gioco (lo usa mod/test/prova.sh)
 BIN="${OUT:-$HERE/bin}"; mkdir -p "$BIN"
+# gli incontri dei file JSON viaggiano anche dentro la DLL: se la cartella nel gioco manca, il mod usa questa copia
+inc=(); while IFS= read -r f; do inc+=("-resource:$HERE/../incontri/$f,incontri/$f"); done < <(cd "$HERE/../incontri" && find . -type f \( -name '*.json' -o -name '*.md' \) -printf '%P\n' | LC_ALL=C sort)
 "$DOTNET" "$CSC" -noconfig -nostdlib -nologo -target:library -langversion:latest -optimize+ -nowarn:CS1701,CS1702,CS8632 \
-  "${refs[@]}" -out:"$BIN/Melchior.Core.dll" "$HERE"/*.cs
+  "${refs[@]}" "${inc[@]}" -out:"$BIN/Melchior.Core.dll" "$HERE"/*.cs
 [ -n "${OUT:-}" ] && exit 0
 mkdir -p "$GAME/BepInEx/plugins" && cp "$BIN/Melchior.Core.dll" "$GAME/BepInEx/plugins/"
 A="$GAME/BepInEx/plugins/Melchior/achievements"; mkdir -p "$A/icons"
 cp "$HERE/../achievements/achievements.json" "$A/" && cp "$HERE"/../achievements/icons/*.jpg "$A/icons/"
 F="$GAME/BepInEx/plugins/Melchior/fonts"; mkdir -p "$F" && cp "$HERE"/../fonts/terminale.png "$HERE"/../fonts/terminale.json "$HERE"/../fonts/JetBrainsMono-LICENSE.txt "$F/"
+# la cartella di serie si rifà da capo, così non restano incontri tolti o rinominati; quelli dei giocatori stanno in BepInEx/config/melchior.incontri
+I="$GAME/BepInEx/plugins/Melchior/incontri"; rm -rf "$I" && mkdir -p "$I" && cp -r "$HERE"/../incontri/. "$I/"
 echo "OK -> $GAME/BepInEx/plugins/Melchior.Core.dll"

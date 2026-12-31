@@ -1,0 +1,36 @@
+{
+  // Un incontro di porto: un prezzo che cresce con la potenza della nave, una stazione richiesta, un testo che cambia.
+  "id": "esempio_dadi",
+  "titolo": "Il tavolo dei dadi",
+  "dove": "porto",
+  "peso": "se(infamia > onore, 1.5, 0.6)",
+  "stagioni": { "fiera": 2 },
+  "quando": "crediti >= 1000",
+  "variabili": { "avversario": ["una contrabbandiera con un occhio solo", "un vecchio nostromo", "tre gemelli in uniforme"] },
+  "testo": [
+    "A {porto} si gioca forte. Al tavolo siede {avversario}, e la sedia di fronte è libera.",
+    { "se": "infamia >= 3", "testo": " Quando entriamo, la sala si zittisce.", "altrimenti": " Nessuno fa caso a noi." }
+  ],
+  "scelte": [
+    {
+      "testo": "Giocare",
+      "costo": "500 + livello * 250",
+      "esiti": [
+        { "peso": 0.45, "effetti": [{ "crediti": "(500 + livello * 250) * 2" }, { "morale": 2 }], "testo": "I dadi ci vogliono bene: usciamo con il doppio della posta." },
+        { "peso": 0.55, "testo": "{maiuscola(avversario)} raccoglie la posta senza sorridere." }
+      ]
+    },
+    {
+      "testo": "Controllare i dadi con lo scanner",
+      "richiede": "scienza",
+      "tono": "onore",
+      "esiti": [
+        {
+          "effetti": [{ "onore": 1 }, { "se": "fazione.civile", "effetti": [{ "reputazione": 3 }] }],
+          "testo": "Sono truccati. Il locale ci ringrazia, il tavolo un po' meno."
+        }
+      ]
+    },
+    { "testo": "Restare al bancone", "esiti": [{ "effetti": [{ "voce": true }], "testo": "Si beve, si ascolta, si impara qualcosa." }] }
+  ]
+}

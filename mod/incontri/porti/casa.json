@@ -1,0 +1,18 @@
+{
+  "id": "casa",
+  "titolo": "Un porto dove tornare",
+  "dove": "porto",
+  "peso": 3,
+  "quando": "non casa.presente",
+  "testo": "Al molo di {porto} il capo del porto riconosce la nostra nave: «Passate spesso da queste parti. Perché non fate di questo posto la vostra casa? Qui c'è sempre un letto, un cantiere e qualcuno che vi aspetta.»",
+  "scelte": [
+    {
+      "testo": "Fare di questo porto la nostra casa",
+      "tono": "onore",
+      "esiti": [
+        { "effetti": [{ "casa": true }, { "morale": 6 }], "testo": "{porto} è casa nostra, da oggi. Le riparazioni, qui, saranno sempre gratuite." }
+      ]
+    },
+    { "testo": "Non ancora: siamo gente di passaggio", "esiti": [{ "testo": "«Come volete. L'offerta resta valida.»" }] }
+  ]
+}

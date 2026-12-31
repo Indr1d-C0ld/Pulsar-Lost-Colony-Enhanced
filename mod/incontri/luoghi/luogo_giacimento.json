@@ -1,0 +1,42 @@
+{
+  "id": "luogo_giacimento",
+  "titolo": "Giacimento",
+  "testo": "Gli spettrometri impazziscono: nel settore c'è {luogo}, puro come raramente se ne trova.",
+  "scelte": [
+    {
+      "testo": "Estrazione controllata",
+      "richiede": "ingegneria",
+      "esiti": [
+        {
+          "effetti": [{ "atlante": true }, { "crediti": "1500 + livello * 700" }],
+          "testo": "Le squadre estraggono con calma e precisione: la stiva si riempie di valore."
+        }
+      ]
+    },
+    {
+      "testo": "Estrazione rapida con i raggi traenti",
+      "esiti": [
+        { "peso": 0.65, "effetti": [{ "atlante": true }, { "crediti": "1000 + livello * 500" }], "testo": "Veloce e redditizio." },
+        {
+          "peso": 0.35,
+          "effetti": [{ "atlante": true }, { "crediti": "800 + livello * 400" }, { "scafo": -15 }],
+          "testo": "Un frammento schizza via dal raggio e centra lo scafo."
+        }
+      ]
+    },
+    {
+      "testo": "Vendere le coordinate alla Gilda",
+      "esiti": [
+        {
+          "effetti": [
+            { "atlante": true },
+            { "crediti": "600 + livello * 300" },
+            { "fiducia": 1, "committente": "Gilda dei Mercanti" },
+            { "nota": "fiducia della Gilda +1" }
+          ],
+          "testo": "La Gilda dei Mercanti compra le coordinate senza discutere."
+        }
+      ]
+    }
+  ]
+}

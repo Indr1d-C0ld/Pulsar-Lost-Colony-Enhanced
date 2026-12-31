@@ -1,0 +1,35 @@
+{
+  "id": "erede_3",
+  "titolo": "L'erede (ultima parte)",
+  "peso": 0,
+  "testo": "Gli ufficiali fedeli salgono a bordo, si inginocchiano davanti al ragazzo e gli giurano obbedienza. Prima di andare, l'erede chiede di parlare con il capitano.",
+  "scelte": [
+    {
+      "testo": "Ascoltarlo",
+      "tono": "onore",
+      "esiti": [
+        {
+          "peso": 0.75,
+          "effetti": [
+            { "reputazione": 25, "fazione": "argomento" },
+            { "onore": 3 },
+            { "bottino": [4, 6] },
+            { "storia_conclusa": "L'erede", "lieto_fine": true },
+            { "notizia": "Colpo di scena nella {argomento}: l'erede dell'ammiraglio deposto riprende il comando della flotta.", "sezione": "fronte" }
+          ],
+          "testo": "«Quando sarò ammiraglio, la vostra nave avrà sempre un porto.» Mantiene la promessa."
+        },
+        {
+          "peso": 0.25,
+          "effetti": [
+            { "reputazione": 8, "fazione": "argomento" },
+            { "navi_ostili": "1 + intero(livello / 2)", "nome": "Ex fedelissimi", "forza": 1 },
+            { "storia_conclusa": "L'erede", "lieto_fine": true }
+          ],
+          "testo": "Non tutti i fedelissimi erano fedeli. Il ragazzo si salva; la nostra nave deve combattere per lui un'ultima volta."
+        }
+      ]
+    }
+  ],
+  "si_ripresenta": true
+}

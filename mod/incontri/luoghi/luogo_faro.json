@@ -1,0 +1,38 @@
+{
+  "id": "luogo_faro",
+  "titolo": "Faro alieno",
+  "testo": "La Scienza capta un segnale regolare, vecchio di millenni: proviene da {luogo}. La sua frequenza contiene una struttura che somiglia a una mappa.",
+  "scelte": [
+    {
+      "testo": "Interrogare il faro",
+      "richiede": "scienza",
+      "esiti": [
+        {
+          "effetti": [{ "atlante": true }, { "frammento": 100 }, { "bottino": [2, 4] }],
+          "testo": "Il faro risponde: un frammento di mappa stellare, e un piccolo dono per chi ha saputo ascoltare."
+        }
+      ]
+    },
+    {
+      "testo": "Smontare il faro",
+      "esiti": [
+        {
+          "peso": 0.6,
+          "effetti": [{ "atlante": true }, { "frammento": 70 }, { "bottino": [3, 5] }],
+          "testo": "Il faro si spegne per sempre. I suoi componenti sono nostri."
+        },
+        {
+          "peso": 0.4,
+          "effetti": [{ "atlante": true }, { "frammento": 50 }, { "navi_ostili": 2, "nome": "Sentinelle del faro" }],
+          "testo": "Il faro aveva delle sentinelle. Si svegliano."
+        }
+      ]
+    },
+    {
+      "testo": "Ascoltarne il messaggio",
+      "esiti": [
+        { "effetti": [{ "atlante": true }, { "frammento": 45 }], "testo": "Ascoltiamo a lungo. Forse abbiamo capito qualcosa." }
+      ]
+    }
+  ]
+}
