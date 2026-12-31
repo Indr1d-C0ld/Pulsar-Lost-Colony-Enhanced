@@ -47,8 +47,8 @@ namespace Melchior
 
         // ---- effetti (restituiscono una nota breve per il riepilogo)
         static string Cr(Ctx c, int d) { try { int have = PLServer.Instance.CurrentCrewCredits; d = Math.Max(-have, d); PLServer.Instance.CurrentCrewCredits = have + d; } catch { return ""; } c.notes.Add($"{d:+0;-0} crediti"); return ""; }
-        static string Hull(Ctx c, float frac) { try { var st = c.ship.MyStats; float dmg = st.HullMax * frac; st.HullCurrent = Math.Max(1f, st.HullCurrent - dmg); c.notes.Add($"scafo -{dmg:0}"); } catch { } return ""; }
-        static string Heal(Ctx c, float frac) { try { var st = c.ship.MyStats; float before = st.HullCurrent; st.HullCurrent = Math.Min(st.HullMax, st.HullCurrent + st.HullMax * frac); float h = st.HullCurrent - before; if (h >= 1) c.notes.Add($"scafo +{h:0}"); } catch { } return ""; }
+        static string Hull(Ctx c, float frac) { float h = -HullPoints.Part(c.ship, -frac); if (h > 0) c.notes.Add($"scafo -{h:0}"); return ""; }
+        static string Heal(Ctx c, float frac) { float h = HullPoints.Part(c.ship, frac); if (h >= 1) c.notes.Add($"scafo +{h:0}"); return ""; }
         static string Sys(Ctx c, string sys, float pts) { string k = "dmx_" + sys; Stations.Set(c.ship.ShipID, k, Math.Clamp(Stations.Get(c.ship.ShipID, k) + pts, 0.01f, 90f)); c.notes.Add($"{Label(sys)} {(pts > 0 ? "danneggiati" : "riparati")}"); return ""; }
         static string Lt(int a, int b, string why) { var g = global::Melchior.Loot.Grant(Stations.MyShip, a, b, why); return g != null ? g.Name : ""; }
         static string Loot(Ctx c, int min, int max) { var g = global::Melchior.Loot.Grant(c.ship, min, max, "incontro"); if (g != null) c.notes.Add("ottenuto " + g.Name); return ""; }

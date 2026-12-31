@@ -149,7 +149,7 @@ namespace Melchior
             lastJumps = j;
             int f = OwnerHere(); if (f < 0 || f == 4 || Array.IndexOf(GalaxyWar.Factions, f) < 0 || Level(f) < 2 || rng.NextDouble() > 0.3) return;
             var st = Stations.MyShip?.MyStats; if (st == null) return;
-            float heal = st.HullMax * (Level(f) == 3 ? 0.35f : 0.2f); st.HullCurrent = Math.Min(st.HullMax, st.HullCurrent + heal);
+            float heal = HullPoints.Part(Stations.MyShip, Level(f) == 3 ? 0.35f : 0.2f);
             int credits = Level(f) == 3 ? 1000 : 400; try { PLServer.Instance.CurrentCrewCredits += credits; } catch { }
             Morale.Change(4, null);
             Director.Notify("RIFUGIO", $"Una stazione della {GalaxyWar.Name(f)} ci riconosce: squadre di riparazione a bordo (+{heal:0} scafo) e {credits} crediti di rifornimenti.");

@@ -55,6 +55,9 @@ namespace Melchior
         public static SagaState State = new(); public static bool Loaded = true; public static void MarkDirty() { } public static void Chronicle(string t) => Mondo.Fatto("cronaca: " + t);
         public static void Later(string kind, int min, int max, string name = "", string text = "", int a = 0, int b = 0) => Mondo.Fatto($"più avanti: {kind} {min}-{max} [{name}] [{text}] {a} {b}");
     }
+    // Come HullPoints del mod, ma sul totale finto e con il conto con cui sono state registrate le impronte: senza arrotondare, e un danno
+    // oltre il limite restituisce i punti chiesti (nel gioco la nota dice quelli tolti davvero).
+    public static class HullPoints { public static float Part(PLShipInfoBase s, float part) { var st = s.MyStats; float before = st.HullCurrent; st.HullCurrent = part < 0 ? Math.Max(1f, before + st.HullMax * part) : Math.Min(st.HullMax, before + st.HullMax * part); return part < 0 ? st.HullMax * part : st.HullCurrent - before; } }
     public static class Stations
     {
         public static readonly PLShipInfo Nave = new(); public static PLShipInfo MyShip => Nave; public const byte EventCode = 177; public static readonly string[] SysIds = { "shields", "weapons", "engines", "sensors", "warp", "life" };
