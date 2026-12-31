@@ -25,7 +25,7 @@ namespace Melchior
             var t = new[] { EShipType.E_ABANDONED_SHIP_DESTROYER, EShipType.E_ABANDONED_SHIP_INTREPID, EShipType.E_ABANDONED_SHIP_CARRIER }[rng.Next(3)];
             string name = from.Length > 0 ? $"Relitto della «{from}»" : "Relitto senza nome";
             var s = Traffic.SpawnNeutral(t, name); if (s == null) return;
-            wrecks.Add(new Wreck { id = s.ShipID, name = name, from = from, born = Time.time, claimAt = Time.time + 90f + rng.Next(90) });
+            wrecks.Add(new Wreck { id = s.ShipID, name = name, from = from, born = Time.time, claimAt = Time.time + 90f + rng.Next(90) }); Talents.Forget(s.ShipID);
             Stations.LogEvent(Stations.MyShip.ShipID, $"Sensori: {name} alla deriva, sistemi spenti. Si può chiamare per esplorarlo.");
         }
 

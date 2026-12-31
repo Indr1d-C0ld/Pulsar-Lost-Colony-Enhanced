@@ -112,8 +112,8 @@ namespace Melchior
         public static NpcCaptain CaptainOf(PLShipInfoBase s, string jobHint = null)
         {
             if (s == null) return null; var me = Stations.MyShip; if (me != null && s.ShipID == me.ShipID) return null;
-            if (Derelicts.IsWreck(s.ShipID) || Traffic.JobOf(s.ShipID) == "relitto") return null; // un relitto non ha più nessuno al comando
             if (byShip.TryGetValue(s.ShipID, out var c)) return c;
+            if (Derelicts.IsWreck(s.ShipID) || Traffic.JobOf(s.ShipID) == "relitto") return null; // un relitto non ha più nessuno al comando
             string ship = ""; try { ship = (string)s.ShipName; } catch { }
             c = Captains.FirstOrDefault(x => x.alive && x.ship == ship && ship.Length > 0);
             if (c == null)
@@ -200,16 +200,37 @@ namespace Melchior
         }
         public static float Mul(string id, float per) => 1f + Ours(id) * per; // moltiplicatore per la nostra nave
 
+        internal static void Forget(int shipId) => byShip.Remove(shipId); // la nave si è rivelata un relitto
+        static float nextLosses;
         public static void Tick()
         {
             try
             {
                 Broadcast();
-                int sec = -1; if (PLServer.Instance != null) try { sec = PLServer.GetCurrentSector().ID; } catch { }
+                int sec = PLServer.Instance == null ? -1 : PLServer.GetCurrentSector()?.ID ?? -1;
                 if (sec != lastSector) { lastSector = sec; byShip.Clear(); }
-                if (Host) foreach (var kv in byShip.ToList()) { PLShipInfoBase s = null; try { s = PLEncounterManager.Instance.GetShipFromID(kv.Key); } catch { } if (s != null && s.HasBeenDestroyed) { bool rival = Traffic.IsRival(s); try { Traffic.NoteFoe((string)s.ShipName); } catch { } try { var me2 = Stations.MyShip; if (me2 != null && (s.HostileShips.Contains(me2.ShipID) || me2.HostileShips.Contains(s.ShipID))) { int sf = s.FactionID; Leaders.OnDeed(sf == 4 || s.IsInfected ? "infetti" : "nemico", sf); } } catch { } if (rival) Traffic.RivalDown(s); else if (Captains.Contains(kv.Value)) { kv.Value.alive = false; Saga.MarkDirty(); } Wreck(s, kv.Value); byShip.Remove(kv.Key); } }
+                if (Host && Time.time >= nextLosses)
+                {
+                    nextLosses = Time.time + 0.25f;
+                    foreach (var kv in byShip.ToList())
+                    {
+                        PLShipInfoBase s = null; try { s = PLEncounterManager.Instance.GetShipFromID(kv.Key); } catch { }
+                        if (s == null || !s.HasBeenDestroyed) continue;
+                        byShip.Remove(kv.Key); // prima di tutto: un effetto che sbaglia non deve ripetersi al giro dopo
+                        try { Lost(s, kv.Value); } catch (Exception e) { Plugin.L.LogWarning("Nave perduta: " + e.Message); }
+                    }
+                }
             }
-            catch { }
+            catch (Exception e) { Plugin.L.LogWarning("Talenti: " + e.Message); }
+        }
+        // una nave distrutta: diceria, giudizio dei capi delle fazioni, sorte del capitano, bottino del relitto
+        static void Lost(PLShipInfoBase s, NpcCaptain c)
+        {
+            bool rival = Traffic.IsRival(s);
+            try { Traffic.NoteFoe((string)s.ShipName); } catch { }
+            try { var me = Stations.MyShip; if (me != null && (s.HostileShips.Contains(me.ShipID) || me.HostileShips.Contains(s.ShipID))) { int sf = s.FactionID; Leaders.OnDeed(sf == 4 || s.IsInfected ? "infetti" : "nemico", sf); } } catch { }
+            if (rival) Traffic.RivalDown(s); else if (Captains.Contains(c)) { c.alive = false; Saga.MarkDirty(); }
+            Wreck(s, c);
         }
 
         // il relitto di un veterano ha componenti migliori

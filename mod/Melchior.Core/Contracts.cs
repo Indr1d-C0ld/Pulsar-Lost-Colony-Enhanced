@@ -95,6 +95,7 @@ namespace Melchior
                     if (here == c.sector && !warp) Deliver(true);
                     else if (j > c.expires) Deliver(false, "il tempo è scaduto");
                 }
+                if (c != null && c.kind.Length == 0 && c.mission > 0 && !Missions.IsActive(c.mission)) { if (++orphanChecks >= 10) Orphan(); } else orphanChecks = 0; // mezzo minuto senza missione
                 if (changed) Saga.MarkDirty();
                 string payload = JsonSerializer.Serialize(new { board = b, contract = Saga.State.contract }, json);
                 if (payload != lastSent || now >= nextSend) { lastSent = payload; nextSend = now + 20000; Send("board|" + payload); }
@@ -147,11 +148,14 @@ namespace Melchior
 
         static void Execute(string op, int offerId)
         {
+            if (op == "abbandona") { Abandon(); return; }
             var b = Saga.State.board; var o = b.FirstOrDefault(x => x.id == offerId); if (o == null) return;
             if (op == "rifiuta") { b.Remove(o); Saga.MarkDirty(); lastSent = ""; Stations.Announce("BACHECA", $"Offerta di {o.issuer} rifiutata."); return; }
             if (op != "accetta") return;
-            if (Missions.AnyActive() || Saga.State.contract != null) { Stations.Announce("BACHECA", "C'è già un incarico in corso: portalo a termine o abbandonalo."); return; }
+            if (Missions.AnyActive() || Saga.State.contract != null) { Stations.Announce("BACHECA", "C'è già un incarico in corso: portalo a termine o abbandonalo dalla bacheca."); return; }
             if (TooClose(o)) { b.Remove(o); Saga.MarkDirty(); lastSent = ""; Stations.Announce("BACHECA", $"Troppo tardi: la destinazione è a un passo, {o.issuer} ha già fatto da sé."); return; }
+            // la scadenza sulla bacheca riguarda l'offerta: il tempo per arrivare si conta da quando si firma
+            if (o.sector >= 0 && o.kind is "covo" or "ambasciata" or "trasporto" or "contrabbando") o.expires = Due(o.expires, Jumps(), Nemesis.JumpsTo(o.sector), o.kind == "covo" ? 5 : 3);
             if (o.kind == "covo")
             {
                 b.Remove(o); Saga.State.contract = o; Saga.MarkDirty(); lastSent = "";
@@ -182,6 +186,29 @@ namespace Melchior
             b.Remove(o); Saga.State.contract = o; Saga.MarkDirty(); lastSent = "";
             Director.Notify("CONTRATTO ACCETTATO", $"{o.title} per conto di {o.issuer}: {o.reward} crediti alla consegna.");
             Service.Add("contratti.accettati", 1);
+        }
+
+        // Ultimo salto utile per un incarico firmato adesso: la distanza di oggi più un margine, mai meno di quanto diceva l'offerta.
+        internal static int Due(int offer, int now, int distance, int margin) => distance is < 0 or > 40 ? offer : Math.Max(offer, now + distance + margin);
+
+        // Il capitano rinuncia all'incarico in corso: vale come un mancato contratto.
+        static void Abandon()
+        {
+            var c = Saga.State.contract; if (c == null) { Stations.Announce("BACHECA", "Nessun incarico da abbandonare."); return; }
+            const string why = "l'abbiamo abbandonato noi";
+            if (c.kind == "taglia") OnHunt(false, null, why);
+            else if (c.kind == "covo") EndLair(false, why);
+            else if (c.kind.Length > 0) Deliver(false, why);
+            else if (Missions.IsActive(c.mission)) { try { PLServer.Instance.AttemptAbandonMissionOfTypeID(c.mission); } catch (Exception e) { Plugin.L.LogWarning("Contratto non abbandonato: " + e.Message); } } // l'esito lo registra Missions
+            else Orphan();
+        }
+        // Il contratto riguarda una missione che nella partita non c'è (salvataggio del gioco più vecchio della cronaca): si chiude senza penali.
+        static int orphanChecks;
+        static void Orphan()
+        {
+            var c = Saga.State.contract; if (c == null) return; Saga.State.contract = null; orphanChecks = 0; lastSent = "";
+            string msg = $"Il contratto «{c.title}» con {c.issuer} non risulta più fra le missioni: è decaduto, senza penali.";
+            Director.Notify("BACHECA", msg); Saga.Chronicle(msg); Saga.MarkDirty();
         }
 
         // Esito di una missione: se era un contratto, compenso pattuito e fiducia del committente.

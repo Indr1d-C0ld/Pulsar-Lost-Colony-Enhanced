@@ -20,7 +20,7 @@ namespace Melchior
         {
             new() { id = "mercato", name = "Analisi dei mercati", effect = "i prezzi di vendita dei porti entro due salti arrivano da soli nella scheda Mercato", cost = 15, jumps = 3 },
             new() { id = "idroponica", name = "Idroponica di bordo", effect = "l'equipaggio consuma un quarto di viveri in meno", cost = 20, jumps = 3 },
-            new() { id = "cartografia", name = "Cartografia profonda", effect = "frammenti di mappa più frequenti nei luoghi esplorati", cost = 25, jumps = 4 },
+            new() { id = "cartografia", name = "Cartografia profonda", effect = "frammenti di mappa più frequenti nei luoghi esplorati; la Scienza ascolta meglio i segnali lontani", cost = 25, jumps = 4 },
             new() { id = "firma", name = "Schermatura della firma", effect = "imboscate e cacciatori di taglie ci trovano più di rado", cost = 30, jumps = 4 },
             new() { id = "medicina", name = "Medicina d'emergenza", effect = "dispensa con 15 medicinali e ferite che guariscono prima", cost = 25, jumps = 3 },
             new() { id = "automazione", name = "Automazione di bordo", effect = "paghe degli ufficiali ridotte di un quarto", cost = 35, jumps = 5 },

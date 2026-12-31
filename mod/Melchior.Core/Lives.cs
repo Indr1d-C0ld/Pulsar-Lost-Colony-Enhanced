@@ -120,6 +120,13 @@ namespace Melchior
         }
         public static void DropHunt() { Saga.State.hunt = null; Saga.MarkDirty(); GalaxyView.Dirty(); }
         static float nextHunt;
+        static void Escaped(CaptainHunt h)
+        {
+            h.spawned = false; h.shipId = -1; h.sector = SectorAround(1, 2);
+            if (h.sector >= 0) { Course.Clear(); Course.Plot(h.sector); Director.Notify("CACCIA", $"La «{h.ship}» è fuggita: l'hanno vista dirigersi verso il settore {Places.Of(h.sector)}."); }
+            else { Saga.State.hunt = null; Course.Clear(); Director.Notify("CACCIA", $"La «{h.ship}» è fuggita e se ne sono perse le tracce."); }
+            Saga.MarkDirty(); GalaxyView.Dirty();
+        }
         // Dopo un caricamento o un cambio di partita (Saga): le navi di prima non ci sono più, la battaglia ricomincia all'arrivo.
         internal static void ResetBattle() { if (Saga.State.hunt != null) { Saga.State.hunt.spawned = false; Saga.State.hunt.shipId = -1; } }
         public static void HuntTick()
@@ -128,7 +135,7 @@ namespace Melchior
             var h = Saga.State.hunt; if (h == null || !h.accepted || UnityEngine.Time.time < nextHunt) return; nextHunt = UnityEngine.Time.time + 1f;
             var me = Stations.MyShip; bool warp = false; try { warp = me.InWarp; } catch { }
             int sec = -1; try { sec = PLServer.GetCurrentSector().ID; } catch { }
-            if (warp) { if (h.spawned) { h.spawned = false; h.sector = SectorAround(1, 2); if (h.sector >= 0) { Course.Clear(); Course.Plot(h.sector); Director.Notify("CACCIA", $"La «{h.ship}» è fuggita: l'hanno vista dirigersi verso il settore {Places.Of(h.sector)}."); } else Saga.State.hunt = null; Saga.MarkDirty(); } return; }
+            if (warp) { if (h.spawned) Escaped(h); return; }
             if (!h.spawned && sec == h.sector)
             {
                 var s = Traffic.SpawnHunted(h.ship, h.level);
@@ -138,6 +145,7 @@ namespace Melchior
             if (h.spawned)
             {
                 PLShipInfoBase t = null; try { t = PLEncounterManager.Instance.GetShipFromID(h.shipId); } catch { }
+                if ((t == null || !t.HasBeenDestroyed) && EnemyAI.Fled(h.shipId)) { Escaped(h); return; } // scappata in curvatura: niente taglia, si insegue
                 if (t == null || t.HasBeenDestroyed)
                 {
                     Saga.State.hunt = null; Course.Clear();

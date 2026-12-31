@@ -137,8 +137,8 @@ namespace Melchior
             try
             {
                 float now = Time.time; Fade(now);
-                Transform me = null; try { me = PLNetworkManager.Instance?.LocalPlayer?.MyPawn?.transform; } catch { }
-                if (me == null) return;
+                var pawn = PLNetworkManager.Instance?.LocalPlayer?.MyPawn; if (pawn == null) return; // distrutto con la nave: il confronto con null è quello di Unity, «?.» non basta
+                var me = pawn.transform;
                 if (now >= nextLook) { nextLook = now + 2f; Gather(); }
                 if (speakers.Count == 0) return;
                 var pos = me.position;
@@ -220,12 +220,12 @@ namespace Melchior
         public static string Describe() { var c = Cam(); return $"voci {(Enabled ? "attive" : "spente")}: persone che possono parlare {speakers.Count}, fumetti {bubbles.Count}, battute sentite {Heard}, su di noi {UsCount}; telecamera {c?.name} (maschera {c?.cullingMask}), livelli dei fumetti {string.Join(",", bubbles.Where(b => b.root != null).Select(b => b.root.layer))}"; }
         public static string ForceOn(int cls)
         {
-            var p = PLServer.Instance.GetCachedFriendlyPlayerOfClass(cls, Stations.MyShip); var t = p?.MyPawn?.transform; if (t == null) return "nessuno a quella stazione";
+            var p = PLServer.Instance.GetCachedFriendlyPlayerOfClass(cls, Stations.MyShip); var body = p?.MyPawn; var t = body == null ? null : body.transform; if (t == null) return "nessuno a quella stazione";
             string l = Line(false, 0); Say(t, l, Time.time); return $"«{l}»";
         }
         public static string Force()
         {
-            Transform me = PLNetworkManager.Instance?.LocalPlayer?.MyPawn?.transform; Gather(); if (me == null || speakers.Count == 0) return "nessuno vicino";
+            var body = PLNetworkManager.Instance?.LocalPlayer?.MyPawn; Transform me = body == null ? null : body.transform; Gather(); if (me == null || speakers.Count == 0) return "nessuno vicino";
             var s = speakers.Where(x => x.t != null).OrderBy(x => (x.t.position - me.position).sqrMagnitude).First(); string l = Line(s.pax, s.i); Say(s.t, l, Time.time);
             return $"a {(s.t.position - me.position).magnitude:0.0} m: «{l}»";
         }

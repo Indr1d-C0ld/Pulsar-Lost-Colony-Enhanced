@@ -65,6 +65,18 @@ namespace Melchior
 
         public static Figure Find(string full) => All.FirstOrDefault(f => f.Full == full);
 
+        // Il nome completo fa da identità in taglie, covi, prigioni e capitani: quando il soprannome cambia si aggiornano tutti.
+        internal static void Rename(Figure f, string nick, SagaState st)
+        {
+            string old = f.Full; f.nick = nick; string now = f.Full; if (now == old) return;
+            string Swap(string s) => s == old ? now : s;
+            foreach (var o in st.board.Append(st.contract)) if (o != null && o.kind == "taglia" && o.target == old) { o.target = now; o.title = o.title.Replace(old, now); o.desc = o.desc.Replace(old, now); }
+            foreach (var l in st.lairs) l.owner = Swap(l.owner);
+            foreach (var x in st.figures ?? new()) x.heir = Swap(x.heir);
+            foreach (var x in st.captains ?? new()) x.name = Swap(x.name);
+            st.captive = Swap(st.captive);
+        }
+
         // ---- nascita di un personaggio
         static Figure Create(string heirOf = null, int grudge = 0)
         {
@@ -204,7 +216,8 @@ namespace Melchior
             if (rng.NextDouble() < survive)
             {
                 string old = f.nick; f.scars++; f.rank = Math.Min(5, f.rank + 1); f.grudge += f.traits.Contains("rancore") ? 6 : 3;
-                f.nick = ScarNicks[rng.Next(ScarNicks.Length)]; f.memory = "sfregiato"; f.memSector = engagedSector; f.sector = RandomSector(engagedSector, 3, 8);
+                var free = ScarNicks.Where(n => n != old && !All.Any(x => x.alive && x.nick == n)).ToList(); if (free.Count == 0) free = ScarNicks.Where(n => n != old).ToList();
+                Rename(f, free[rng.Next(free.Count)], Saga.State); Contracts.Touch(); f.memory = "sfregiato"; f.memSector = engagedSector; f.sector = RandomSector(engagedSector, 3, 8);
                 Director.Notify("RAPPORTO DI PLANCIA", $"L'ammiraglia di {f.first} {f.last} esplode, ma una capsula di salvataggio entra in curvatura prima che possiamo agganciarla.");
                 News.Post("taglie", $"{f.first} «{old}» {f.last} ce l'ha fatta: nei porti ora si fa chiamare «{f.nick}» e cerca la «{OurShip()}».");
                 tail = "una capsula ha raggiunto la curvatura";

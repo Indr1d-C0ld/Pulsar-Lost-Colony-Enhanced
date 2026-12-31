@@ -192,11 +192,14 @@ namespace Melchior
 
         // ================================================================ oggetti in mano
         sealed class Slot { public Image pill; public Text text; }
-        static readonly List<Slot> slots = new(); static readonly Regex Line = new(@"(?:<color=#(?<c>[0-9A-Fa-f]{6,8})>)?(?:<size=(?<s>\d+)>)?\s*(?<n>.*?)\s+(?<k>\d+)\s*(?:</size>)?(?:</color>)?\s*$");
+        static readonly List<Slot> slots = new();
+        static string itemsText; static readonly List<(string label, bool active)> rows = new();
         static void Items(PLInGameUI ui)
         {
             var info = ui.ActiveItemLabel; if (info == null) return;
-            var rows = (info.text ?? "").Split('\n').Where(x => x.Trim().Length > 0).ToList();
+            string raw = info.text ?? "";
+            if (raw != itemsText) { itemsText = raw; rows.Clear(); foreach (var x in raw.Split('\n')) if (x.Trim().Length > 0) rows.Add(HudRows.Parse(x, rows.Count + 1)); } // si rilegge solo quando cambia
+            if (slots.Any(x => x.pill == null || x.text == null)) { foreach (var x in slots) if (x.pill != null) UnityEngine.Object.Destroy(x.pill.gameObject); slots.Clear(); } // il gioco ha ricreato l'interfaccia
             info.canvasRenderer.SetAlpha(0f); // il testo nativo resta (lo aggiorna il gioco), invisibile
             var parent = info.transform.parent; var irt = info.rectTransform;
             while (slots.Count < rows.Count)
@@ -209,16 +212,16 @@ namespace Melchior
             for (int i = 0; i < slots.Count; i++)
             {
                 var s = slots[i]; bool vis = i < rows.Count; Show(s.pill, vis); Show(s.text, vis); if (!vis) continue;
-                var m = Line.Match(rows[i]); string name = m.Success ? m.Groups["n"].Value : Regex.Replace(rows[i], "<.*?>", "").Trim(); string key = m.Success ? m.Groups["k"].Value : (i + 1).ToString();
-                bool active = m.Success && m.Groups["s"].Success;
+                var (label, active) = rows[i];
                 Place(s.pill, irt.anchorMin, new Vector2(1f, 1f), new Vector2(-R, top - i * (RowH + 3f)), new Vector2(PillW + KeyW + 8f, RowH));
-                s.pill.color = active ? Amber : Steel; s.text.text = $"{key}   {name}"; s.text.color = active ? Color.white : new Color(0.88f, 0.90f, 0.94f, 0.9f);
+                s.pill.color = active ? Amber : Steel; if (s.text.text != label) s.text.text = label; s.text.color = active ? Color.white : new Color(0.88f, 0.90f, 0.94f, 0.9f);
             }
             var ammo = ui.ActiveItemAmmo; if (ammo != null) { ammo.color = new Color(1f, 0.80f, 0.35f, 1f); Std(ammo, Size); }
         }
 
         // ================================================================ crediti
         static Image credPill; static Text credValue, credTotal; static readonly Regex Num = new(@"^\s*(?<v>[^\n<]+?)\s*(?:\n|<).*?(?<t>[\d\.,]+)\s*totale", RegexOptions.Singleline);
+        static string credText, value = "", total = "";
         static void Credits(PLInGameUI ui)
         {
             var cv = ui.CreditsValue; if (cv == null) return; var crt = cv.rectTransform;
@@ -229,15 +232,27 @@ namespace Melchior
                 credTotal = Label(cv.transform.parent, "MelchiorTotale", InBar, new Color(1f, 0.88f, 0.55f, 0.95f), TextAnchor.UpperRight);
             }
             cv.canvasRenderer.SetAlpha(0f);
-            string raw = cv.text ?? ""; var m = Num.Match(raw); string value = m.Success ? m.Groups["v"].Value : Regex.Replace(raw.Split('\n')[0], "<.*?>", ""); string total = m.Success ? m.Groups["t"].Value + " totale" : "";
+            string raw = cv.text ?? "";
+            if (raw != credText) { credText = raw; var m = Num.Match(raw); value = m.Success ? m.Groups["v"].Value : Regex.Replace(raw.Split('\n')[0], "<.*?>", ""); total = m.Success ? m.Groups["t"].Value + " totale" : ""; }
             float y = crt.anchoredPosition.y;
             Place(credPill, crt.anchorMin, new Vector2(1f, 0.5f), new Vector2(-R, y + 8f), new Vector2(PillW + KeyW + 8f, RowH + 3f));
             Place(credTotal, crt.anchorMin, new Vector2(1f, 1f), new Vector2(-R - 4f, y - 6f), new Vector2(PillW + KeyW, 14f));
-            credValue.text = value; credTotal.text = total;
+            if (credValue.text != value) credValue.text = value; if (credTotal.text != total) credTotal.text = total;
             var ver = ui.CurrentVersionLabel; if (ver != null) { ver.color = new Color(0.62f, 0.66f, 0.74f, 0.8f); Std(ver, InBar); }
         }
 
         public static string Describe() => $"HUD rivestito {(Enabled ? "attivo" : "spento")}: fotogrammi {Frames}, errori {errors}, navi {ships.Count}, tasti {keyPills.Count}, slot {slots.Count}, carattere {font?.name}/{bold?.name} {Size}";
+    }
+
+    // Una riga dell'elenco degli oggetti in mano: «nome tasto», con la dimensione a segnare quello attivo.
+    static class HudRows
+    {
+        static readonly Regex Line = new(@"(?:<color=#(?<c>[0-9A-Fa-f]{6,8})>)?(?:<size=(?<s>\d+)>)?\s*(?<n>.*?)\s+(?<k>\d+)\s*(?:</size>)?(?:</color>)?\s*$");
+        internal static (string label, bool active) Parse(string row, int n)
+        {
+            var m = Line.Match(row); if (!m.Success) return ($"{n}   {Regex.Replace(row, "<.*?>", "").Trim()}", false);
+            return ($"{m.Groups["k"].Value}   {m.Groups["n"].Value}", m.Groups["s"].Success);
+        }
     }
 
     [HarmonyPatch(typeof(PLInGameUI), nameof(PLInGameUI.Update))]

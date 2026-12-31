@@ -249,6 +249,7 @@ namespace Melchior
             var all = PLServer.Instance?.AllMissions; if (all == null) yield break;
             for (int i = 0; i < all.Count; i++) { var mb = all[i]; if (mb != null && !mb.Ended && !mb.Abandoned) yield return mb; }
         }
+        public static bool IsActive(int id) => Active().Any(mb => mb.MissionTypeID == id);
         public static bool AnyActive() => Active().Any(mb => catalog.ContainsKey(mb.MissionTypeID));
 
         public static bool Offer(float power, string family = null)

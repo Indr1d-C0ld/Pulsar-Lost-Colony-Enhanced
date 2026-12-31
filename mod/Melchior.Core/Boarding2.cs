@@ -25,10 +25,11 @@ namespace Melchior
         {
             if (from == null || to == null || to.HasBeenDestroyed) return (false, "nessun bersaglio");
             bool drone = false; try { drone = to.IsDrone; } catch { }
-            if (drone || SubHubOf(to) < 0) return (false, "il bersaglio non ha interni: è un drone o una sonda");
+            if (drone) return (false, "il bersaglio non ha interni: è un drone o una sonda");
             try { if (from.InWarp || to.InWarp) return (false, "una delle due navi è in curvatura"); } catch { }
             float sh = 1f; try { var st = to.MyStats; sh = st.ShieldsMax > 0 ? st.ShieldsCurrent / st.ShieldsMax : 0f; } catch { }
             if (sh > 0.08f) return (false, $"scudi del bersaglio ancora al {sh * 100:0}%: il teletrasporto non passa");
+            if (SubHubOf(to) < 0) return (false, "il bersaglio non ha interni: è un drone o una sonda"); // ricerca più lenta, quindi dopo gli scudi
             float d = 0f; try { d = (from.ExteriorTransformCached.position - to.ExteriorTransformCached.position).magnitude; } catch { }
             float range = 4000f + 1000f * Talents.R(from, "inseguitore");
             if (d > range) return (false, $"troppo lontani ({d / 1000f:0.0} km): il teletrasporto arriva a {range / 1000f:0} km");
@@ -181,7 +182,7 @@ namespace Melchior
         public static bool Pirates(PLShipInfoBase raider, PLShipInfoBase victim)
         {
             var (ok, _) = CanTeleport(raider, victim); if (!ok) return false;
-            var crew = CrewOf(raider).Where(p => (p.SubHubID & 0x7FFFFFFF) == SubHubOf(raider)).Take(2).ToList(); if (crew.Count == 0) return false;
+            int home = SubHubOf(raider); var crew = CrewOf(raider).Where(p => (p.SubHubID & 0x7FFFFFFF) == home).Take(2).ToList(); if (crew.Count == 0) return false;
             int n = crew.Count(p => Send(p, victim)); return n > 0;
         }
         // La nave è presa quando a bordo restano solo gli assalitori: se c'è ancora chi la difende (il suo equipaggio o noi) si combatte.

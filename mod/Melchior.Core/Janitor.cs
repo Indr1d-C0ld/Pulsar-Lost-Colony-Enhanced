@@ -33,12 +33,18 @@ namespace Melchior
         public static int LosCleared; static float nextLos;
         // Gli involucri .NET degli oggetti del gioco (ogni nave letta da un dizionario, ogni array di componenti) tengono
         // un handle che li mantiene vivi finché il garbage collector .NET non li raccoglie. La mod alloca poco, quindi quel
-        // collector gira di rado: una raccolta ogni minuto (e a ogni salto) libera navi e comparse ormai distrutte.
+        // collector gira di rado. La raccolta completa si fa durante il salto, dove la pausa non si vede; fra un salto e
+        // l'altro ne basta una in sottofondo ogni due minuti, che non ferma il gioco.
         static float nextNetGc; public static int NetGcs;
+        // Gira su ogni macchina della partita, non solo su quella dell'host: anche i client accumulano navi distrutte.
+        static bool wasWarp;
         public static void LosTick()
         {
             float now = UnityEngine.Time.time;
-            if (now >= nextNetGc) { nextNetGc = now + 60f; NetGc(); }
+            bool warp = false; try { warp = Stations.MyShip != null && Stations.MyShip.InWarp; } catch { }
+            if (warp && !wasWarp) { nextNetGc = now + 120f; wasWarp = true; Run(); return; }
+            wasWarp = warp;
+            if (now >= nextNetGc) { nextNetGc = now + 120f; try { GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, false); NetGcs++; } catch { } }
             if (now < nextLos) return; nextLos = now + 5f;
             try { var c = PLGlobal.LineOfSightCache; if (c != null && c.Count > 20000) { c.Clear(); LosCleared++; } } catch { }
         }

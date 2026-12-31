@@ -157,6 +157,7 @@ namespace Melchior
             ["TurretDamageFactor"] = "Danno torrette", ["TurretChargeFactor"] = "Carica torrette", ["TurretCoolingSpeedFactor"] = "Raffreddamento torrette",
             ["EMSignature"] = "Firma EM", ["EMDetection"] = "Rilevamento EM", ["CyberDefenseRating"] = "Difesa informatica", ["OxygenRefillRate"] = "Rigenerazione ossigeno",
         };
+        public string[] KnownControls = Array.Empty<string>(); // comandi già proposti a questo file: uno tolto a mano non torna
         public StationControl[] Controls =
         {
             new() { Id = "eng_overdrive", Station = 4, Label = "Sovralimentazione del nucleo", Help = "Spinge il reattore oltre il regime nominale.",
@@ -283,11 +284,13 @@ namespace Melchior
             string path = Path.Combine(dir, "melchior.stations.json");
             try
             {
-                if (File.Exists(path)) Cfg = JsonSerializer.Deserialize<StationsConfig>(File.ReadAllText(path), json) ?? new StationsConfig();
-                else File.WriteAllText(path, JsonSerializer.Serialize(Cfg, json));
+                bool had = File.Exists(path); if (had) Cfg = JsonSerializer.Deserialize<StationsConfig>(File.ReadAllText(path), json) ?? new StationsConfig();
+                if (AddNewControls(Cfg) || !had)
+                    try { if (had) File.Copy(path, path + ".bak", true); File.WriteAllText(path, JsonSerializer.Serialize(Cfg, json)); if (had) Plugin.L.LogInfo("Stazioni: melchior.stations.json aggiornato con i comandi di questa versione (la copia di prima è in melchior.stations.json.bak)."); }
+                    catch (Exception e) { Plugin.L.LogWarning("melchior.stations.json non aggiornato: " + e.Message); }
             }
             catch (Exception e) { Plugin.L.LogError("melchior.stations.json non valido, uso i valori predefiniti: " + e.Message); Cfg = new StationsConfig(); }
-            stats.Clear();
+            stats.Clear(); multipliers.Clear();
             foreach (var st in Cfg.Controls.SelectMany(c => c.Effects).Select(e => e.Stat).Concat(SysStats.SelectMany(x => x)).Distinct())
             {
                 var acc = Rarity.Accessor(st);
@@ -295,6 +298,19 @@ namespace Melchior
                 else stats[st] = acc;
             }
             Plugin.L.LogInfo($"Stazioni: {Cfg.Controls.Length} comandi, {Cfg.Presets.Length} assetti ({(Cfg.Enabled ? "attive" : "disattivate")}).");
+        }
+
+        // Un file scritto da una versione precedente non conosce i comandi aggiunti dopo: si aggiungono. Quelli tolti
+        // di proposito restano tolti, perché «KnownControls» ricorda che il file li aveva già visti.
+        internal static bool AddNewControls(StationsConfig cfg)
+        {
+            var builtin = new StationsConfig().Controls; var have = cfg.Controls.Select(c => c.Id).ToHashSet(); var known = cfg.KnownControls.ToHashSet();
+            var add = builtin.Where(c => !have.Contains(c.Id) && !known.Contains(c.Id)).ToArray();
+            if (add.Length == 0 && builtin.All(c => known.Contains(c.Id))) return false;
+            // ognuno al suo posto nell'elenco di serie: due file con gli stessi comandi restano uguali anche per il confronto fra i giocatori
+            var all = cfg.Controls.ToList();
+            foreach (var c in add) { int at = Array.FindIndex(builtin, x => x.Id == c.Id), after = -1; for (int i = at - 1; i >= 0 && after < 0; i--) after = all.FindIndex(x => x.Id == builtin[i].Id); all.Insert(after + 1, c); }
+            cfg.Controls = all.ToArray(); cfg.KnownControls = known.Union(builtin.Select(c => c.Id)).OrderBy(x => x, StringComparer.Ordinal).ToArray(); return true;
         }
 
         public static StationControl Find(string id) => Cfg.Controls.FirstOrDefault(c => c.Id == id);
@@ -322,6 +338,7 @@ namespace Melchior
             if (IsDynamic(id)) { var (lo, hi) = Range(id); v = Math.Clamp(v, lo, hi); }
             else { var c = Find(id); if (c == null) return; v = Math.Clamp(v, c.Min, c.Max); }
             if (!state.TryGetValue(ship, out var d)) state[ship] = d = new Dictionary<string, float>();
+            if (!d.TryGetValue(id, out var before) || before != v) multipliers.Remove(ship);
             if (Math.Abs(v) < 0.001f) d.Remove(id); else d[id] = v;
             if (d.Count == 0) state.Remove(ship);
         }
@@ -416,24 +433,46 @@ namespace Melchior
 
         public static void SetQuiet(int ship, string id, float v) => SetLocal(ship, id, v); // senza invio immediato: lo ripete il ciclo dell'host
 
-        public static void Set(int ship, string id, float v) { SetLocal(ship, id, v); Share(ship, id); if (!IsDynamic(id)) Service.Add("stazioni.regolazioni", 1); }
+        public static void Set(int ship, string id, float v)
+        {
+            bool byHand = !StationBots.Acting, changed = Math.Abs(Get(ship, id) - v) > 0.001f;
+            SetLocal(ship, id, v); Share(ship, id); if (!byHand) return;
+            NoteHand(ship, id); if (changed && !IsDynamic(id)) Service.Add("stazioni.regolazioni", 1); // contano solo le regolazioni vere, fatte da noi
+        }
+        // Chi ha toccato un comando a mano ha ragione per un po': gli ufficiali automatici non lo riportano indietro.
+        static readonly Dictionary<(int ship, string id), long> hands = new(); const long HandMs = 90000;
+        static void NoteHand(int ship, string id) => hands[(ship, id)] = clock.ElapsedMilliseconds;
+        internal static bool ByHand(int ship, string id) => hands.TryGetValue((ship, id), out var t) && clock.ElapsedMilliseconds - t < HandMs;
 
+        // Con il nucleo in arresto di sicurezza un assetto non può rimettergli addosso il carico, come non può il singolo comando.
+        internal static float PresetValue(StationPreset p, StationControl c, bool locked) => !p.Values.TryGetValue(c.Id, out var v) || (locked && (c.Group == "eps" || c.Id == "eng_overdrive")) ? 0f : v;
+        static void SetAlert(int level) { var me = MyShip; if (me != null && PLServer.Instance != null) PLServer.Instance.MasterClientShipSetAlertLevel(me.ShipID, Math.Clamp(level, 0, 2)); }
         public static void ApplyPreset(int ship, StationPreset p)
         {
-            foreach (var c in Cfg.Controls) SetLocal(ship, c.Id, p.Values.TryGetValue(c.Id, out var v) ? v : 0f);
+            bool locked = Get(ship, "core_lock") > 0;
+            foreach (var c in Cfg.Controls) { SetLocal(ship, c.Id, PresetValue(p, c, locked)); if (!StationBots.Acting) NoteHand(ship, c.Id); }
             Share(ship, Cfg.Controls.Select(c => c.Id).ToArray()); Service.Add("stazioni.assetti", 1);
             try
             {
-                if (p.Alert >= 0 && PhotonNetwork.isMasterClient && PLServer.Instance != null) PLServer.Instance.MasterClientShipSetAlertLevel(ship, p.Alert);
+                if (p.Alert < 0) return;
+                if (PhotonNetwork.isMasterClient) SetAlert(p.Alert);
+                else PhotonNetwork.RaiseEvent(EventCode, (Il2CppSystem.Object)$"req|allarme|{p.Alert}", true, new RaiseEventOptions { Receivers = ReceiverGroup.MasterClient });
             }
             catch (Exception e) { Plugin.L.LogWarning("Stato d'allarme non impostato: " + e.Message); }
         }
 
         // Effetto complessivo sulle statistiche di una nave: statistica -> moltiplicatore.
-        public static Dictionary<string, float> Multipliers(int ship)
+        // Il gioco la chiede di continuo per ogni nave: il risultato si conserva finché una regolazione non cambia (SetLocal).
+        static readonly Dictionary<int, Dictionary<string, float>> multipliers = new(); static readonly Dictionary<string, float> neutral = new();
+        public static IReadOnlyDictionary<string, float> Multipliers(int ship)
+        {
+            if (!state.TryGetValue(ship, out var d)) return neutral;
+            if (!multipliers.TryGetValue(ship, out var m)) multipliers[ship] = m = Compute(d);
+            return m;
+        }
+        static Dictionary<string, float> Compute(Dictionary<string, float> d)
         {
             var m = new Dictionary<string, float>();
-            if (!state.TryGetValue(ship, out var d)) return m;
             void Mul(string stat, float f) { f = Math.Max(0.05f, f); m[stat] = m.TryGetValue(stat, out var cur) ? cur * f : f; }
             foreach (var (id, v) in d)
             {
@@ -568,7 +607,7 @@ namespace Melchior
         static void ApplyEdit(string msg, int sender, bool host)
         {
             var p = msg.Split('|', 4); if (p.Length < 4 || !int.TryParse(p[1], out int ship) || !int.TryParse(p[2], out int n)) return;
-            foreach (var (id, v) in Pairs(p[3])) SetLocal(ship, id, v);
+            foreach (var (id, v) in Pairs(p[3])) { SetLocal(ship, id, v); if (host) NoteHand(ship, id); }
             if (host) { acks[(ship, sender)] = n; nextSync = Math.Min(nextSync, clock.ElapsedMilliseconds + 250); } // conferma quasi subito
         }
 
@@ -576,7 +615,7 @@ namespace Melchior
         static void ApplyState(string msg)
         {
             int bar = msg.IndexOf('|'); if (bar <= 0 || !int.TryParse(msg.AsSpan(0, bar), out int ship)) return;
-            state.Remove(ship); int confirmed = 0;
+            state.Remove(ship); multipliers.Remove(ship); int confirmed = 0;
             foreach (var (id, v) in Pairs(msg[(bar + 1)..]))
                 if (id[0] != '@') SetLocal(ship, id, v); else if (int.TryParse(id.AsSpan(1), out int actor) && actor == myActor) confirmed = (int)v;
             long now = clock.ElapsedMilliseconds;
@@ -584,7 +623,7 @@ namespace Melchior
                 if (e.seq <= confirmed || now >= e.until) pending.Remove(key); else SetLocal(ship, key.id, e.v);
         }
 
-        static void ForgetRoom() { state.Clear(); pending.Clear(); acks.Clear(); announced.Clear(); }
+        static void ForgetRoom() { state.Clear(); multipliers.Clear(); hands.Clear(); pending.Clear(); acks.Clear(); announced.Clear(); }
 
         static string Encode(int ship)
         {
@@ -645,6 +684,7 @@ namespace Melchior
             if (msg.StartsWith("req|fabbrica|")) { Fabrication.OnRequest(msg); return; }
             if (msg.StartsWith("req|abbordaggio|")) { Boarding.OnRequest(msg); return; }
             if (msg.StartsWith("req|talenti|")) { Talents.OnRequest(msg); return; }
+            if (msg.StartsWith("req|allarme|")) { if (PhotonNetwork.isMasterClient && int.TryParse(msg[12..], out int al)) SetAlert(al); return; }
             if (msg.StartsWith("note|"))
             {
                 var np = msg.Split('|', 3); if (np.Length == 3) ShowNotice(np[1], np[2]); return;
@@ -670,7 +710,7 @@ namespace Melchior
             bool room = false, host = false; try { room = PhotonNetwork.inRoom; host = room && PhotonNetwork.isMasterClient; } catch { }
             if (wasInRoom && !room) { ForgetRoom(); Saga.Leave(); Session.Reset(); } // le navi della partita appena lasciata non esistono più
             wasInRoom = room;
-            if (host && now >= nextSim) { nextSim = now + 1000; TickCooldowns(); if (Cfg.Core.Enabled) try { SimulateCores(); } catch (Exception e) { Plugin.L.LogWarning("Nucleo: " + e.Message); } }
+            if (host && now >= nextSim) { nextSim = now + 1000; TickCooldowns(); if (Cfg.Enabled) try { SimulateCores(); } catch (Exception e) { Plugin.L.LogWarning("Nucleo: " + e.Message); } }
             if (now < nextSync) return;
             nextSync = now + (state.Values.Any(d => d.Keys.Any(IsDynamic)) ? 2000 : 6000);
             if (!host) { announced.Clear(); return; }
@@ -688,26 +728,11 @@ namespace Melchior
                 if (ship != ownId)
                 {
                     PLShipInfoBase info = null; try { info = PLEncounterManager.Instance?.GetShipFromID(ship); } catch { }
-                    if (info == null || info.HasBeenDestroyed) { state.Remove(ship); Broadcast(ship); continue; }
+                    if (info == null || info.HasBeenDestroyed) { state.Remove(ship); multipliers.Remove(ship); Broadcast(ship); continue; }
                 }
                 SimulateDamage(ship);
                 if (ship == ownId) { SimulateScan(own, ship); SimulateEngage(own, ship); }
-                float stress = Get(ship, "core_stress"), s0 = stress, lockLeft = Get(ship, "core_lock"), align = Get(ship, "core_align");
-                float load = Get(ship, "eng_overdrive") / 100f * k.PerOverdrive + Cfg.Controls.Where(c => c.Group == "eps").Sum(c => Math.Max(0f, Get(ship, c.Id))) * k.PerEpsNotch;
-                load *= 1f - Math.Clamp(Loot.Bonus(ship, "core_load"), -1f, 0.6f);
-                stress = Math.Clamp(stress + load - k.Cooling * (1f + Loot.Bonus(ship, "core_cooling")) - ((int)Get(ship, "cpx_dir") == 3 ? Cfg.Captain.EfficiencyCooling : 0f) - (Protocol(ship, 3) ? Cfg.Protocols.ThermalCooling : 0f), 0f, 100f);
-                if (lockLeft > 0) SetLocal(ship, "core_lock", Math.Max(0f, lockLeft - 1));
-                if (align > 0) SetLocal(ship, "core_align", Math.Max(0f, align - 1));
-                if (stress >= 100f && lockLeft <= 0)
-                {
-                    // arresto automatico: tutto il carico viene staccato e il nucleo resta bloccato
-                    SetLocal(ship, "eng_overdrive", 0);
-                    foreach (var c in Cfg.Controls.Where(c => c.Group == "eps")) SetLocal(ship, c.Id, 0);
-                    SetLocal(ship, "core_lock", k.ScramLockSeconds); stress = 70f; LogEvent(ship, "Nucleo: arresto di sicurezza");
-                    if (MyShip != null && MyShip.ShipID == ship) Service.Add("ingegneria.arresti", 1);
-                    Plugin.L.LogInfo($"[nucleo] arresto di sicurezza sulla nave {ship}");
-                }
-                if (Math.Abs(stress - s0) > 0.0001f) SetLocal(ship, "core_stress", stress);
+                if (k.Enabled) SimulateCore(ship);
                 // capitano: l'iniziativa si rigenera, gli ordini la consumano; a zero l'equipaggio è affaticato
                 if (Cfg.Captain.Enabled && Get(ship, "cpx_ini") > 0)
                 {
@@ -740,6 +765,28 @@ namespace Melchior
             }
         }
 
+        // Nucleo di una nave: lo stress cresce con il carico e cala col raffreddamento; a 100 scatta l'arresto di sicurezza.
+        static void SimulateCore(int ship)
+        {
+            var k = Cfg.Core;
+            float stress = Get(ship, "core_stress"), s0 = stress, lockLeft = Get(ship, "core_lock"), align = Get(ship, "core_align");
+            float load = Get(ship, "eng_overdrive") / 100f * k.PerOverdrive + Cfg.Controls.Where(c => c.Group == "eps").Sum(c => Math.Max(0f, Get(ship, c.Id))) * k.PerEpsNotch;
+            load *= 1f - Math.Clamp(Loot.Bonus(ship, "core_load"), -1f, 0.6f);
+            stress = Math.Clamp(stress + load - k.Cooling * (1f + Loot.Bonus(ship, "core_cooling")) - ((int)Get(ship, "cpx_dir") == 3 ? Cfg.Captain.EfficiencyCooling : 0f) - (Protocol(ship, 3) ? Cfg.Protocols.ThermalCooling : 0f), 0f, 100f);
+            if (lockLeft > 0) SetLocal(ship, "core_lock", Math.Max(0f, lockLeft - 1));
+            if (align > 0) SetLocal(ship, "core_align", Math.Max(0f, align - 1));
+            if (stress >= 100f && lockLeft <= 0)
+            {
+                // arresto automatico: tutto il carico viene staccato e il nucleo resta bloccato
+                SetLocal(ship, "eng_overdrive", 0);
+                foreach (var c in Cfg.Controls.Where(c => c.Group == "eps")) SetLocal(ship, c.Id, 0);
+                SetLocal(ship, "core_lock", k.ScramLockSeconds); stress = 70f; LogEvent(ship, "Nucleo: arresto di sicurezza");
+                if (MyShip != null && MyShip.ShipID == ship) Service.Add("ingegneria.arresti", 1);
+                Plugin.L.LogInfo($"[nucleo] arresto di sicurezza sulla nave {ship}");
+            }
+            if (Math.Abs(stress - s0) > 0.0001f) SetLocal(ship, "core_stress", stress);
+        }
+
         static void SimulateDamage(int ship)
         {
             var dg = Cfg.Damage; if (!dg.Enabled) return;
@@ -753,7 +800,7 @@ namespace Melchior
                 SetLocal(ship, "dmx_" + SysIds[i], nd);
                 if (nd <= 0 && teams > 0)
                 {
-                    if (t1 == i + 1) SetLocal(ship, "dmx_t1", 0); if (t2 == i + 1) SetLocal(ship, "dmx_t2", 0);
+                    if (t1 == i + 1) { SetLocal(ship, "dmx_t1", 0); hands.Remove((ship, "dmx_t1")); } if (t2 == i + 1) { SetLocal(ship, "dmx_t2", 0); hands.Remove((ship, "dmx_t2")); }
                     LogEvent(ship, "Ingegneria: " + SysNames[i].ToLowerInvariant() + " riparato");
                     var me = MyShip; if (me != null && me.ShipID == ship) { Service.Add("ingegneria.riparazioni", 1); Initiative(ship, Cfg.Captain.GainPerSuccess); }
                 }
@@ -803,7 +850,8 @@ namespace Melchior
                 var data = photonEvent[245]; // 245 = contenuto dell'evento
                 var from = photonEvent[254]; // 254 = numero dell'attore che lo ha mandato (int)
                 int sender = from == null ? -1 : System.Runtime.InteropServices.Marshal.ReadInt32(Il2CppInterop.Runtime.IL2CPP.il2cpp_object_unbox(from.Pointer));
-                if (data != null) Stations.Receive(Il2CppInterop.Runtime.IL2CPP.Il2CppStringToManaged(data.Pointer), sender);
+                var text = data?.TryCast<Il2CppSystem.String>(); // solo testo: un altro tipo di dato letto come stringa sarebbe memoria a caso
+                if (text != null) Stations.Receive(Il2CppInterop.Runtime.IL2CPP.Il2CppStringToManaged(text.Pointer), sender);
             }
             catch (Exception e) { Plugin.L.LogWarning("Regolazioni ricevute non valide: " + e.Message); }
         }
@@ -946,7 +994,14 @@ namespace Melchior
         public UILabel Note; public GameObject OpenButton; public readonly List<GameObject> Hidden = new();
         public readonly List<(string name, GameObject go)> Tabs = new(); public int Tab;
         public readonly List<(UITexture box, UILabel label)> TabButtons = new();
-        public readonly List<Action<int, long>> Updaters = new(); // aggiornano i contenuti: (nave, adesso)
+        // aggiornano i contenuti: (nave, adesso). Ognuno ricorda la scheda in cui è nato: si ridisegna solo quella aperta.
+        public sealed class UpdaterList
+        {
+            readonly List<(int tab, Action<int, long> run)> items = new(); public int Tab = -1; // -1: parti sempre visibili
+            public void Add(Action<int, long> run) => items.Add((Tab, run));
+            public void Run(int tab, int ship, long now) { foreach (var (t, run) in items) if (t < 0 || t == tab) run(ship, now); }
+        }
+        public readonly UpdaterList Updaters = new();
         public string Message = ""; public long MessageUntil;
         // stato delle procedure manuali
         public string VentOrder = ""; public int VentPos; public long VentDeadline;
@@ -1061,12 +1116,27 @@ namespace Melchior
 
         public static void Say(PanelPage pg, string msg) { pg.Message = msg; pg.MessageUntil = clock.ElapsedMilliseconds + 4000; }
 
+        // Gli schermi delle altre navi si tengono da parte: se una diventa la nostra (catturata o cambiata), le pagine si costruiscono allora.
+        static readonly List<(PLUIScreen sc, int station)> skipped = new(); static long nextLate; static int lateShip = -1;
+        static void Late(PLShipInfo mine, long now)
+        {
+            if (skipped.Count == 0 || mine == null) return; bool changed = mine.ShipID != lateShip; if (!changed && now < nextLate) return;
+            lateShip = mine.ShipID; nextLate = now + 10000; skipped.RemoveAll(x => x.sc == null); // schermi di navi sparite
+            foreach (var x in skipped.ToArray())
+            {
+                PLShipInfoBase owner = null; try { owner = x.sc.MyScreenHubBase?.OptionalShipInfo; } catch { }
+                if (owner == null || owner.ShipID != mine.ShipID) continue;
+                skipped.Remove(x); if (Of(x.sc) != null) continue;
+                try { Build(x.sc, x.station); } catch (Exception e) { Plugin.L.LogWarning("Pagina non creata sulla nave nuova: " + e.Message); }
+            }
+        }
+
         public static void Build(PLUIScreen sc, int station)
         {
             var root = sc.MyRootPanel; if (root == null) return;
             // solo gli schermi della nostra nave: ogni nave del traffico ha i suoi schermi, e costruire un pannello completo
             // per ciascuno (poi mai rilasciato) faceva crescere la memoria di decine di MB a ogni salto
-            try { var owner = sc.MyScreenHubBase?.OptionalShipInfo; var mine = Stations.MyShip; if (owner != null && mine != null && owner.ShipID != mine.ShipID) { Skipped++; return; } } catch { }
+            try { var owner = sc.MyScreenHubBase?.OptionalShipInfo; var mine = Stations.MyShip; if (owner != null && mine != null && owner.ShipID != mine.ShipID) { Skipped++; skipped.Add((sc, station)); return; } } catch { }
             var pg = new PanelPage { Screen = sc, Station = station };
             var accent = Accent[Math.Clamp(station, 0, Accent.Length - 1)];
             // pulsante di accesso nella barra del titolo dello schermo, piatto come il resto
@@ -1092,6 +1162,7 @@ namespace Melchior
             var s3 = k.Box(0f, -Look.ElbowH - 248f, Look.Side, 488f - Look.ElbowH - 248f, Dim(accent, 0.7f)); Look.Sliced(s3, Look.Small, 3f);
             k.Box(Look.ElbowW, 0f, 116f, Look.Bar, accent); k.Text(Look.ElbowW + 4f, -4f, 110f, name.ToUpperInvariant(), 14, cInk);
             var hb = k.Box(160f, -9f, 196f, 6f, second); Look.Sliced(hb, Look.Small, 3f);
+            k.Text(256f, -17f, 100f, "Melchior " + Plugin.Version, 9, cGrey, NGUIText.Alignment.Right);
             var led = k.Box(362f, -4f, 16f, 16f, second); Look.Simple(led, Look.Glow);
             var ledCore = k.Box(367f, -9f, 6f, 6f, cWhite); Look.Sliced(ledCore, Look.Small, 3f);
             k.Button("close", 394f, 0f, 104f, 24f, "CHIUDI", cPanel, cWhite, 12);
@@ -1131,6 +1202,7 @@ namespace Melchior
                 pg.TabButtons.Add(k.Button("tab|" + i, Kit.L + col * (tw + gapT), -32f - row * 26f, tw, 22f, Short(names[i]).ToUpperInvariant(), cPanel, cWhite, perRow > 7 ? 8 : perRow > 6 ? 9 : perRow > 3 ? 11 : 12));
                 var sub = sc.CreateBlankPanel("MelchiorScheda" + i, V(0f, subY), new Vector2(504f, 388f), pg.Page.transform, TL);
                 var sk = new Kit { sc = sc, pg = pg, t = sub.transform, accent = accent, second = second };
+                pg.Updaters.Tab = i;
                 switch (names[i])
                 {
                     case "Assetti": BuildPresets(sk); break;
@@ -1168,6 +1240,7 @@ namespace Melchior
                 sub.gameObject.SetActive(i == 0);
                 pg.Tabs.Add((names[i], sub.gameObject));
             }
+            pg.Updaters.Tab = -1;
             // piè di pagina: filetto e riga di stato
             var ft = k.Box(Kit.L, -458f, Kit.W, 1f, Dim(accent, 0.55f, 0.8f)); Look.Simple(ft, Look.Fade);
             pg.Note = k.Text(Kit.L, -464f, Kit.W, "", 11, cWhite);
@@ -2345,9 +2418,9 @@ namespace Melchior
                 dec[i] = k.Button("bc|rifiuta|" + i, Kit.L + 390f, y - 32f, 82f, 22f, "RIFIUTA", cPanel, cWhite, 10);
                 rules[i] = k.Box(Kit.L, y - 66f, Kit.W, 1f, cTrack);
             }
-            var foot = k.Text(Kit.L, -344f, Kit.W, "", 10, cWhite);
-            var trust = k.Text(Kit.L, -360f, Kit.W, "", 9, cGrey);
-            var standings = k.Text(Kit.L, -374f, Kit.W, "", 9, cBlue);
+            var foot = k.Text(Kit.L, -337f, 382f, "", 10, cWhite); var quit = k.Button("bc|abbandona|0", Kit.L + 390f, -335f, 82f, 19f, "ABBANDONA", cPanel, cWhite, 10);
+            var trust = k.Text(Kit.L, -347f, 382f, "", 9, cGrey);
+            var standings = k.Text(Kit.L, -357f, Kit.W, "", 9, cBlue); // più in basso c'è la riga dei messaggi
             // incontro con scelta: sostituisce le offerte finché il capitano non decide
             const int EL = 6, EC = 4;
             var eTitle = k.Text(Kit.L + 10f, -44f, Kit.W - 10f, "", 13, k.accent); var eStrip = k.Box(Kit.L, -44f, 4f, 104f, k.accent);
@@ -2370,6 +2443,8 @@ namespace Melchior
                     eHint[i].text = ch.ok ? "" : "Non disponibile: " + ch.hint + ".";
                 }
                 for (int i = 0; i < Contracts.Size; i++) Show(rules[i].gameObject, !encOn);
+                bool canQuit = !encOn && Contracts.Current != null; Show(quit.box.gameObject, canQuit); Show(quit.label.gameObject, canQuit);
+                if (canQuit) { bool armed = k.pg.WorkArmed == "abbandona" && now < k.pg.WorkArmedUntil; quit.label.text = armed ? "CONFERMA" : "ABBANDONA"; quit.box.color = armed ? cBad : cPanel; }
                 if (encOn)
                 {
                     eTitle.text = "INCONTRO · " + enc.title.ToUpperInvariant();
@@ -2393,7 +2468,7 @@ namespace Melchior
                 }
                 var cur = Contracts.Current;
                 string camp = GalaxyView.Current?.campaign ?? "";
-                foot.text = cur != null ? Good + $"In corso: {cur.title} per {cur.issuer}, {cur.reward:N0} crediti alla consegna.".Replace(",", ".") + End : camp.Length > 0 ? Amber + camp + End : Grey + "Nessun contratto in corso." + End;
+                foot.text = cur != null ? Good + $"In corso: {cur.title} · {cur.reward:N0} Cr".Replace(",", ".") + (cur.kind.Length > 0 ? Contracts.JumpsLeft(cur) is var jl && jl <= 0 ? " · ultimo salto" : jl == 1 ? " · entro 1 salto" : $" · entro {jl} salti" : "") + End : camp.Length > 0 ? Amber + camp + End : Grey + "Nessun contratto in corso." + End;
                 standings.text = Competitors.Standings();
                 var tr = Saga.State.trust.Where(x => x.Value != 0).OrderByDescending(x => x.Value).Take(4).Select(x => $"{x.Key} {x.Value:+0;-0}");
                 trust.text = tr.Any() ? "Fiducia: " + string.Join("   ", tr) : "";
@@ -2426,6 +2501,13 @@ namespace Melchior
 
         static void ContractsClick(PanelPage pg, string[] a)
         {
+            if (a[2] == "abbandona")
+            {
+                if (!Stations.CanEdit(0)) { Say(pg, "Solo il capitano rinuncia a un contratto."); return; }
+                long now = clock.ElapsedMilliseconds;
+                if (pg.WorkArmed != a[2] || now > pg.WorkArmedUntil) { pg.WorkArmed = a[2]; pg.WorkArmedUntil = now + 4000; Say(pg, "Rinunciare costa fiducia e morale: premi di nuovo per confermare."); return; }
+                pg.WorkArmed = ""; Contracts.Request(a[2], 0); Say(pg, "Rinuncia inviata al committente..."); return;
+            }
             int i = int.Parse(a[3]); var board = Contracts.Board; if (i >= board.Count) return;
             if (a[2] == "accetta" && !Stations.CanEdit(0)) { Say(pg, "Solo il capitano firma i contratti."); return; }
             Contracts.Request(a[2], board[i].id); Say(pg, a[2] == "accetta" ? "Contratto in firma..." : "Offerta rifiutata.");
@@ -2472,7 +2554,10 @@ namespace Melchior
         static string Word(char c) => Greek[c - 'A'];
 
         // Posizione dell'indice di allineamento (0..1): oscilla, più veloce con lo stress.
-        static float AlignPos(float stress) { double period = 2.6 - 1.6 * (stress / 100.0); double ph = (clock.ElapsedMilliseconds / 1000.0 / period) % 2.0; return (float)(ph < 1 ? ph : 2 - ph); }
+        // La fase si accumula: quando lo stress cambia, l'indice accelera o rallenta da dov'è, senza saltare.
+        static double alignPhase; static long alignAt;
+        static float AlignPos(float stress) { long now = clock.ElapsedMilliseconds; alignPhase = AlignStep(alignPhase, (now - alignAt) / 1000.0, stress); alignAt = now; return (float)(alignPhase < 1 ? alignPhase : 2 - alignPhase); }
+        internal static double AlignStep(double phase, double seconds, float stress) => (phase + seconds / (2.6 - 1.6 * (stress / 100.0))) % 2.0;
 
         // Posizione dell'indice dell'asse in corso: ogni asse è più veloce del precedente.
         static float AxisPos(PanelPage pg, long now) { double period = 1.9 - 0.45 * pg.RouteAxis; double ph = ((now - pg.RouteAxisStart) / 1000.0 / period) % 2.0; return (float)(ph < 1 ? ph : 2 - ph); }
@@ -2562,7 +2647,7 @@ namespace Melchior
                     }
                 }
                 for (int i = 0; i < pg.TabButtons.Count; i++) { bool on = i == pg.Tab; pg.TabButtons[i].box.color = on ? Accent[Math.Clamp(pg.Station, 0, 4)] : cPanel; pg.TabButtons[i].label.color = on ? cInk : cWhite; }
-                foreach (var u in pg.Updaters) u(id, now);
+                pg.Updaters.Run(pg.Tab, id, now);
                 string note;
                 if (now < pg.MessageUntil) note = Amber + pg.Message + End;
                 else if (!Stations.CanEdit(pg.Station)) note = Bad + "Accesso negato: serve l'ufficiale di stazione o il capitano." + End;
@@ -2577,13 +2662,15 @@ namespace Melchior
             catch (Exception e) { Plugin.L.LogWarning("Pagina di stazione non aggiornata: " + e.Message); }
         }
 
-        public static void RefreshAll() { foreach (var pg in pages.Values.ToArray()) { try { if (pg.Open && pg.Screen != null) Refresh(pg); } catch { } } }
+        // Le pagine aperte si ridisegnano al prossimo fotogramma, una volta sola anche se arrivano molti messaggi insieme.
+        public static void RefreshAll() => nextRefresh = Math.Min(nextRefresh, lastRefresh + 60);
+        static long lastRefresh;
 
         // Le pagine aperte si aggiornano da sole; il pulsante REG compare solo sugli schermi della propria nave.
         public static void Tick()
         {
             long now = clock.ElapsedMilliseconds; if (now < nextRefresh) return;
-            bool anim = false; var mine = Stations.MyShip;
+            bool anim = false; var mine = Stations.MyShip; lastRefresh = now; Late(mine, now);
             foreach (var kv in pages.ToArray())
             {
                 var pg = kv.Value;
@@ -2943,7 +3030,7 @@ namespace Melchior
         public static int Calls, Mine, Modified, NoTurret; public static float LastIn, LastOut;
         static void Prefix(PLShipStats __instance, ref float inDmg, PLTurret turret)
         {
-            if (!Stations.Any || !Stations.Cfg.Weapons.Enabled) return;
+            if (!Stations.Cfg.Enabled) return;
             try
             {
                 Calls++;
@@ -2953,6 +3040,7 @@ namespace Melchior
                 Traffic.NoteHit(vsh, atk);
                 inDmg *= (1f + 0.04f * Talents.R(atk, "sfondatore")) * (1f - 0.03f * Talents.R(vsh, "schermi"));
                 var me = Stations.MyShip; if (me != null && me.ShipID == atk.ShipID) Mine++;
+                if (!Stations.Cfg.Weapons.Enabled) return;
                 int aim = (int)Stations.Get(atk.ShipID, "wpx_aim"); var w = Stations.Cfg.Weapons; LastIn = inDmg;
                 if (aim == 1) inDmg *= 1f + w.AimShieldsBonus / 100f; else if (aim == 2) inDmg *= 1f - w.AimHullShieldPenalty / 100f;
                 if (aim != 0) Modified++; LastOut = inDmg;

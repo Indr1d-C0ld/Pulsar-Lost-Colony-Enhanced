@@ -16,7 +16,7 @@ namespace Melchior
         static readonly System.Random rng = new();
         public static bool Enabled = true;
         sealed class Trail { public PLWanderer src; public readonly List<Vector3> pts = new(); }
-        sealed class Extra { public GameObject go; public CharacterController cc; public Trail trail; public int lag, cursor, dir = 1; public float side, speed, pauseUntil; }
+        sealed class Extra { public GameObject go; public CharacterController cc; public Trail trail; public int cursor, dir = 1; public float side, speed, pauseUntil; }
         static readonly List<Trail> trails = new(); static readonly List<Extra> extras = new();
         public static IEnumerable<GameObject> Clones => extras.Select(e => e.go);
         static int sector = -1; static float nextSample, nextSpawn;
@@ -33,7 +33,7 @@ namespace Melchior
             if (!Enabled) return;
             try
             {
-                int sec = -1; if (PLServer.Instance != null) try { sec = PLServer.GetCurrentSector().ID; } catch { }
+                int sec = PLServer.Instance == null ? -1 : PLServer.GetCurrentSector()?.ID ?? -1;
                 if (sec != sector) { sector = sec; Clear(); nextSpawn = Time.time + 6f; }
                 float now = Time.time;
                 if (now >= nextSample)

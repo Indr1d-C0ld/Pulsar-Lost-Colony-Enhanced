@@ -69,7 +69,7 @@ namespace Melchior
         {
             if (!Host || !Saga.Loaded || Stations.MyShip == null) return;
             int seed = 0; try { seed = (int)PLServer.Instance.GalaxySeed; } catch { }
-            if (seed != lastSeed) { lastSeed = seed; Relink(); }
+            if (seed != lastSeed) { try { Relink(); lastSeed = seed; } catch (Exception e) { Plugin.L.LogWarning("Flotte non ritrovate, riprovo: " + e.Message); return; } }
             int j = 0; try { j = Obscured.Jumps(); } catch { }
             bool jumped = lastJumps >= 0 && j != lastJumps; lastJumps = j;
             // le navi delle flotte in vista portano il loro nome (il gioco ne darebbe uno generico)

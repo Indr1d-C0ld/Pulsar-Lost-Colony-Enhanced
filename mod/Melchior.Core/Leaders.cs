@@ -84,7 +84,7 @@ namespace Melchior
                     if (l.approval < 18 || (j - l.since > 60 && rng.NextDouble() < 0.02)) Succession(l, j);
                 }
                 // incarico scaduto
-                var t = Saga.State.leaderTask; if (t != null && j > t.until) { var l = Of(t.faction); if (l != null) l.opinion = Math.Max(-100, l.opinion - 8); Saga.State.leaderTask = null; Director.Notify("INCARICO FALLITO", $"Non abbiamo portato a termine l'incarico per {Title(t.faction).ToLowerInvariant()}. Non sarà dimenticato."); }
+                var t = Saga.State.leaderTask; if (t != null && j > t.until) { var l = Of(t.faction); if (l != null) l.opinion = Math.Max(-100, l.opinion - 8); Saga.State.leaderTask = null; Director.Notify("INCARICO FALLITO", $"Non abbiamo portato a termine l'incarico per {Title(t.faction).ToLowerInvariant()}. Non sarà dimenticato."); t = null; }
                 // colomba: il messaggio di pace si consegna arrivando in un porto della fazione rivale
                 if (t != null && t.kind == "pace") { var cur = PLServer.GetCurrentSector(); int cf = cur?.MySPI?.Faction ?? -1; if (cf == t.target && Market.IsPort(cur.ID)) { Diplomacy.Change(t.faction, t.target, 15, "un messaggio di pace portato da un libero equipaggio"); Complete(t, Of(t.faction)); } }
                 // udienza: in un porto della fazione, se ci stimano

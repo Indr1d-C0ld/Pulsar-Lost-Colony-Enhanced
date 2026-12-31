@@ -144,7 +144,7 @@ namespace Melchior
         {
             manned = false; float q = 0f;
             try { var p = PLServer.Instance.GetCachedFriendlyPlayerOfClass(2, Stations.MyShip); manned = p != null; if (p != null) { q = 45f + (p.IsBot ? 10f * Officers.Skill(2, false) : 25f); q += 6f * CrewMind.Rank(p, ETalents.SCI_SENSOR_BOOST); } } catch { }
-            if (Research.Has("sensori")) q += 12f; if (Wonders.Kind == "spazio_morto") q -= 30f;
+            if (Research.Has("cartografia")) q += 12f; if (Wonders.Kind == "spaziomorto") q -= 30f;
             return (int)Math.Clamp(q, 0f, 100f);
         }
 
@@ -273,7 +273,7 @@ namespace Melchior
                     if (manned) { Listen(s, cur); Decode(s, 6 + ears / 9, "routine"); }
                     if (!s.fix && j >= s.fade) { M.signals.Remove(s); M.lost++; Stations.LogEvent(Stations.MyShip.ShipID, $"Scienza: {Known(s)} si è spento. Pista perduta."); }
                 }
-                double p = 0.07 + (manned ? 0.03 + ears / 2500.0 : 0) + (Wonders.Kind == "allineamento" ? 0.05 : 0) - (Wonders.Kind == "spazio_morto" ? 0.06 : 0);
+                double p = 0.07 + (manned ? 0.03 + ears / 2500.0 : 0) + (Wonders.Kind == "allineamento" ? 0.05 : 0) - (Wonders.Kind == "spaziomorto" ? 0.06 : 0);
                 if (M.signals.Count(x => !x.reached) < 3 && rng.NextDouble() < p) Hear();
                 M.signals.RemoveAll(x => x.reached && j - x.heard > 30);
             }
@@ -337,7 +337,8 @@ namespace Melchior
                     break;
                 case "faro":
                     {
-                        var c = Civ(s.civ); bits.Add(AddChapter(c, "il faro")); lastSector = -1; // fra poco si propone lo scavo dell'avamposto Research.Add(5, "faro alieno"); bits.Add("5 dati di ricerca");
+                        var c = Civ(s.civ); bits.Add(AddChapter(c, "il faro")); lastSector = -1; // fra poco si propone lo scavo dell'avamposto
+                        Research.Add(5, "faro alieno"); bits.Add("5 dati di ricerca");
                         bits.Add($"sotto il faro ci sono le rovine dell'avamposto: si possono scavare (tre strati)");
                         break;
                     }
@@ -382,7 +383,7 @@ namespace Melchior
         }
 
         // ---------------------------------------------------------------- scavi
-        sealed class Dig { public DigState site; public string method = ""; public float start, length, nextEvent; public float progress; public bool interrupted, rivals, shared; }
+        sealed class Dig { public DigState site; public string method = ""; public float start, length, nextEvent; public float progress; public bool rivals, shared; }
         public static string rivalName = "";
         static Dig dig;
         static void StartDigEncounter(DigState d)

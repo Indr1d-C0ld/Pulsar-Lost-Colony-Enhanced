@@ -255,6 +255,10 @@ namespace Melchior
             Contracts.PostCrisis(Power(), fam[rng.Next(fam.Length)], issuer, c.kind, side);
         }
 
+        // Quanto conta la nostra parte in una guerra: la reputazione cresce col contributo, il merito della vittoria
+        // (premi, encomio) spetta solo a chi ha fatto almeno un contratto o cinque abbattimenti.
+        internal static (int rep, bool won) WarShare(int pts) => (pts <= 0 ? 0 : Math.Clamp(pts / 4, 1, 15), pts >= 30);
+
         static void Resolve(bool won)
         {
             var c = Cur; if (c == null) return;
@@ -271,9 +275,9 @@ namespace Melchior
                     int winner = c.pa == c.pb ? (GalaxyWar.Mom(c.a) >= GalaxyWar.Mom(c.b) ? c.a : c.b) : c.pa > c.pb ? c.a : c.b, loser = winner == c.a ? c.b : c.a;
                     int n = GalaxyWar.Spread(winner, -1, 3, loser);
                     Diplomacy.Change(c.a, c.b, -15 - Diplomacy.Rel(c.a, c.b), "La guerra è finita, la pace è ancora lontana");
-                    bool helped = Math.Max(c.pa, c.pb) > 0; won = helped;
-                    if (helped) { int side = c.pa >= c.pb ? c.a : c.b, other = side == c.a ? c.b : c.a; Factions.Change(side, 15, $"Avete combattuto per la {GalaxyWar.Name(side)}"); Factions.Change(other, -15, $"Avete combattuto contro la {GalaxyWar.Name(other)}"); }
-                    text = $"La guerra finisce: vince la {GalaxyWar.Name(winner)}, che strappa {n} settori alla {GalaxyWar.Name(loser)}." + (helped ? $" Il contributo della «{Ship()}» non è passato inosservato." : "");
+                    var (rep, share) = WarShare(Math.Max(c.pa, c.pb)); bool helped = rep > 0; won = share;
+                    if (helped) { int side = c.pa >= c.pb ? c.a : c.b, other = side == c.a ? c.b : c.a; Factions.Change(side, rep, $"Avete combattuto per la {GalaxyWar.Name(side)}"); Factions.Change(other, -rep, $"Avete combattuto contro la {GalaxyWar.Name(other)}"); }
+                    text = $"La guerra finisce: vince la {GalaxyWar.Name(winner)}, che strappa {n} settori alla {GalaxyWar.Name(loser)}." + (won ? $" Il contributo della «{Ship()}» non è passato inosservato." : helped ? $" La «{Ship()}» si è vista poco al fronte." : "");
                     break;
                 }
                 case "anomalia":

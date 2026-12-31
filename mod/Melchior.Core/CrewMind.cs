@@ -62,7 +62,7 @@ namespace Melchior
         sealed class Member
         {
             public PLPlayer p; public int id, cls; public float hp = 1f; public Vector3 pos; public Officer off;
-            public int task = -1; public float since; public string why = "", stance = "auto", focus = "";
+            public int task = -1; public string why = "", stance = "auto", focus = "";
         }
         static readonly Dictionary<int, Member> crew = new();   // id del giocatore -> membro
         static readonly Dictionary<int, int> lastTask = new();  // per l'isteresi e le comunicazioni
@@ -147,6 +147,7 @@ namespace Melchior
             ESCORT => cls switch { 3 => 3f, 2 => 1.5f, _ => 1f },
             _ => 1f,
         };
+        internal static bool TooHurt(float hp, float retreat, int gravity) => hp < retreat * 0.6f && gravity < 4;
         static string Area(int task) => task switch { FIRE => "antincendio", REPEL => "difesa", REPAIR or STARTUP => "riparazioni", REVIVE or HEAL_CREW or REPAIR_MATES => "soccorso", ESCORT => "difesa", _ => "" };
         static float TraitBias(Officer o, int task)
         {
@@ -173,6 +174,12 @@ namespace Melchior
                 if (m.hp < retreat && s.gravity < 4 && m.stance is "posto" or "scorta") { m.task = HEAL_SELF; m.why = "cure"; continue; }
                 if (m.stance == "scorta" && !(s.invaders > 0 && s.gravity >= 3)) { m.task = ESCORT; m.why = "scorta"; }
                 else if (m.stance == "posto") { m.task = STATION; m.why = "stazione"; }
+            }
+            // un ferito grave non riceve incarichi da combattimento o da incendio: si cura, e il posto va a qualcun altro
+            foreach (var m in free.Where(m => m.task < 0 && TooHurt(m.hp, retreat, s.gravity) && (s.invaders > 0 || s.fires > 0)))
+            {
+                if (lastTask.TryGetValue(m.id, out var was) && was is REPEL or FIRE) Retreats++;
+                m.task = HEAL_SELF; m.why = "cure";
             }
             int eligible = free.Count(m => m.task < 0 && m.cls != 1);
             var jobs = new List<(int task, int need, float urgency, List<Vector3> where)>();
@@ -219,8 +226,6 @@ namespace Melchior
                 else if ((s.combat || doc == "combattimento") && m.cls != 0) { m.task = STATION; m.why = "stazione"; }
                 else if (doc == "riposo") { m.task = m.hp < 0.95f ? HEAL_SELF : AT_EASE; m.why = m.hp < 0.95f ? "cure" : "riposo"; }
             }
-            // un ferito grave lascia anche un incarico, se non è disperata
-            foreach (var m in free.Where(m => m.task is REPEL or FIRE && m.hp < retreat * 0.6f && s.gravity < 4)) { m.task = HEAL_SELF; m.why = "cure"; Retreats++; }
             float now = Time.time;
             foreach (var m in free)
             {

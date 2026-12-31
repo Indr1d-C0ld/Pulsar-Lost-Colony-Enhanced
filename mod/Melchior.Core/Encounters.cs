@@ -429,7 +429,7 @@ namespace Melchior
                 choices = c => new[]
                 {
                     C("Prestare soccorso", "onore", O(1, x => { x.fig.grudge = 0; x.fig.memory = "debito"; Fame(x, 2, 0); Saga.MarkDirty(); News.Post("taglie", $"Si dice che la «{Ship()}» abbia salvato {x.fig.Full}. Nei porti nessuno ci crede."); return $"Rimettiamo in moto i loro sistemi. {x.fig.first} {x.fig.last} ci guarda a lungo dallo schermo, poi chiude la comunicazione senza una parola."; })),
-                    C("Finire l'opera", "infamia", O(1, x => { var f = x.fig; f.alive = false; f.memory = "abbattuto"; Fame(x, 0, 3); Loot(x, 3, 5); Saga.MarkDirty(); News.Post("taglie", $"Il corpo di {f.Full} è stato ritrovato in un'ammiraglia disarmata. Chi sia stato, non lo dice nessuno."); return "Un colpo solo. Nella stiva qualcosa di valore; nella plancia, un silenzio pesante."; })),
+                    C("Finire l'opera", "infamia", O(1, x => { var f = x.fig; f.alive = false; f.memory = "abbattuto"; if (Saga.State.contract is { kind: "taglia" } tc && tc.target == f.Full) Contracts.OnHunt(true, f); Fame(x, 0, 3); Loot(x, 3, 5); Saga.MarkDirty(); News.Post("taglie", $"Il corpo di {f.Full} è stato ritrovato in un'ammiraglia disarmata. Chi sia stato, non lo dice nessuno."); return "Un colpo solo. Nella stiva qualcosa di valore; nella plancia, un silenzio pesante."; })),
                     C("Lasciarlo alla deriva", "", O(1, x => { x.fig.grudge += 1; Saga.MarkDirty(); return "Lasciamo l'ammiraglia ai suoi rottami. Chi la comanda se ne caverà fuori, come sempre, e se lo ricorderà."; })),
                 },
             },

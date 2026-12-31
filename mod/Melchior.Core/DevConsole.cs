@@ -308,9 +308,10 @@ namespace Melchior
                     if (a.Length > 2 && a[1] == "density") { Traffic.Density = float.Parse(a[2], System.Globalization.CultureInfo.InvariantCulture); return Traffic.Describe(); }
                     if (a.Length > 2 && a[1] == "minfps") { Traffic.MinFps = float.Parse(a[2], System.Globalization.CultureInfo.InvariantCulture); return Traffic.Describe(); }
                     return a.Length > 1 ? Traffic.Force(a[1]) : Traffic.Describe();
-                case "ai": // ai | ai on | ai off: IA tattica dei nemici
+                case "ai": // ai | ai on | ai off: IA tattica dei nemici; ai fuga <nave>: la fa uscire in curvatura
                     if (a.Length > 1 && a[1] == "bots") return EnemyAI.Bots();
                     if (a.Length > 2 && a[1] == "resa") return Encounters.Start("resa_offerta", true, null, "", a[2]) ? Encounters.Describe() : "nessuna resa possibile";
+                    if (a.Length > 2 && a[1] == "fuga") { var run = PLEncounterManager.Instance.GetShipFromID(int.Parse(a[2])); if (run == null) return "nave non trovata"; run.Ship_WarpOutNow(); return "esce in curvatura"; }
                     if (a.Length > 3 && a[1] == "hurt") return EnemyAI.Hurt(int.Parse(a[2]), float.Parse(a[3], System.Globalization.CultureInfo.InvariantCulture));
                     if (a.Length > 1) EnemyAI.Enabled = a[1] == "on"; return EnemyAI.Describe();
                 case "bases" when a.Length > 1 && (a[1] == "up" || a[1] == "def"): Bases.Upgrade(a[1] == "def"); return Bases.Describe();

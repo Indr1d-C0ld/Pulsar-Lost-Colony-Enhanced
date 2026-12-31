@@ -15,7 +15,7 @@ namespace Melchior
         static readonly System.Random rng = new();
         static GameObject model; static List<PLPathNode> nodes = new(); static int netShip = -1; static float nextNet;
         sealed class Walker { public GameObject go; public CharacterController cc; public PLPathNode at, next, prev; public float side, speed, pauseUntil; }
-        static readonly List<Walker> walkers = new(); static float nextSync;
+        static readonly List<Walker> walkers = new(); static float nextSync, nextCapture, nextCheck;
         public static GameObject Model => model;
         public static IEnumerable<GameObject> Figures => walkers.Select(w => w.go);
         public static int Shown => walkers.Count(w => w.go != null);
@@ -27,8 +27,9 @@ namespace Melchior
             try
             {
                 var me = Stations.MyShip; if (me == null) return; float now = Time.time;
-                if (model == null) Capture();
-                if (netShip != me.ShipID || now >= nextNet || nodes.Any(n => n == null)) { nextNet = now + (nodes.Count == 0 ? 5f : 60f); Network(me); }
+                if (model == null && now >= nextCapture) { nextCapture = now + 5f; Capture(); } // cercare in tutta la scena costa
+                bool stale = false; if (now >= nextCheck) { nextCheck = now + 2f; stale = nodes.Any(n => n == null); }
+                if (netShip != me.ShipID || now >= nextNet || stale) { nextNet = now + (nodes.Count == 0 ? 5f : 60f); Network(me); }
                 if (now >= nextSync) { nextSync = now + 2f; Sync(me); }
                 Move(Time.deltaTime, now);
             }

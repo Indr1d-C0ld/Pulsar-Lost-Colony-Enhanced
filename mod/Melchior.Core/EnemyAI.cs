@@ -261,7 +261,7 @@ namespace Melchior
         }
 
         static float nextTick; static int lastSector = -1;
-        static readonly HashSet<IntPtr> tuned = new();
+        static readonly Dictionary<IntPtr, PLCombatTarget> tuned = new(); // già potenziati: ognuno una volta sola, finché esiste
         public static void Tick()
         {
             if (!Enabled || !Host || Stations.MyShip == null || Time.time < nextTick) return;
@@ -269,7 +269,7 @@ namespace Melchior
             try
             {
                 int sec = -1; try { sec = PLServer.GetCurrentSector().ID; } catch { }
-                if (sec != lastSector) { lastSector = sec; minds.Clear(); motion.Clear(); tuned.Clear(); seen.Clear(); peak = 0; }
+                if (sec != lastSector) { lastSector = sec; minds.Clear(); motion.Clear(); foreach (var k in tuned.Where(x => x.Value == null).Select(x => x.Key).ToList()) tuned.Remove(k); seen.Clear(); fled.Clear(); peak = 0; }
                 int lvl = Level;
                 // navi: schivate e aggressività
                 var hostile = new List<PLShipInfoBase>();
@@ -302,7 +302,7 @@ namespace Melchior
                 if (lvl >= 1)
                     foreach (var ct in PLGameStatic.Instance.AllCombatTargets)
                     {
-                        if (ct == null || tuned.Contains(ct.Pointer)) continue; tuned.Add(ct.Pointer);
+                        if (ct == null || (tuned.TryGetValue(ct.Pointer, out var old) && old != null)) continue; tuned[ct.Pointer] = ct;
                         var gt = ct.TryCast<PLGroundTurret>(); if (gt != null) { gt.FireRatePerSecond *= 1f + 0.15f * lvl; gt.TargetLockOnRange *= 1f + 0.1f * lvl; continue; }
                         var cr = ct.TryCast<PLCreature>(); if (cr != null) cr.m_Alertness *= 1f + 0.2f * lvl;
                     }
@@ -338,13 +338,17 @@ namespace Melchior
         static string SysLabel(string s) => s switch { "shields" => "generatori degli scudi", "weapons" => "sistemi d'arma", "engines" => "motori", "sensors" => "sensori", "warp" => "nucleo di curvatura", _ => "supporto vitale" };
 
         // ---- morale del gruppo nemico: chi perde metà delle navi si sbanda, l'ultima nave malridotta chiede la resa
-        static int peak, lost, offeredSector = -1, routedSector = -1; static readonly HashSet<int> seen = new();
+        // «fled»: le navi uscite in curvatura, che spariscono dal registro ma non sono state abbattute (vedi WarpOutPatch).
+        static int peak, lost, offeredSector = -1, routedSector = -1; static readonly HashSet<int> seen = new(), fled = new();
+        internal static void NoteFled(int id) => fled.Add(id);
+        public static bool Fled(int id) => fled.Contains(id);
+        internal static bool Down(bool gone, bool escaped) => gone && !escaped;
         public static int Routs, Surrenders;
         static void Morale(int sec, List<PLShipInfoBase> hostile)
         {
             foreach (var s in hostile) seen.Add(s.ShipID);
             int alive = hostile.Count; peak = Math.Max(peak, alive);
-            lost = seen.Count(id => { var x = PLEncounterManager.Instance.GetShipFromID(id); return x == null || x.HasBeenDestroyed; });
+            lost = seen.Count(id => { var x = PLEncounterManager.Instance.GetShipFromID(id); return Down(x == null || x.HasBeenDestroyed, fled.Contains(id)); });
             if (alive == 0) { if (lost > 0) { peak = 0; seen.Clear(); } return; }
             var brave = hostile.Where(s => !Mind(s).fearless).ToList(); if (brave.Count == 0) return;
             // sbandamento
@@ -382,7 +386,7 @@ namespace Melchior
         }
         public static string Describe()
         {
-            var sb = new System.Text.StringBuilder($"IA tattica {(Enabled ? "attiva" : "spenta")}, livello {Level}; ripiegamenti {Retreats}, ritorni {Returns}, rinforzi {Reinforcements}, sbandamenti {Routs}, rese offerte {Surrenders}; chiamate: priorità {nPrio}, manovre {nAttack}, mira {nAim}, fuoco extra {nFire}, pensieri {nThink}, passi {nMove}, ripieghi a piedi {nRegroup}");
+            var sb = new System.Text.StringBuilder($"IA tattica {(Enabled ? "attiva" : "spenta")}, livello {Level}; ripiegamenti {Retreats}, ritorni {Returns}, rinforzi {Reinforcements}, sbandamenti {Routs}, uscite in curvatura {fled.Count}, abbattute {lost}, rese offerte {Surrenders}; chiamate: priorità {nPrio}, manovre {nAttack}, mira {nAim}, fuoco extra {nFire}, pensieri {nThink}, passi {nMove}, ripieghi a piedi {nRegroup}");
             foreach (var kv in minds) sb.Append($"\n      nave {kv.Key}: {kv.Value.role}{(kv.Value.retreating ? ", ripiega" : "")}, priorità {kv.Value.prio}");
             return sb.ToString();
         }
@@ -408,4 +412,8 @@ namespace Melchior
 
     [HarmonyPatch(typeof(PLBot), nameof(PLBot.TickFindInvaderAction))]
     static class EnemyAIRegroup { static void Postfix(PLBot __instance) => EnemyAI.OnFindInvader(__instance); }
+
+    // Chi lascia il settore in curvatura è fuggito, non distrutto: taglie e morale del nemico ne tengono conto.
+    [HarmonyPatch(typeof(PLShipInfoBase), nameof(PLShipInfoBase.Ship_WarpOutNow))]
+    static class WarpOutPatch { static void Prefix(PLShipInfoBase __instance) { try { EnemyAI.NoteFled(__instance.ShipID); } catch { } } }
 }

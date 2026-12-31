@@ -136,14 +136,8 @@ namespace Melchior
             if ((m & (1 << (int)EShipModifierType.ELITE)) != 0 && rng.NextDouble() < 0.6) m &= ~(1 << (int)EShipModifierType.ELITE); // l'élite è rara
             return m;
         }
-        // pulizia durante la curvatura, dove un piccolo scatto non si vede
-        static readonly List<PLPersistantShipInfo> ours = new(); public static int Unloads;
-        static bool unloaded;
-        static void Unload()
-        {
-            ours.Clear(); if (unloaded) return; unloaded = true;
-            Janitor.Run(); Unloads++;
-        }
+        // navi create da noi in questo settore (la pulizia dei registri durante la curvatura la fa Janitor)
+        static readonly List<PLPersistantShipInfo> ours = new();
         public static string Registry()
         {
             int all = 0, here = 0, mine = ours.Count; var cur = Cur();
@@ -161,7 +155,7 @@ namespace Melchior
                 }
             }
             catch { }
-            return $"registri persistenti {all} (nel settore {here}, nostri {mine}, pulizie {Unloads}); navi caricate {ships}: oggetti vivi {live}, attivi {active}, distrutte {dead}, nostre {named}; tipi {string.Join(" ", kinds.OrderByDescending(x => x.Value).Take(6).Select(x => x.Key + "×" + x.Value))}";
+            return $"registri persistenti {all} (nel settore {here}, nostri {mine}, pulizie {Janitor.Runs}); navi caricate {ships}: oggetti vivi {live}, attivi {active}, distrutte {dead}, nostre {named}; tipi {string.Join(" ", kinds.OrderByDescending(x => x.Value).Take(6).Select(x => x.Key + "×" + x.Value))}";
         }
         static PLShipInfoBase Spawn(EShipType type, int fac, string name, int hostileTo = -1, string job = "")
         {
@@ -592,6 +586,10 @@ namespace Melchior
 
         static bool InCombat() { try { return (int)Stations.Get(Stations.MyShip.ShipID, "drx_phase") == 2; } catch { return false; } }
 
+        static int waveLeft, waveSize; static float nextWave, nextAllies, nextResolve;
+        // Quante navi si trovano già nel settore quando arriviamo: due terzi dell'affollamento previsto, secondo la densità scelta.
+        internal static int FirstWave(int target, float density) { int n = (int)Math.Round(target * density); return n <= 0 ? 0 : Math.Max(Math.Min(2, n), n * 2 / 3); }
+        static bool UnderAttack(int id) => incidents.Any(x => !x.done && x.victim == id);
         public static void Tick()
         {
             if (!Enabled || !Host || !Saga.Loaded || Stations.MyShip == null) return;
@@ -599,24 +597,30 @@ namespace Melchior
             {
                 bool warp = false; try { warp = Stations.MyShip.InWarp; } catch { }
                 var cur = Cur(); if (cur == null) return;
-                if (warp) { if (npcs.Count > 0) { npcs.Clear(); incidents.Clear(); hitByUs.Clear(); } Unload(); sector = -1; return; }
+                if (warp) { if (npcs.Count > 0) { npcs.Clear(); incidents.Clear(); hitByUs.Clear(); } ours.Clear(); sector = -1; return; }
                 float now = Time.time;
                 if (cur.ID != sector)
                 {
-                    sector = cur.ID; unloaded = false; npcs.Clear(); incidents.Clear(); hitByUs.Clear(); warned.Clear(); joined.Clear(); guardsUp = false; hadCombat = false;
+                    sector = cur.ID; npcs.Clear(); incidents.Clear(); hitByUs.Clear(); warned.Clear(); joined.Clear(); guardsUp = false; hadCombat = false; waveLeft = 0;
                     nextArrival = now + 8f; nextChatter = now + 40f + rng.Next(40); nextIncident = now + 60f + rng.Next(90);
                     EscortArrival(cur);
                     if (!QuietSector(cur) && rng.NextDouble() < 0.12) RivalArrives(cur);
                     if (QuietSector(cur)) { nextArrival = float.MaxValue; return; }
                     // all'arrivo qualcuno c'è già
-                    var (target, jobs) = Mix(cur); int first = Math.Max(2, target * 2 / 3);
-                    for (int i = 0; i < first; i++) Arrive(Weighted(jobs), i > 0);
+                    waveLeft = FirstWave(Mix(cur).target, Density); waveSize = waveLeft; nextWave = 0f;
                     return;
                 }
                 EscortTick(now); // prima di togliere le navi distrutte dall'elenco, e anche nei settori tranquilli
                 if (nextArrival == float.MaxValue) return;
                 Feats.Crowd(npcs.Count(x => !x.eventShip));
                 npcs.RemoveAll(n => Ship(n.id) == null && !incidents.Any(x => !x.done && (x.victim == n.id || x.raiders.Contains(n.id) || x.sideA == n.id || x.sideB == n.id)));
+                if (waveLeft > 0 && now >= nextWave)
+                {
+                    // le navi già in zona arrivano una alla volta, non tutte nello stesso fotogramma; con pochi fotogrammi al secondo ne bastano tre
+                    nextWave = now + 0.3f;
+                    if (waveSize - waveLeft >= 3 && 1f / Math.Max(0.001f, Time.smoothDeltaTime) < MinFps) waveLeft = 0;
+                    else { Arrive(Weighted(Mix(cur).jobs), waveLeft < waveSize); if (--waveLeft == 0) GalaxyView.Dirty(); }
+                }
                 // arrivi e partenze
                 if (now >= nextArrival)
                 {
@@ -624,7 +628,7 @@ namespace Melchior
                     var (target, jobs) = Mix(cur); int ambient = npcs.Count(n => !n.eventShip);
                     // densità adattiva: con pochi fotogrammi al secondo il settore smette di riempirsi
                     float fps = 1f / Math.Max(0.001f, Time.smoothDeltaTime);
-                    if (fps < MinFps && ambient > 3) { var extra = npcs.Where(n => !n.eventShip).OrderBy(n => n.leaveAt).FirstOrDefault(); if (extra != null) Leave(extra, "ripartiamo, qui c'è troppa ressa."); }
+                    if (fps < MinFps && ambient > 3) { var extra = npcs.Where(n => !n.eventShip && !UnderAttack(n.id)).OrderBy(n => n.leaveAt).FirstOrDefault(); if (extra != null) Leave(extra, "ripartiamo, qui c'è troppa ressa."); }
                     target = (int)Math.Round(target * Density);
                     if (ambient < target && fps >= MinFps + 4 && rng.NextDouble() < 0.8)
                     {
@@ -634,7 +638,7 @@ namespace Melchior
                         GalaxyView.Dirty();
                     }
                     var go = npcs.Where(n => !n.eventShip && now >= n.leaveAt).OrderBy(n => n.leaveAt).FirstOrDefault();
-                    if (go != null && !incidents.Any(x => !x.done && x.victim == go.id)) Leave(go, Choose("ripartiamo, buon viaggio a tutti.", "carico fatto, si torna in curvatura.", "qui abbiamo finito. Alla prossima."));
+                    if (go != null && !UnderAttack(go.id)) Leave(go, Choose("ripartiamo, buon viaggio a tutti.", "carico fatto, si torna in curvatura.", "qui abbiamo finito. Alla prossima."));
                 }
                 foreach (var n in npcs.Where(n => n.eventShip && now >= n.leaveAt).ToList()) Leave(n);
                 // voci sul canale
@@ -649,8 +653,9 @@ namespace Melchior
                     if (EnemyOnFront(cur, Faction(cur)) >= 0 && rng.NextDouble() < 0.45) StartSkirmish();
                     else if (rng.NextDouble() < pirates) StartRaid();
                 }
-                Patrols(now); Allies(now);
-                Resolve();
+                Patrols(now);
+                if (now >= nextAllies) { nextAllies = now + 0.5f; Allies(now); }
+                if (now >= nextResolve) { nextResolve = now + 0.3f; Resolve(); }
             }
             catch (Exception e) { Plugin.L.LogWarning("Traffico: " + e.Message); }
         }

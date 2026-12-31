@@ -155,7 +155,7 @@ I sistemi sono intrecciati: la Scienza scansiona e rende possibile il fuoco mira
 <tr><td align="center">Rete EPS a bilancio</td><td align="center">Nucleo: spurgo e allineamento</td><td align="center">Regolazioni continue</td></tr>
 </table>
 
-**Ufficiali automatici.** Quando una stazione è affidata a un bot, l'host ne simula le decisioni sugli stessi sistemi: gestione del nucleo e della rete EPS, rotazione dell'armonica e decrittazioni, dottrina, mira con isteresi e raffiche, ugelli e manovre, ordini del capitano solo con un nemico davvero ingaggiato. Hanno un margine d'errore regolabile: fanno il loro lavoro, ma un giocatore attento fa meglio.
+**Ufficiali automatici.** Una regolazione fatta da una persona ha la precedenza: per un minuto e mezzo l'ufficiale automatico non la cambia. Quando una stazione è affidata a un bot, l'host ne simula le decisioni sugli stessi sistemi: gestione del nucleo e della rete EPS, rotazione dell'armonica e decrittazioni, dottrina, mira con isteresi e raffiche, ugelli e manovre, ordini del capitano solo con un nemico davvero ingaggiato. Hanno un margine d'errore regolabile: fanno il loro lavoro, ma un giocatore attento fa meglio.
 
 ---
 
@@ -325,7 +325,7 @@ Le navi arrivano e ripartono nel tempo, salutano e chiacchierano sul canale loca
 
 **Alleati in battaglia.** Non si combatte sempre da soli. Le pattuglie di una fazione che ci rispetta si schierano con noi quando veniamo attaccati nel loro spazio; i capitani amici presenti nel settore virano contro i nostri assalitori, e quando lo scafo è a pezzi uno di loro può raccogliere il nostro SOS e uscire dalla curvatura per saldare il suo debito; nello spazio di una fazione alleata può accorrere una pattuglia. Le basi con difese, e le fortezze, fanno decollare le loro **sentinelle** quando si combatte nel loro settore. Finita la battaglia, gli alleati salutano e ripartono. Gli scontri si allargano da soli: chi viene colpito risponde, e un'imboscata può diventare una battaglia di settore.
 
-**Quanto affollato.** Un settore ospita da 6 a 14 navi del traffico secondo porti vicini, asteroidi, basi, fazione e prosperità del porto, con arrivi ogni 20-45 secondi e ogni tanto una carovana di mercanti con la sua scorta. Le navi civili viaggiano senza squadre di bot a bordo e con l'IA di volo nativa più lenta, perché il settore pesi meno. La densità si adatta alla macchina: sotto la soglia di fotogrammi al secondo il settore smette di riempirsi e qualche nave riparte. Si regola nella configurazione (`[Traffico] Densita` e `FpsMinimi`) o in console (`traffic density <x>`, `traffic minfps <n>`).
+**Quanto affollato.** Un settore ospita da 6 a 14 navi del traffico secondo porti vicini, asteroidi, basi, fazione e prosperità del porto: parte di loro è già sul posto al nostro arrivo (compaiono poche alla volta, per non bloccare il gioco), poi ci sono arrivi ogni 20-45 secondi e ogni tanto una carovana di mercanti con la sua scorta. Le navi civili viaggiano senza squadre di bot a bordo e con l'IA di volo nativa più lenta, perché il settore pesi meno. La densità si adatta alla macchina: sotto la soglia di fotogrammi al secondo il settore smette di riempirsi e qualche nave riparte. Si regola nella configurazione (`[Traffico] Densita`, dove 0 vuol dire nessuna nave, e `FpsMinimi`) o in console (`traffic density <x>`, `traffic minfps <n>`).
 
 Chiamando una nave del traffico dal pannello del capitano, risponde secondo il suo mestiere: la nave ospedale ripara i sistemi e visita l'equipaggio, i recuperatori vendono un componente, i minatori indicano un luogo da esplorare nei dintorni, i ricercatori regalano a volte un frammento di mappa, pellegrini e profughi accettano provviste (onore e morale), mercanti e corrieri passano voci e taglie, le pattuglie indicano il covo pirata più vicino (o controllano il transponder, se siamo ricercati). Il Quadro del capitano mostra quante navi ci sono nel settore e se c'è un SOS in corso. In console: `traffic`, `traffic on|off`, `traffic <mestiere|assalto|scaramuccia|sciacalli>`.
 
@@ -366,7 +366,7 @@ La galassia non aspetta l'equipaggio: si muove per conto suo, anche mentre nessu
 
 **Flotte con un'agenda.** Convogli mercantili viaggiano fra settori lontani, pattuglie delle fazioni presidiano il fronte, predoni danno la caccia ai convogli. Sono navi vere del gioco che si spostano di settore in settore: se due flotte si incontrano lontano da voi lo scontro si risolve da solo (un convoglio assaltato, una pattuglia che annienta i predoni) e finisce nel notiziario, a volte con una taglia sulla bacheca; se una flotta entra nel vostro settore, ve la trovate davanti.
 
-**Bacheca dei contratti.** Al posto di missioni imposte, il capitano sceglie fra offerte con **committente** (le fazioni della galassia e tre indipendenti: Gilda dei Mercanti, Comando di Flotta, Accademia delle Scienze), **compenso**, **rischio** e **scadenza** in salti. Le richieste urgenti del direttore pagano di più e scadono prima. Ogni contratto onorato aumenta la **fiducia** del committente, che migliora le offerte successive; uno mancato la fa scendere. Se il capitano è un bot, sceglie lui l'offerta migliore.
+**Bacheca dei contratti.** Al posto di missioni imposte, il capitano sceglie fra offerte con **committente** (le fazioni della galassia e tre indipendenti: Gilda dei Mercanti, Comando di Flotta, Accademia delle Scienze), **compenso**, **rischio** e **scadenza** in salti. Le richieste urgenti del direttore pagano di più e scadono prima. Ogni contratto onorato aumenta la **fiducia** del committente, che migliora le offerte successive; uno mancato la fa scendere. Il tempo della consegna si conta **dalla firma**, non da quando l'offerta è comparsa, e la riga in fondo dice quanti salti restano. Un contratto accettato si può **abbandonare**: il pulsante è solo del capitano, chiede conferma, e rinunciare costa fiducia e morale. Un contratto rimasto senza la sua missione si chiude da solo, senza penali. Se il capitano è un bot, sceglie lui l'offerta migliore.
 
 <table>
 <tr>
@@ -395,14 +395,14 @@ La galassia non aspetta l'equipaggio: si muove per conto suo, anche mentre nessu
 - se abbattete la loro ammiraglia possono salvarsi in una **capsula**: tornano con un nuovo soprannome («Mezzafaccia», «Fenice», «Due Volte»…), un grado in più e il rancore di chi è stato umiliato; alla terza volta non c'è capsula che tenga;
 - se muoiono, spesso qualcuno al loro fianco ne **raccoglie l'eredità** e giura vendetta contro la vostra nave.
 
-Le **taglie** compaiono sulla bacheca (anche da una diceria fondata del notiziario) con l'ultima posizione nota: accettata una taglia, la **rotta viene tracciata sulla mappa stellare** per tutto l'equipaggio e si aggiorna se il bersaglio si sposta. Arrivati nel settore, il bersaglio si fa vedere.
+Le **taglie** compaiono sulla bacheca (anche da una diceria fondata del notiziario) con l'ultima posizione nota: accettata una taglia, la **rotta viene tracciata sulla mappa stellare** per tutto l'equipaggio e si aggiorna se il bersaglio si sposta. Arrivati nel settore, il bersaglio si fa vedere. Una nave che **fugge in curvatura non è una nave abbattuta**: la taglia non si paga e la caccia continua. Se il ricercato nel frattempo cambia soprannome, taglia, contratto e covo lo seguono.
 
 **Crisi galattiche.** Ogni otto-quattordici salti la galassia entra in una crisi in tre fasi:
 
 | Crisi | Cosa succede | Come aiutare | Se nessuno interviene |
 |---|---|---|---|
 | **Epidemia** | Gli Infetti dilagano da un focolaio | Bonificare il focolaio (rotta tracciata), abbattere navi infette, contratti di soccorso | Gli Infetti si prendono i settori intorno |
-| **Guerra aperta** | Due fazioni confinanti rompono la tregua | Schierarsi: contratti per una parte, navi dell'altra abbattute | Vince la più forte, con o senza di voi |
+| **Guerra aperta** | Due fazioni confinanti rompono la tregua | Schierarsi: contratti per una parte, navi dell'altra abbattute; il riconoscimento dipende da quanto si è combattuto, un solo abbattimento non basta | Vince la più forte, con o senza di voi |
 | **Corsa all'anomalia** | Un segnale sconosciuto da un settore lontano | Arrivare per primi e tenere il campo contro le spedizioni di fazione | Una fazione si prende la sorgente e ne esce rafforzata |
 | **Blocco delle rotte** | I predoni raddoppiano, i convogli restano nei porti | Contratti della Gilda, flotte di predoni disperse | Le colonie restano senza rifornimenti |
 
@@ -642,6 +642,7 @@ Un server Node.js, senza dipendenze esterne, che parla il protocollo di **Photon
 
 - **classifica** e **statistiche globali** inviate dai giocatori;
 - **fazioni rivali** e **cronache delle galassie** persistenti;
+- **un file per galassia** (`galassie/<seme>.json` nella cartella dei dati): si riscrive solo quella che è cambiata, e un file rovinato non tocca le altre. Il vecchio archivio unico `sagas.json` viene travasato da solo al primo avvio e conservato con un altro nome;
 - **copie di sicurezza** giornaliere di statistiche e cronache; di ogni galassia si conservano anche le ultime dieci versioni, una per sessione di gioco, ripristinabili dalla console;
 - **telemetria di plancia** letta dagli eventi delle stazioni, **giornale di bordo** e **storico delle partite**;
 - **annunci** a schermo, messaggi privati, avvisi, espulsioni ed **esclusioni** (anche a tempo e per indirizzo);
@@ -760,7 +761,7 @@ Tutti i file si trovano in `BepInEx/config/` e vengono creati con i valori prede
 | File | Contenuto |
 |---|---|
 | `melchior.core.cfg` | Relay (host, riserva, porta), strumenti di sviluppo e diagnostica |
-| `melchior.stations.json` | Comandi delle stazioni e loro effetti, assetti, bilanci, nucleo, scienza, armi, pilota, capitano, danni, sensori, ingaggio, protocolli, ufficiali automatici |
+| `melchior.stations.json` | Comandi delle stazioni e loro effetti, assetti, bilanci, nucleo, scienza, armi, pilota, capitano, danni, sensori, ingaggio, protocolli, ufficiali automatici. I comandi introdotti da una versione nuova si aggiungono da soli al file esistente (la copia di prima resta in `.bak`); quelli tolti a mano non tornano |
 | `melchior.director.json` | Tempi di calma, allerta e respiro, soglie di tensione, pesi degli eventi, navi per fascia di potenza |
 | `melchior.rarity.json` | Gradi di rarità (colori, pesi, livelli, affissi, difetti), catalogo degli affissi, leggendari e set: tutto modificabile |
 | `melchior.ranking.json` | Statistiche, gradi e specializzazioni dello stato di servizio |
@@ -774,8 +775,8 @@ Tutti i file si trovano in `BepInEx/config/` e vengono creati con i valori prede
 ```bash
 mod/Melchior.Core/build.sh          # compila il plugin (csc dell'SDK .NET, senza NuGet) e lo copia nel gioco
 mod/tools/sig.sh Assembly-CSharp 'PLShipStats' 'Hull'   # firme interop di tipi e membri del gioco
-node server/test/smoke.js           # collaudo end-to-end del relay: protocollo, partite, amministrazione, accesso, cronache, richieste malformate
-mod/test/prova.sh                   # collaudo del mod fuori dal gioco: cronaca, carriera, battaglie, stazioni fra tre macchine, economia, abbordaggi, incontri, rarità, isolamento dei sistemi
+node server/test/smoke.js           # collaudo end-to-end del relay: protocollo, partite, amministrazione, accesso, cronache, travaso e recupero dell'archivio delle galassie, richieste malformate
+mod/test/prova.sh                   # collaudo del mod fuori dal gioco: cronaca, carriera, battaglie, stazioni fra tre macchine, economia, abbordaggi, incontri, contratti, taglie e guerre, rarità, isolamento dei sistemi
 ```
 
 **Prove in gioco senza mouse né tastiera.** Con `DevConsole = true` il plugin esegue i comandi scritti in `BepInEx/config/melchior.cmd`; gli script in `mod/tools/prova/` li usano per avviare una partita in finestra, entrare a bordo, aprire i pannelli, scattare schermate e provare missioni e archi:
@@ -831,11 +832,14 @@ Verificato in gioco, con salti veri e due istanze in rete: tutte le stazioni e l
 
 Provati con due istanze, relay locale e comandi da console (31/12/2026): la cattura di una nave vuota da parte di un giocatore remoto, le ricariche condivise, il confronto delle versioni, il ricaricamento di una partita con la sua cronaca, gli incontri scaduti e quelli interrotti da un salto, la regolazione dei secondi di silenzio dalla console del relay.
 
+Provati in gioco con una sola istanza su una copia isolata: la bacheca con l'abbandono di un contratto, la versione del mod scritta in testa ai pannelli, l'aggiunta dei comandi nuovi a un file di configurazione vecchio, un salto con la pulizia della memoria, il conto separato di navi fuggite e abbattute.
+
 Ancora da verificare o da fare:
 
+- gli incontri sono scritti nel codice: portarli in file JSON, modificabili da chiunque, è un lavoro ancora da fare;
 - le correzioni su scorte, conseguenze in coda e difesa dei mercanti: provate nelle regole con i collaudi automatici o controllate nel codice, non viste in gioco;
+- la precedenza agli ordini delle persone sui bot, il cambio di soprannome di un ricercato e la cura dei feriti gravi: provati con i collaudi automatici, non visti in gioco;
 - con la macchina molto carica, sotto Wine, il secondo giocatore può restare diversi minuti sul caricamento (succedeva anche con la versione precedente);
-
 - una partita giocata a mano, con persone vere alle stazioni, e su due computer diversi;
 - l'avvio su Windows del pacchetto (provato finora sotto Wine);
 - salvataggio e caricamento con una missione in corso; chi entra a partita già iniziata;

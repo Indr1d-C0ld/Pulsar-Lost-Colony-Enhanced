@@ -46,7 +46,7 @@ static class Prova
     static int Main(string[] a)
     {
         (dll, gioco, server, tmp) = (a[0], a[1], a[2], a[3]);
-        foreach (var (nome, prova) in new (string, Action)[] { ("Cronaca della galassia", Cronaca), ("Carriera e obiettivi", Carriera), ("Stazioni fra tre macchine", Stazioni), ("Economia, abbordaggi e incontri", Regole), ("Pezzi rari e versioni", Rarita), ("Sistemi e passaggio fra partite", Sistemi) })
+        foreach (var (nome, prova) in new (string, Action)[] { ("Cronaca della galassia", Cronaca), ("Carriera e obiettivi", Carriera), ("Regole minori", Minori), ("Stazioni fra tre macchine", Stazioni), ("Economia, abbordaggi e incontri", Regole), ("Pezzi rari e versioni", Rarita), ("Sistemi e passaggio fra partite", Sistemi) })
         {
             Console.WriteLine(nome);
             try { prova(); } catch (Exception e) { errori++; Console.WriteLine("  ERRORE " + e); }
@@ -109,11 +109,11 @@ static class Prova
             m.Call("Saga", "Open", 778); Verifica("galassia nuova: parte vuota e si salva", Attendi(m, () => Letta(m)) && (int)Macchina.Campo(Stato(m), "jumps") == 0);
             m.Call("Saga", "MarkDirty"); Verifica("galassia nuova sul relay", Attendi(m, () => Leggi(778).TryGetProperty("onore", out _)));
 
-            // archivio del relay troncato: si riprende dalla copia giornaliera, non da zero
+            // una galassia troncata nel relay: si riprende dalla copia giornaliera, non da zero
             Spegni(altro); altro = Relay(); Spegni(altro);
-            string f0 = Path.Combine(tmp, "dati", "sagas.json"); File.WriteAllText(f0, File.ReadAllText(f0)[..200]);
-            altro = Relay(); Verifica("archivio troncato: ripreso dalla copia giornaliera", Leggi(777).TryGetProperty("jumps", out var j) && j.GetInt32() == 41);
-            Verifica("e il file rovinato resta da parte", Directory.GetFiles(Path.Combine(tmp, "dati"), "sagas.json.illeggibile-*").Length == 1);
+            string f0 = Path.Combine(tmp, "dati", "galassie", "777.json"); File.WriteAllText(f0, File.ReadAllText(f0)[..200]);
+            altro = Relay(); Verifica("galassia troncata: ripresa dalla copia giornaliera, le altre intatte", Leggi(777).TryGetProperty("jumps", out var j) && j.GetInt32() == 41 && Leggi(778).TryGetProperty("onore", out _));
+            Verifica("e il file rovinato resta da parte", Directory.GetFiles(Path.Combine(tmp, "dati", "galassie"), "777.json.illeggibile-*").Length == 1);
         }
         finally { if (altro is { HasExited: false }) altro.Kill(); if (!relay.HasExited) relay.Kill(); }
     }
@@ -206,6 +206,65 @@ static class Prova
         for (int i = 0; i < 3; i++) m.Call("Stations", "TickCooldowns"); Verifica("e finisce da sola", (float)m.Call("Stations", "Cool", nave, "vent") == 0f);
         m.Call("Stations", "ApplyEdit", $"set|{nave}|1|dmx_weapons=5000;cd_ping=-4;core_stress=1e30;", 2, true);
         Verifica("valori fuori limite riportati nei limiti", (float)m.Call("Stations", "Get", nave, "dmx_weapons") == 100f && (float)m.Call("Stations", "Get", nave, "core_stress") == 100f && (float)m.Call("Stations", "Get", nave, "cd_ping") == 0f);
+    }
+
+    // ---------------------------------------------------------------- regole minori
+    static void Minori()
+    {
+        var m = new Macchina(dll, gioco); const int nave = 7;
+        float M(string stat) { var d = (IReadOnlyDictionary<string, float>)m.Call("Stations", "Multipliers", nave); return d.TryGetValue(stat, out var v) ? v : 1f; }
+        void Tocca(string id, float v) => m.Call("Stations", "SetQuiet", nave, id, v);
+
+        // effetti delle regolazioni, conservati finché non cambia nulla
+        Verifica("nave senza regolazioni: nessun effetto", ((IReadOnlyDictionary<string, float>)m.Call("Stations", "Multipliers", 99)).Count == 0);
+        Tocca("dmx_weapons", 50); object primo = m.Call("Stations", "Multipliers", nave); float d50 = M("TurretDamageFactor");
+        Verifica("lo stesso stato non si ricalcola", ReferenceEquals(primo, m.Call("Stations", "Multipliers", nave)) && d50 < 1f, d50);
+        Tocca("dmx_weapons", 100); Verifica("una regolazione nuova vale subito", M("TurretDamageFactor") < d50); Tocca("dmx_weapons", 0); Verifica("e tolta torna normale", M("TurretDamageFactor") == 1f, M("TurretDamageFactor"));
+        Tocca("dmx_weapons", 50); m.Call("Stations", "ApplyState", nave + "|dmx_shields=80;"); Verifica("anche quando lo stato arriva dall'host", M("TurretDamageFactor") == 1f && M("ShieldsMax") * M("ShieldsChargeRateMax") < 1f);
+
+        // l'ordine di una persona resta: gli ufficiali automatici non lo cambiano
+        bool Mano(string id) => (bool)m.Call("Stations", "ByHand", nave, id);
+        m.Set("StationBots", "Acting", true); m.Call("Stations", "NoteHand", nave, "eps_warp"); Verifica("ordine a mano riconosciuto", Mano("eps_warp") && !Mano("eps_life")); m.Set("StationBots", "Acting", false);
+        m.Call("Stations", "ApplyEdit", $"set|{nave}|3|wpx_aim=2;", 2, true); Verifica("anche se arriva da un altro giocatore", Mano("wpx_aim"));
+
+        // comandi nuovi in un file di configurazione vecchio
+        object cfg = Activator.CreateInstance(m.T("StationsConfig")); var tutti = (Array)Macchina.Campo(cfg, "Controls"); int n = tutti.Length;
+        Array Taglia(int quanti) { var a = Array.CreateInstance(m.T("StationControl"), quanti); Array.Copy(tutti, a, quanti); return a; }
+        var senza = Taglia(n - 1); Array.Copy(tutti, 4, senza, 3, n - 4); Macchina.Scrivi(cfg, "Controls", senza); int Conta() => ((Array)Macchina.Campo(cfg, "Controls")).Length;
+        Verifica("i comandi aggiunti dopo entrano nel file vecchio", (bool)m.Call("Stations", "AddNewControls", cfg) && Conta() == n && ReferenceEquals(((Array)Macchina.Campo(cfg, "Controls")).GetValue(4), tutti.GetValue(4)) && !(bool)m.Call("Stations", "AddNewControls", cfg), Conta());
+        Macchina.Scrivi(cfg, "Controls", Taglia(n - 1)); Verifica("uno tolto a mano non torna", !(bool)m.Call("Stations", "AddNewControls", cfg) && Conta() == n - 1, Conta());
+
+        // assetti e nucleo bloccato
+        object ass = Activator.CreateInstance(m.T("StationPreset")); ((IDictionary<string, float>)Macchina.Campo(ass, "Values"))["eng_overdrive"] = 80;
+        object sovra = m.Call("Stations", "Find", "eng_overdrive");
+        Verifica("un assetto non rimette il carico su un nucleo in arresto", (float)m.Call("Stations", "PresetValue", ass, sovra, true) == 0f && (float)m.Call("Stations", "PresetValue", ass, sovra, false) == 80f);
+
+        // indice di allineamento: con lo stress che cambia avanza senza salti
+        double fase = 0, salto = 0; for (int i = 0; i < 400; i++) { double dopo = (double)m.Call("Panels", "AlignStep", fase, 0.1, i % 2 == 0 ? 10f : 90f); double passo = dopo - fase; if (passo < 0) passo += 2; salto = Math.Max(salto, passo); fase = dopo; }
+        Verifica("l'indice di allineamento non salta", salto < 0.11, salto);
+
+        // contratti
+        int Scade(int off, int ora, int dist, int marg) => (int)m.Call("Contracts", "Due", off, ora, dist, marg);
+        Verifica("il tempo della consegna si conta dalla firma", Scade(12, 11, 5, 3) == 19 && Scade(30, 11, 5, 3) == 30 && Scade(12, 11, 99, 3) == 12);
+
+        // guerra: conta quanto si è fatto
+        (int rep, bool won) Quota(int p) => ((int, bool))m.Call("Crises", "WarShare", p);
+        Verifica("un solo abbattimento non vince una guerra", Quota(0) == (0, false) && Quota(6) == (1, false) && Quota(40) == (10, true) && Quota(100) == (15, true), Quota(6));
+
+        // il soprannome cambia, taglie e covi seguono il personaggio
+        object st = Activator.CreateInstance(m.T("SagaState")), f = Activator.CreateInstance(m.T("Figure")), o = Activator.CreateInstance(m.T("ContractOffer")), altra = Activator.CreateInstance(m.T("ContractOffer")), covo = Activator.CreateInstance(m.T("Lair"));
+        Macchina.Scrivi(f, "first", "Jax"); Macchina.Scrivi(f, "nick", "Lama"); Macchina.Scrivi(f, "last", "Vane"); const string prima = "Jax «Lama» Vane", ora = "Jax «Fenice» Vane";
+        foreach (var x in new[] { o, altra }) { Macchina.Scrivi(x, "kind", "taglia"); Macchina.Scrivi(x, "title", "Taglia: " + prima); } Macchina.Scrivi(o, "target", prima); Macchina.Scrivi(altra, "target", "Mara «Gelo» Kell"); Macchina.Scrivi(covo, "owner", prima); Macchina.Scrivi(st, "captive", prima);
+        ((IList)Macchina.Campo(st, "board")).Add(altra); Macchina.Scrivi(st, "contract", o); ((IList)Macchina.Campo(st, "lairs")).Add(covo);
+        m.Call("Nemesis", "Rename", f, "Fenice", st);
+        Verifica("taglie, covi e prigionieri seguono chi cambia soprannome", (string)Macchina.Campo(o, "target") == ora && ((string)Macchina.Campo(o, "title")).EndsWith(ora) && (string)Macchina.Campo(covo, "owner") == ora && (string)Macchina.Campo(st, "captive") == ora && (string)Macchina.Campo(altra, "target") == "Mara «Gelo» Kell");
+
+        Verifica("una nave fuggita non è una nave abbattuta", (bool)m.Call("EnemyAI", "Down", true, false) && !(bool)m.Call("EnemyAI", "Down", true, true) && !(bool)m.Call("EnemyAI", "Down", false, false));
+        Verifica("un ferito grave non va a combattere, salvo il caso disperato", (bool)m.Call("CrewMind", "TooHurt", 0.2f, 0.5f, 2) && !(bool)m.Call("CrewMind", "TooHurt", 0.4f, 0.5f, 2) && !(bool)m.Call("CrewMind", "TooHurt", 0.2f, 0.5f, 4));
+        int Prime(int t, float d) => (int)m.Call("Traffic", "FirstWave", t, d);
+        Verifica("le navi già sul posto seguono la densità scelta", Prime(9, 1f) == 6 && Prime(9, 0f) == 0 && Prime(9, 0.5f) == 2 && Prime(1, 1f) == 1 && Prime(9, 2f) == 12);
+        (string, bool) Riga(string t, int i) => ((string, bool))m.Call("HudRows", "Parse", t, i);
+        Verifica("oggetti in mano: nome, tasto e quello attivo", Riga("<color=#FFFFFF><size=18>Fucile 2</size></color>", 1) == ("2   Fucile", true) && Riga("Torcia 3", 1) == ("3   Torcia", false) && Riga("<b>Mani</b>", 4) == ("4   Mani", false), Riga("Torcia 3", 1));
     }
 
     // ---------------------------------------------------------------- rarità

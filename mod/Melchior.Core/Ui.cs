@@ -55,7 +55,9 @@ namespace Melchior
         public static void Tick()
         {
             if (clock.ElapsedMilliseconds < next) return;
-            next = clock.ElapsedMilliseconds + 1000;
+            // in partita le etichette da nascondere stanno solo nei menu aperti: si cercano più di rado
+            bool playing = false; try { playing = Stations.MyShip != null; } catch { }
+            next = clock.ElapsedMilliseconds + (playing ? 5000 : 1000);
             try { Intro(); Language(); Sweep(); } catch (Exception e) { Plugin.L.LogError("[ui] " + e.Message); next += 30000; }
         }
 
@@ -137,7 +139,7 @@ namespace Melchior
             for (int i = 0; i < all.Length; i++)
             {
                 var t = all[i]; if (t == null) continue;
-                string s = t.text; if (string.IsNullOrEmpty(s)) continue;
+                string s = t.text; if (string.IsNullOrEmpty(s) || !Listed(s) || InHud(t.transform)) continue;
                 if (Cfg.ReplaceText.TryGetValue(s, out var rep)) { t.text = rep; continue; }
                 if (Array.IndexOf(Cfg.HideTextExact, s) >= 0) { Hide(t); continue; }
                 foreach (var h in Cfg.HideTextContaining)
@@ -164,6 +166,15 @@ namespace Melchior
                 if (go != null && go.activeSelf) go.SetActive(false);
             }
         }
+
+        static bool Listed(string s)
+        {
+            if (Cfg.ReplaceText.ContainsKey(s) || Array.IndexOf(Cfg.HideTextExact, s) >= 0) return true;
+            foreach (var h in Cfg.HideTextContaining) if (s.IndexOf(h, StringComparison.OrdinalIgnoreCase) >= 0) return true;
+            return false;
+        }
+        // L'HUD di gioco non si tocca: lì passano la chat, i nomi delle navi e gli avvisi, che possono contenere qualsiasi parola.
+        static bool InHud(Transform t) { for (int i = 0; t != null && i < 16; i++, t = t.parent) if (t.name == "InGameUI") return true; return false; }
 
         static readonly HashSet<string> reported = new(); static int sweeps;
         static void Hide(Text t)

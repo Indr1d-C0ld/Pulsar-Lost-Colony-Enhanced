@@ -13,6 +13,7 @@ const { Rivals } = require('./lib/rivals');
 const { Auth, hashPassword, verifyPassword } = require('./lib/auth');
 const { Telemetry } = require('./lib/telemetry');
 const { Challenge } = require('./lib/challenge');
+const { Galassie } = require('./lib/galassie');
 
 const defaults = {
   bind: '0.0.0.0',          // interfaccia di ascolto
@@ -89,7 +90,18 @@ function save(name, value) {
 const statsFile = cfg.statsFile ? path.basename(cfg.statsFile) : 'stats.json';
 let players = load(statsFile, {}, 'stats');
 let sessions = load('sessions.json', []);
-let sagas = load('sagas.json', {}, 'saghe'); // cronaca di ogni galassia (archi, fama, conseguenze), scritta dall'host della partita
+// cronaca di ogni galassia (archi, fama, conseguenze), scritta dall'host della partita: un file per galassia (lib/galassie.js)
+const galassie = new Galassie(dataDir, log, (seed) => { // copia più recente di una galassia: fra le sue versioni e le copie giornaliere
+  const found = [];
+  for (const x of dailyCopies('saghe').slice(-7)) { try { const v = JSON.parse(fs.readFileSync(path.join(backupDir, x), 'utf8'))[seed]; if (v) found.push(v); } catch { /* si prova la prossima */ } }
+  for (const x of sagaVersions(seed)) { try { found.push(JSON.parse(fs.readFileSync(path.join(sagaDir, x), 'utf8'))); } catch { /* idem */ } }
+  return found.sort((a, b) => (Number(b.updated) || 0) - (Number(a.updated) || 0))[0] || null;
+});
+const SAGA_VERSIONS = 10; // versioni precedenti conservate per ogni galassia, una per sessione di gioco
+const sagaDir = path.join(dataDir, 'saghe');
+const sagaVersions = (seed) => { try { return fs.readdirSync(sagaDir).filter((x) => x.replace(/_\d+\.json$/, '') === String(seed) && x.endsWith('.json')).sort((a, b) => Number(a.split('_')[1].slice(0, -5)) - Number(b.split('_')[1].slice(0, -5))); } catch { return []; } };
+const sagas = galassie.load();
+if (fs.existsSync(galassie.old)) galassie.migrate(load('sagas.json', {}, 'saghe'));
 let users = load('users.json', {}); // registro dei giocatori visti dal server: nomi, indirizzi, accessi, note
 let audit = load('audit.json', []);  // azioni dell'amministratore
 const dirty = new Set();
@@ -99,7 +111,7 @@ let legacy = load('legacy.json', []); // annali della flotta: le imprese maggior
 function flush() {
   if (dirty.has('stats')) save(statsFile, players);
   if (dirty.has('sessions')) save('sessions.json', sessions);
-  if (dirty.has('sagas')) save('sagas.json', sagas);
+  galassie.flush();
   if (dirty.has('rivals')) save('rivals.json', rivals.data);
   if (dirty.has('challenges')) save('challenges.json', challenge.data);
   if (dirty.has('legacy')) save('legacy.json', legacy);
@@ -211,10 +223,7 @@ function backups() {
 backup(); setInterval(backup, 3600000).unref();
 
 // ---- cronache: ogni salvataggio dichiara la revisione da cui parte, così uno stato vecchio o vuoto non cancella quello buono
-const SAGA_VERSIONS = 10; // versioni precedenti conservate per ogni galassia, una per sessione di gioco
-const sagaDir = path.join(dataDir, 'saghe');
 const sagaRev = (x) => (x ? Math.max(1, Number(x.rev) || 0) : 0);
-const sagaVersions = (seed) => { try { return fs.readdirSync(sagaDir).filter((x) => x.replace(/_\d+\.json$/, '') === String(seed) && x.endsWith('.json')).sort((a, b) => Number(a.split('_')[1].slice(0, -5)) - Number(b.split('_')[1].slice(0, -5))); } catch { return []; } };
 function archiveSaga(seed) {
   const x = sagas[seed]; if (!x || !x.state) return;
   try {
@@ -234,7 +243,7 @@ function putSaga(seed, o, asked, writer) {
   if (Array.isArray(o.log) && (!cur || !cur.state || JSON.stringify(cur.state.log) !== JSON.stringify(o.log))) {
     const last = o.log[o.log.length - 1]; if (last && last.text) log(`[cronaca] galassia ${seed}: ${String(last.text).slice(0, 120)}`);
   }
-  sagas[seed] = { first: cur ? cur.first : Date.now(), updated: Date.now(), rev: Math.max(rev, asked || 0) + 1, writer, state: o }; dirty.add('sagas');
+  sagas[seed] = { first: cur ? cur.first : Date.now(), updated: Date.now(), rev: Math.max(rev, asked || 0) + 1, writer, state: o }; galassie.touch(seed);
   return { ok: true, rev: sagas[seed].rev };
 }
 
@@ -274,33 +283,33 @@ function handle(req, res) {
   if (route === '/api/leaderboard') return json(leaderboard(q.get('stat') || 'points', Number(q.get('n'))));
   if (route === '/api/summary') return json(summary());
   if (route === '/api/rival' && !post) {
-    const seed = Number(q.get('seed')); if (!Number.isInteger(seed)) return json({ error: 'seme mancante' }, 400);
+    const seed = Number(q.get('seed')); if (!Number.isSafeInteger(seed)) return json({ error: 'seme mancante' }, 400);
     const f = rivals.get(seed); const since = Number(q.get('since')) || 0;
     return json({ name: f.name, leader: f.leader, temper: f.temper, strength: Math.round(f.strength), grudge: Math.round(f.grudge), encounters: f.encounters, defeats: f.defeats, victories: f.victories, news: rivals.unread(seed, since).slice(-5), now: Date.now() });
   }
   if (route === '/api/rival' && post) return body(req, res, (o) => {
-    const seed = Number(q.get('seed')); if (!o || !Number.isInteger(seed)) return json({ ok: false }, 400);
+    const seed = Number(q.get('seed')); if (!o || !Number.isSafeInteger(seed)) return json({ ok: false }, 400);
     const f = rivals.report(seed, { outcome: String(o.outcome || ''), killed: Math.max(0, Math.min(20, Number(o.killed) || 0)), leader: !!o.leader });
     json({ ok: !!f, strength: f ? Math.round(f.strength) : 0 }, f ? 200 : 400);
   });
-  if (route === '/api/saga' && !post) { const seed = Number(q.get('seed')); if (!Number.isInteger(seed)) return json({ error: 'seme mancante' }, 400); return json((sagas[seed] || {}).state || {}, 200, { 'x-saga-rev': String(sagaRev(sagas[seed])) }); }
+  if (route === '/api/saga' && !post) { const seed = Number(q.get('seed')); if (!Number.isSafeInteger(seed)) return json({ error: 'seme mancante' }, 400); return json((sagas[seed] || {}).state || {}, 200, { 'x-saga-rev': String(sagaRev(sagas[seed])) }); }
   if (route === '/api/saga' && post) {
     const seed = Number(q.get('seed'));
     const rev = q.has('rev') ? Number(q.get('rev')) : null, writer = (q.get('w') || '').slice(0, 40);
     return body(req, res, (o) => {
-      if (!Number.isInteger(seed) || (rev !== null && !Number.isInteger(rev)) || !o || typeof o !== 'object' || Array.isArray(o) || JSON.stringify(o).length > 1500000) return json({ ok: false }, 400);
+      if (!Number.isSafeInteger(seed) || (rev !== null && !Number.isInteger(rev)) || !o || typeof o !== 'object' || Array.isArray(o) || JSON.stringify(o).length > 1500000) return json({ ok: false }, 400);
       const r = putSaga(seed, o, rev, writer); json(r, r.ok ? 200 : 409);
     });
   }
   if (route === '/api/legacy' && !post) return json(legacy.slice(-200));
   if (route === '/api/legacy' && post) return body(req, res, (o) => {
     const seed = Number(q.get('seed')); const ship = String((o && o.ship) || '').slice(0, 40), deed = String((o && o.deed) || '').slice(0, 200), kind = String((o && o.kind) || '').slice(0, 20);
-    if (!Number.isInteger(seed) || !ship || !deed) return json({ ok: false }, 400);
+    if (!Number.isSafeInteger(seed) || !ship || !deed) return json({ ok: false }, 400);
     if (!legacy.some((x) => x.seed === seed && x.deed === deed)) { legacy.push({ t: Date.now(), seed, ship, deed, kind }); if (legacy.length > 500) legacy.shift(); dirty.add('legacy'); log(`[annali] ${ship}: ${deed}`); }
     json({ ok: true });
   });
   if (route === '/api/challenge' && !post) return json(challenge.info());
-  if (route === '/api/challenge' && post) return body(req, res, (o) => { const seed = Number(q.get('seed')); if (!o || !Number.isInteger(seed)) return json({ ok: false }, 400); json({ ok: challenge.report(seed, o) }); });
+  if (route === '/api/challenge' && post) return body(req, res, (o) => { const seed = Number(q.get('seed')); if (!o || !Number.isSafeInteger(seed)) return json({ ok: false }, 400); json({ ok: challenge.report(seed, o) }); });
   if (route === '/api/stats' && post) return body(req, res, (o) => { const ok = putStats(o); json({ ok }, ok ? 200 : 400); });
 
   // ---- accesso
@@ -386,11 +395,11 @@ function handle(req, res) {
     case '/api/admins/revokeall': return done('sessioni revocate', '', { closed: auth.revokeAll() });
     case '/api/player/delete': { const id = q.get('id'); if (!players[id]) return json({ ok: false }, 404); const n = players[id].name; delete players[id]; dirty.add('stats'); return done('profilo eliminato', `${n} (${id})`); }
     case '/api/leaderboard/reset': { fullBackup(); players = {}; dirty.add('stats'); return done('classifica azzerata', 'copia di sicurezza fatta prima'); }
-    case '/api/saga/delete': { const s = q.get('seed'); if (!sagas[s]) return json({ ok: false }, 404); archiveSaga(s); delete sagas[s]; dirty.add('sagas'); return done('cronaca eliminata', 'galassia ' + s); }
+    case '/api/saga/delete': { const s = q.get('seed'); if (!sagas[s]) return json({ ok: false }, 404); archiveSaga(s); delete sagas[s]; galassie.touch(s); return done('cronaca eliminata', 'galassia ' + s); }
     case '/api/saga/restore': { // torna a una versione precedente; quella attuale resta fra le versioni
       const s = q.get('seed') || '', name = q.get('name') || ''; if (!sagaVersions(s).includes(name)) return json({ ok: false }, 404);
       const old = JSON.parse(fs.readFileSync(path.join(sagaDir, name), 'utf8')); archiveSaga(s);
-      sagas[s] = { ...old, updated: Date.now(), rev: Math.max(sagaRev(sagas[s]), sagaRev(old)) + 1, writer: '' }; dirty.add('sagas'); return done('cronaca ripristinata', `galassia ${s}, versione ${name}`);
+      sagas[s] = { ...old, updated: Date.now(), rev: Math.max(sagaRev(sagas[s]), sagaRev(old)) + 1, writer: '' }; galassie.touch(s); return done('cronaca ripristinata', `galassia ${s}, versione ${name}`);
     }
     case '/api/rival/delete': { const s = q.get('seed'); if (!rivals.data[s]) return json({ ok: false }, 404); delete rivals.data[s]; dirty.add('rivals'); return done('fazione rivale eliminata', 'galassia ' + s); }
     case '/api/sessions/clear': { sessions = []; dirty.add('sessions'); return done('storico partite svuotato', ''); }

@@ -52,6 +52,13 @@ if (require.main === module) (async () => {
   const TOKEN = 'prova-segreta';
   const { hashPassword } = require('../lib/auth');
   fs.writeFileSync(cfg, JSON.stringify({ masterPort: 14530, gamePort: 14531, adminPort: 14580, dataDir, adminToken: TOKEN, motd: 'Benvenuti a bordo', adminUser: 'admin', adminPassHash: hashPassword('prova-di-collaudo') }));
+  // un archivio unico delle versioni precedenti e una galassia rovinata, con la sua copia giornaliera
+  fs.mkdirSync(path.join(dataDir, 'galassie'), { recursive: true }); fs.mkdirSync(path.join(dataDir, 'backup'));
+  const G = (onore, rev, updated) => ({ first: 1, updated, rev, writer: 'x', state: { onore, jumps: 5 } });
+  fs.writeFileSync(path.join(dataDir, 'sagas.json'), JSON.stringify({ 91: G(11, 3, 1000), 92: G(1, 2, 1000) }));
+  fs.writeFileSync(path.join(dataDir, 'galassie', '92.json'), JSON.stringify(G(22, 6, 900)));
+  fs.writeFileSync(path.join(dataDir, 'galassie', '93.json'), '{"rev":4,"sta');
+  fs.writeFileSync(path.join(dataDir, 'backup', 'saghe-2026-01-02.json'), JSON.stringify({ 93: G(33, 4, 1000) }));
   const admin = async (route, method = 'GET', body) => (await fetch('http://127.0.0.1:14580' + route, { method, headers: { 'x-admin-token': TOKEN, 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined })).json();
   const str177 = (ev) => { assert.strictEqual(ev.params.get(245).t, T.STRING); return ev.params.get(245).v; };
   const srv = spawn(process.execPath, [path.join(__dirname, '..', 'server.js'), cfg], { stdio: ['ignore', 'pipe', 'inherit'] });
@@ -173,6 +180,13 @@ if (require.main === module) (async () => {
     assert.ok(win.ok && win.strength < rv.strength);
     const rv2 = await (await fetch('http://127.0.0.1:14580/api/rival?seed=4242&since=' + rv.now)).json(); assert.notStrictEqual(rv2.leader, rv.leader); assert.strictEqual(rv2.news.length, 1);
     assert.strictEqual((await admin('/api/rivals')).length, 1);
+    // --- un file per galassia: l'archivio unico si travasa, vale la revisione più avanti, un file rovinato riparte dalla copia
+    const onore = async (seed) => (await (await fetch('http://127.0.0.1:14580/api/saga?seed=' + seed)).json()).onore;
+    assert.deepStrictEqual([await onore(91), await onore(92), await onore(93)], [11, 22, 33]);
+    const files = fs.readdirSync(dataDir); assert.ok(!files.includes('sagas.json') && files.some((x) => x.startsWith('sagas.json.migrato-')), 'archivio vecchio messo da parte');
+    assert.ok(fs.readdirSync(path.join(dataDir, 'galassie')).some((x) => x.startsWith('93.json.illeggibile-')));
+    assert.strictEqual((await admin('/api/saga/delete?seed=91', 'POST')).ok, true); assert.strictEqual(await onore(91), undefined);
+    for (const s of [92, 93]) await admin('/api/saga/delete?seed=' + s, 'POST');
     // --- cronaca della galassia
     assert.deepStrictEqual(await (await fetch('http://127.0.0.1:14580/api/saga?seed=77')).json(), {});
     const sv = await (await fetch('http://127.0.0.1:14580/api/saga?seed=77', { method: 'POST', body: JSON.stringify({ onore: 3, infamia: 1, log: [{ t: 1, text: 'Primo contatto riuscito' }], pending: [] }) })).json(); assert.ok(sv.ok);
@@ -230,7 +244,8 @@ if (require.main === module) (async () => {
   srv.kill(); await new Promise((r) => srv.on('exit', r));
   if (!failed) {
     // all'arresto i dati finiscono su disco
-    const saved = JSON.parse(fs.readFileSync(path.join(dataDir, 'sessions.json'), 'utf8')); const ok = saved.length === 2 && fs.existsSync(path.join(dataDir, 'stats.json')) && JSON.parse(fs.readFileSync(path.join(dataDir, 'sagas.json'), 'utf8'))['78'].rev === 4;
+    const saved = JSON.parse(fs.readFileSync(path.join(dataDir, 'sessions.json'), 'utf8')); const ok = saved.length === 2 && fs.existsSync(path.join(dataDir, 'stats.json')) && JSON.parse(fs.readFileSync(path.join(dataDir, 'galassie', '78.json'), 'utf8')).rev === 4
+      && !fs.existsSync(path.join(dataDir, 'galassie', '91.json')) && !fs.existsSync(path.join(dataDir, 'sagas.json'));
     if (!ok) { failed = true; console.error('COLLAUDO FALLITO: dati non salvati all\'arresto'); } else console.log('dati salvati all\'arresto');
   }
   fs.unlinkSync(cfg); fs.rmSync(dataDir, { recursive: true, force: true }); process.exit(failed ? 1 : 0);
