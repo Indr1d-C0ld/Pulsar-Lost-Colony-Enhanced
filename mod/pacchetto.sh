@@ -8,6 +8,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SRC="$ROOT/pre_assets/Pulsar.Lost.Colony.v1.2.10"
 DEST="${1:?indica la cartella di destinazione}"; NAME="${2:-Ufficiale}"; ZIP="${3:-}"
 [ "$NAME" = "--zip" ] && { NAME="Ufficiale"; ZIP="--zip"; }
+VERSION="$(grep -oP 'Version = "\K[^"]+' "$ROOT/mod/Melchior.Core/Plugin.cs")"
 HOST="${MELCHIOR_HOST:-balthasar.local}"; FALLBACK="${MELCHIOR_FALLBACK:-192.168.178.27}"
 OUT="$DEST/PULSAR-Melchior"
 [ -d "$SRC" ] || { echo "Gioco non trovato in $SRC"; exit 1; }
@@ -20,6 +21,7 @@ rsync -a \
   --exclude '/BepInEx/*.log' --exclude '/BepInEx/LogOutput*' \
   --exclude '/BepInEx/config/melchior.cmd*' --exclude '/BepInEx/config/melchior.service.json*' \
   --exclude '/BepInEx/config/melchior.achievements.progress.json*' --exclude '/BepInEx/config/melchior.rivals.json*' \
+  --exclude '/BepInEx/config/melchior.cronache*' \
   --exclude '/BepInEx/plugins/Melchior/models/prova.glb' \
   "$SRC/" "$OUT/"
 mkdir -p "$OUT/Saves"
@@ -52,8 +54,8 @@ SH
 chmod +x "$OUT/gioca.sh"
 
 cat > "$OUT/LEGGIMI.txt.tmp" <<TXT
-PULSAR: Lost Colony con il mod Melchior
-========================================
+PULSAR: Lost Colony con il mod Melchior $VERSION
+===============================================
 
 Giocatore: $NAME
 Server: $HOST, di riserva $FALLBACK (Subspace Relay su Balthasar, porte 4530 e 4531 TCP)
@@ -77,7 +79,8 @@ LINUX
 
 PER GIOCARE INSIEME
   Uno crea la partita (Gioca > Crea), gli altri la trovano in
-  Gioca > Unisciti. Tutti devono avere questa stessa versione del mod.
+  Gioca > Unisciti. Tutti devono avere questa stessa versione
+  del mod ($VERSION): se non coincide, il gioco lo segnala all'ingresso.
 
 SE NON SI COLLEGA
   Se il nome $HOST non si risolve il gioco usa da solo l'indirizzo di
@@ -94,7 +97,7 @@ TXT
 sed 's/$/\r/' "$OUT/LEGGIMI.txt.tmp" > "$OUT/LEGGIMI.txt" && rm "$OUT/LEGGIMI.txt.tmp"
 
 SIZE=$(du -sh "$OUT" | cut -f1)
-echo "Pacchetto pronto: $OUT ($SIZE), giocatore \"$NAME\", server $HOST"
+echo "Pacchetto pronto: $OUT ($SIZE), mod $VERSION, giocatore \"$NAME\", server $HOST"
 if [ "$ZIP" = "--zip" ]; then
   command -v 7z >/dev/null || { echo "Per lo zip serve 7z."; exit 1; }
   (cd "$DEST" && 7z a -tzip -mx=1 -mmt=on "PULSAR-Melchior-$NAME.zip" PULSAR-Melchior >/dev/null)

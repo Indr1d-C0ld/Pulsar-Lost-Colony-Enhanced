@@ -659,7 +659,7 @@ Gira come servizio utente systemd su **Balthasar**, la macchina della rete di ca
 
 **Stazioni sincronizzate.** Lo stato completo di una nave lo trasmette solo l'host; gli altri giocatori mandano il singolo comando che hanno toccato, così due regolazioni contemporanee convivono. Le ricariche dei comandi appartengono alla nave e valgono su ogni schermo. L'host controlla che ogni richiesta venga dalla stazione giusta o dal capitano.
 
-**Stessa versione per tutti.** All'ingresso ogni giocatore dichiara versione del mod e impronta della configurazione di rarità e stazioni; se non coincidono con quelle dell'host, l'equipaggio viene avvisato. In console: `versioni`.
+**Stessa versione per tutti.** All'ingresso ogni giocatore dichiara versione del mod e impronta della configurazione di rarità e stazioni; se non coincidono con quelle dell'host, l'equipaggio viene avvisato. In console: `versioni`. Il numero è quello della release su GitHub: oggi 0.6.0.
 
 ---
 
