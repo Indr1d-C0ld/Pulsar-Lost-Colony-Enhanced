@@ -660,7 +660,7 @@ Gira come servizio utente systemd su **Balthasar**, la macchina della rete di ca
 
 **Stazioni sincronizzate.** Lo stato completo di una nave lo trasmette solo l'host; gli altri giocatori mandano il singolo comando che hanno toccato, così due regolazioni contemporanee convivono. Le ricariche dei comandi appartengono alla nave e valgono su ogni schermo. L'host controlla che ogni richiesta venga dalla stazione giusta o dal capitano.
 
-**Stessa versione per tutti.** All'ingresso ogni giocatore dichiara versione del mod e impronta della configurazione di rarità e stazioni; se non coincidono con quelle dell'host, l'equipaggio viene avvisato. In console: `versioni`. Il numero è quello della release su GitHub: oggi 0.6.1.
+**Stessa versione per tutti.** All'ingresso ogni giocatore dichiara versione del mod e impronta della configurazione di rarità e stazioni; se non coincidono con quelle dell'host, l'equipaggio viene avvisato. In console: `versioni`. Il numero è quello della release su GitHub: oggi 0.6.2. A ogni avvio il mod controlla anche di saper leggere i messaggi degli altri giocatori, e nel registro scrive «lettura verificata» oppure un errore. **La 0.6.1 non va usata per giocare insieme**: scartava tutti i messaggi in arrivo.
 
 ---
 
@@ -833,6 +833,8 @@ Verificato in gioco, con salti veri e due istanze in rete: tutte le stazioni e l
 Provati con due istanze, relay locale e comandi da console (31/12/2026): la cattura di una nave vuota da parte di un giocatore remoto, le ricariche condivise, il confronto delle versioni, il ricaricamento di una partita con la sua cronaca, gli incontri scaduti e quelli interrotti da un salto, la regolazione dei secondi di silenzio dalla console del relay.
 
 Provati in gioco con una sola istanza su una copia isolata: la bacheca con l'abbandono di un contratto, la versione del mod scritta in testa ai pannelli, l'aggiunta dei comandi nuovi a un file di configurazione vecchio, un salto con la pulizia della memoria, il conto separato di navi fuggite e abbattute.
+
+Provati con due istanze sulla 0.6.2 (31/12/2026): regolazioni delle stazioni nei due sensi, bacheca, morale e notizie uguali per tutti, richieste di chi non è alla stazione giusta rifiutate dall'host, avviso quando un giocatore ha una versione diversa.
 
 Ancora da verificare o da fare:
 
