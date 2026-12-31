@@ -17,7 +17,8 @@ namespace Melchior
             {
                 if (combat) { hits++; dealt += dmg; } else other++;
                 if (!p.IsDead && p.Health <= dmg) dead++;
-                if (log.Count < 60) log.Add($"{(string)p.GetPlayer()?.GetPlayerName() ?? "?"} vita {p.Health:0} danno {dmg:0.#}{(combat ? "" : " non da combattimento")} da {by} in {p.GetPlayer()?.SubHubID & 0x7FFFFFFF} a {Where(p)}");
+                if (dmg >= 1000 && by < 0) Tracks.Fell(p); // volume mortale sotto la nave
+                if (log.Count < 60) log.Add($"{(string)p.GetPlayer()?.GetPlayerName() ?? "?"} vita {p.Health:0} danno {dmg:0.#}{(combat ? "" : " non da combattimento")} da {by} in {Boarding.HubName(p.GetPlayer()?.SubHubID ?? 0)} a {Where(p)}");
             }
             catch { }
         }
@@ -29,7 +30,7 @@ namespace Melchior
             if (watch.Count == 0) return; if (UnityEngine.Time.time > watchUntil) { watch.Clear(); return; }
             foreach (var id in watch.Keys.ToList())
             {
-                try { var p = PLServer.Instance.GetPlayerFromPlayerID(id); if (p == null) continue; int sub = p.SubHubID; if (sub == watch[id]) continue; Plugin.L.LogInfo($"[armi] {(string)p.GetPlayerName()} passa dall'interno {watch[id]} a {sub} a {UnityEngine.Time.time:0.00} s, fotogramma {UnityEngine.Time.frameCount} {(p.MyPawn == null ? "senza pedina" : Where(p.MyPawn))}"); watch[id] = sub; } catch { }
+                try { var p = PLServer.Instance.GetPlayerFromPlayerID(id); if (p == null) continue; int sub = p.SubHubID; if (sub == watch[id]) continue; Plugin.L.LogInfo($"[armi] {(string)p.GetPlayerName()} passa dall'interno {Boarding.HubName(watch[id])} a {Boarding.HubName(sub)} a {UnityEngine.Time.time:0.00} s, fotogramma {UnityEngine.Time.frameCount} {(p.MyPawn == null ? "senza pedina" : Where(p.MyPawn))}"); watch[id] = sub; } catch { }
             }
         }
 
@@ -63,7 +64,7 @@ namespace Melchior
             {
                 case "conta": On = true; shots.Clear(); hits = other = dead = 0; dealt = 0; log.Clear(); return "conto azzerato e acceso";
                 case "colpi": { var l = string.Concat(log.Select(x => "\n      " + x)); log.Clear(); return Counts() + l; }
-                case "chi": return string.Concat(People("tutti").Select(p => $"\n      {p.GetPlayerID()} {(string)p.GetPlayerName()} squadra {p.MyPawn.GetTeamID()} vita {p.MyPawn.Health:0} in {p.SubHubID & 0x7FFFFFFF} {Where(p.MyPawn)}: {string.Join(" ", Items(p).Select(i => $"{i.PawnItemType}[{i.EquipID}]"))}"));
+                case "chi": return string.Concat(People("tutti").Select(p => $"\n      {p.GetPlayerID()} {(string)p.GetPlayerName()} squadra {p.MyPawn.GetTeamID()} vita {p.MyPawn.Health:0} in {Boarding.HubName(p.SubHubID)} {Where(p.MyPawn)}: {string.Join(" ", Items(p).Select(i => $"{i.PawnItemType}[{i.EquipID}]"))}"));
                 case "dai":
                 {
                     if (!PhotonNetwork.isMasterClient) return "solo chi ospita"; var type = Enum.Parse<EPawnItemType>(a[3], true); int n = 0;
@@ -76,11 +77,21 @@ namespace Melchior
                     return $"{type} a {n} persone";
                 }
                 case "passo": if (a.Length > 2) UnityEngine.Time.maximumDeltaTime = float.Parse(a[2], System.Globalization.CultureInfo.InvariantCulture); return $"passo massimo {UnityEngine.Time.maximumDeltaTime:0.000} s, fotogramma {UnityEngine.Time.frameCount} a {UnityEngine.Time.realtimeSinceStartup:0.0} s"; // le cadute dipendono dai fotogrammi lunghi?
+                case "cadute": Tracks.On = !Tracks.On; return "registro delle cadute " + (Tracks.On ? "acceso" : "spento");
+                case "pavimento": return Tracks.Floors();
+                case "rete": if (a.Length > 2) SafetyNet.Enabled = a[2] == "on"; return SafetyNet.Describe();
+                case "butta": // armi butta <giocatore>: lo mette sotto la nave, come chi è uscito da una parete (vale solo per chi è mosso da questo computer)
+                {
+                    var p = PLServer.Instance.GetPlayerFromPlayerID(int.Parse(a[2])); if (p?.MyPawn == null || !p.MyPawn.photonView.isMine) return "non è mosso da qui";
+                    var v = p.MyPawn.transform.position; p.NetworkTeleportToPos(v + UnityEngine.Vector3.down * 3f); return $"{(string)p.GetPlayerName()} fuori bordo da {Where(p.MyPawn)}, vita {p.MyPawn.Health:0}";
+                }
+                case "esplodi": { var t = PLEncounterManager.Instance.GetShipFromID(int.Parse(a[2])); var by = a.Length > 3 ? PLEncounterManager.Instance.GetShipFromID(int.Parse(a[3])) : null; return t == null ? "nave non trovata" : $"distrutta {EnemyAI.Scuttle(t, by)}, scafo {t.MyStats.HullCurrent:0}"; }
+                case "rallenta": Tracks.Slow = int.Parse(a[2]); return $"attesa di {Tracks.Slow} ms a ogni fotogramma";
                 case "manda": // armi manda <giocatore> <nave>
                 {
                     var p = PLServer.Instance.GetPlayerFromPlayerID(int.Parse(a[2])); var to = PLEncounterManager.Instance.GetShipFromID(int.Parse(a[3])); if (p == null || to == null) return "non trovati";
                     int before = p.SubHubID; bool ok = Boarding.Send(p, to); watch[p.GetPlayerID()] = p.SubHubID; watchUntil = UnityEngine.Time.time + 20f;
-                    return $"{(string)p.GetPlayerName()}: {before} -> {p.SubHubID} (voluto {Boarding.SubHubOf(to)}, invio {ok}) a {UnityEngine.Time.time:0.00} s, fotogramma {UnityEngine.Time.frameCount}";
+                    return $"{(string)p.GetPlayerName()}: {Boarding.HubName(before)} -> {Boarding.HubName(p.SubHubID)} (voluto {Boarding.HubName(Boarding.SubHubOf(to))}, invio {ok}) a {UnityEngine.Time.time:0.00} s, fotogramma {UnityEngine.Time.frameCount}";
                 }
                 case "assenti":
                 {

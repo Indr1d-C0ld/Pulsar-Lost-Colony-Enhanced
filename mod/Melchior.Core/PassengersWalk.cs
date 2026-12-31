@@ -45,9 +45,9 @@ namespace Melchior
         // la rete di nodi della nostra nave: quella collegata al nodo più vicino a uno dei nostri a bordo
         static void Network(PLShipInfo me)
         {
-            var nl = new List<PLPathNode>(); netShip = me.ShipID; int sub = Boarding.SubHubOf(me); if (sub < 0) { nodes = nl; return; }
+            var nl = new List<PLPathNode>(); netShip = me.ShipID; int sub = Boarding.SubHubOf(me); if (sub == 0) { nodes = nl; return; }
             Vector3? anchor = null;
-            try { var all = PLServer.Instance.AllPlayers; for (int i = 0; i < all.Count && anchor == null; i++) { var p = all[i]; var pw = p?.MyPawn; if (pw != null && !pw.IsDead && (p.SubHubID & 0x7FFFFFFF) == sub && p.StartingShip != null && p.StartingShip.ShipID == me.ShipID) anchor = pw.transform.position; } } catch { }
+            try { var all = PLServer.Instance.AllPlayers; for (int i = 0; i < all.Count && anchor == null; i++) { var p = all[i]; var pw = p?.MyPawn; if (pw != null && !pw.IsDead && p.SubHubID == sub && p.StartingShip != null && p.StartingShip.ShipID == me.ShipID) anchor = pw.transform.position; } } catch { }
             if (anchor == null) { nodes = nl; return; }
             PLPathNode seed = null; float best = 400f;
             foreach (var n in UnityEngine.Object.FindObjectsOfType<PLPathNode>()) { if (n == null) continue; float d = (n.transform.position - anchor.Value).sqrMagnitude; if (d < best) { best = d; seed = n; } }
@@ -62,7 +62,7 @@ namespace Melchior
         }
         static bool LocalAboard(PLShipInfo me)
         {
-            try { var lp = PLNetworkManager.Instance.LocalPlayer; int sub = Boarding.SubHubOf(me); return lp != null && sub >= 0 && (lp.SubHubID & 0x7FFFFFFF) == sub; } catch { return false; }
+            try { var lp = PLNetworkManager.Instance.LocalPlayer; int sub = Boarding.SubHubOf(me); return lp != null && Boarding.IsIn(lp.SubHubID, sub); } catch { return false; }
         }
         static void Sync(PLShipInfo me)
         {
@@ -114,7 +114,7 @@ namespace Melchior
             var act = UnityEngine.Object.FindObjectsOfType<PLPathNode>(); var all = Resources.FindObjectsOfTypeAll<PLPathNode>();
             var me = Stations.MyShip; Vector3 a = Vector3.zero; try { a = PLNetworkManager.Instance.LocalPlayer.MyPawn.transform.position; } catch { }
             float near = act.Length == 0 ? -1 : act.Min(n => (n.transform.position - a).magnitude); float nearAll = all.Length == 0 ? -1 : all.Min(n => (n.transform.position - a).magnitude);
-            return Describe() + $"; nodi attivi {act.Length} (il più vicino a {near:0.0} m), in memoria {all.Length} (il più vicino a {nearAll:0.0} m), sotto-hub {Boarding.SubHubOf(me)}";
+            return Describe() + $"; nodi attivi {act.Length} (il più vicino a {near:0.0} m), in memoria {all.Length} (il più vicino a {nearAll:0.0} m), interno {Boarding.HubName(Boarding.SubHubOf(me))}";
         }
         public static string Describe() => $"passeggeri visibili {Shown}, modello {(model != null ? "pronto" : "da catturare (serve una stazione con vagabondi)")}, nodi della nave {nodes.Count}" + (walkers.Count > 0 && walkers[0].go != null ? $", il primo a {walkers[0].go.transform.position}" : "");
     }

@@ -29,7 +29,7 @@ namespace Melchior
             try { if (from.InWarp || to.InWarp) return (false, "una delle due navi è in curvatura"); } catch { }
             float sh = 1f; try { var st = to.MyStats; sh = st.ShieldsMax > 0 ? st.ShieldsCurrent / st.ShieldsMax : 0f; } catch { }
             if (sh > 0.08f) return (false, $"scudi del bersaglio ancora al {sh * 100:0}%: il teletrasporto non passa");
-            if (SubHubOf(to) < 0) return (false, "il bersaglio non ha interni: è un drone o una sonda"); // ricerca più lenta, quindi dopo gli scudi
+            if (SubHubOf(to) == 0) return (false, "il bersaglio non ha interni: è un drone o una sonda"); // ricerca più lenta, quindi dopo gli scudi
             float d = 0f; try { d = (from.ExteriorTransformCached.position - to.ExteriorTransformCached.position).magnitude; } catch { }
             float range = 4000f + 1000f * Talents.R(from, "inseguitore");
             if (d > range) return (false, $"troppo lontani ({d / 1000f:0.0} km): il teletrasporto arriva a {range / 1000f:0} km");
@@ -52,7 +52,7 @@ namespace Melchior
             if (incoming != null)
             {
                 var r = incoming; int sub = SubHubOf(me);
-                var aboard = r.members.Select(ById).Where(p => Alive(p) && (p.SubHubID & 0x7FFFFFFF) == sub).ToList();
+                var aboard = r.members.Select(ById).Where(p => Alive(p) && p.SubHubID == sub).ToList();
                 if (now >= r.nextSab && aboard.Count > 0)
                 {
                     r.nextSab = now + 6f;
@@ -88,7 +88,7 @@ namespace Melchior
                 bool hostile = false; try { hostile = e.HostileShips.Contains(me.ShipID) || (e.TargetShip != null && e.TargetShip.ShipID == me.ShipID); } catch { }
                 if (!hostile || (cooldown.TryGetValue(e.ShipID, out var cd) && now < cd)) continue;
                 var (ok, _) = CanTeleport(e, me); if (!ok) continue;
-                var crew = CrewOf(e).Where(p => (p.SubHubID & 0x7FFFFFFF) == SubHubOf(e)).ToList(); if (crew.Count < 2) continue;
+                var crew = CrewOf(e).Where(p => p.SubHubID == SubHubOf(e)).ToList(); if (crew.Count < 2) continue;
                 cooldown[e.ShipID] = now + 90f;
                 if (rng.NextDouble() > 0.15 + 0.08 * EnemyAI.Level) continue;
                 int n = Math.Min(crew.Count - 1, 2 + EnemyAI.Level / 2);
@@ -182,11 +182,13 @@ namespace Melchior
         public static bool Pirates(PLShipInfoBase raider, PLShipInfoBase victim)
         {
             var (ok, _) = CanTeleport(raider, victim); if (!ok) return false;
-            int home = SubHubOf(raider); var crew = CrewOf(raider).Where(p => (p.SubHubID & 0x7FFFFFFF) == home).Take(2).ToList(); if (crew.Count == 0) return false;
+            int home = SubHubOf(raider); var crew = CrewOf(raider).Where(p => p.SubHubID == home).Take(2).ToList(); if (crew.Count == 0) return false;
             int n = crew.Count(p => Send(p, victim)); return n > 0;
         }
         // La nave è presa quando a bordo restano solo gli assalitori: se c'è ancora chi la difende (il suo equipaggio o noi) si combatte.
         public static bool Overrun(PLShipInfoBase victim, ICollection<int> raiders) => OnlyRaiders(AboardOf(victim).Select(p => p.StartingShip?.ShipID ?? -1), raiders);
+        // Prima che la preda salti in aria, gli assalitori tornano sulla propria nave.
+        public static int RaidersHome(PLShipInfoBase victim, ICollection<int> raiders) => AboardOf(victim).Count(p => { int id = p.StartingShip?.ShipID ?? -1; var own = raiders.Contains(id) ? PLEncounterManager.Instance.GetShipFromID(id) : null; return own != null && !own.HasBeenDestroyed && Send(p, own); });
         internal static bool OnlyRaiders(IEnumerable<int> shipsAboard, ICollection<int> raiders) { var l = shipsAboard.ToList(); return l.Count > 0 && l.All(raiders.Contains); }
 
         static float nextTick;
@@ -202,7 +204,7 @@ namespace Melchior
         {
             if (!Host) return GalaxyView.Current?.boarding ?? "";
             var me = Stations.MyShip; var bits = new List<string>();
-            if (incoming != null) { int sub = SubHubOf(me); int n = incoming.members.Select(ById).Count(p => Alive(p) && (p.SubHubID & 0x7FFFFFFF) == sub); bits.Add($"[FF8A7A]INTRUSI A BORDO {n}[-]"); }
+            if (incoming != null) { int sub = SubHubOf(me); int n = incoming.members.Select(ById).Count(p => Alive(p) && p.SubHubID == sub); bits.Add($"[FF8A7A]INTRUSI A BORDO {n}[-]"); }
             if (ours != null && !ours.done) { var t = PLEncounterManager.Instance.GetShipFromID(ours.target); int tsub = SubHubOf(t); int n = OurCrew().Count(p => On(p, tsub)); bits.Add($"[F2A65A]abbordaggio: {n} a bordo, " + (ours.need > 0 ? $"nemici abbattuti {ours.kills}/{ours.need}[-]" : $"nave tenuta da {ours.held:0}/{HoldSeconds:0} s[-]")); }
             return string.Join("  ", bits);
         }

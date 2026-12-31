@@ -18,7 +18,7 @@ mkdir -p "$OUT"
 echo "Copia del gioco in $OUT ..."
 rsync -a \
   --exclude '/bak/' --exclude '/Saves/***' --exclude '/progress.data' --exclude '/stored.aidata' \
-  --exclude '/BepInEx/*.log' --exclude '/BepInEx/LogOutput*' \
+  --exclude '/BepInEx/*.log' --exclude '/BepInEx/heap_*.txt' --exclude '/BepInEx/LogOutput*' \
   --exclude '/BepInEx/config/melchior.cmd*' --exclude '/BepInEx/config/melchior.service.json*' \
   --exclude '/BepInEx/config/melchior.achievements.progress.json*' --exclude '/BepInEx/config/melchior.rivals.json*' \
   --exclude '/BepInEx/config/melchior.cronache*' --exclude '/BepInEx/config/melchior.incontri/errori.txt' \

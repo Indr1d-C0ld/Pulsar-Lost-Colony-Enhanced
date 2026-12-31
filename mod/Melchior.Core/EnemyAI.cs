@@ -371,9 +371,16 @@ namespace Melchior
                 if (rng.NextDouble() < (Research.Has("resa") ? 0.8 : 0.6) + 0.06 * Talents.Ours("ascendente") && Encounters.Start("resa_offerta", true, null, "", brave[0].ShipID.ToString())) Surrenders++;
             }
         }
-        public static void Scuttle(PLShipInfoBase t)
+        // Fa esplodere una nave presa o arresa. Il colpo è largo: l'armatura ne assorbe una parte, e con i punti contati la nave restava lì con lo scafo al 2%.
+        // «by» è chi la distrugge (predefinita la nostra): conta per reputazione e rancori.
+        public static bool Scuttle(PLShipInfoBase t, PLShipInfoBase by = null)
         {
-            try { var me = Stations.MyShip; var tur = me.MyStats.GetRegularTurretAtIndex(0) ?? me.MyStats.GetMainTurret(); t.MyStats.TakeHullDamage(t.MyStats.HullCurrent + 10f, EDamageType.E_ENERGY, me, tur); t.DestroySelfIfDead(me); } catch { }
+            try
+            {
+                by ??= Stations.MyShip; var tur = by.MyStats.GetRegularTurretAtIndex(0) ?? by.MyStats.GetMainTurret();
+                t.MyStats.TakeHullDamage(t.MyStats.HullMax * 10f + 10000f, EDamageType.E_ENERGY, by, tur); t.DestroySelfIfDead(by); return t.HasBeenDestroyed;
+            }
+            catch (Exception e) { Plugin.L.LogWarning("Nave da distruggere: " + e.Message); return false; }
         }
         public static PLShipInfoBase Ship(string id) { try { var s = PLEncounterManager.Instance.GetShipFromID(int.Parse(id)); return s == null || s.HasBeenDestroyed ? null : s; } catch { return null; } }
         public static void LetGo(PLShipInfoBase s) { try { var m = Mind(s); m.retreating = true; m.since = Time.time; m.routed = true; m.routedAt = Time.time - 20f; } catch { } }

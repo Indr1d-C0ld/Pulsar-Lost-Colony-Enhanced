@@ -533,7 +533,7 @@ namespace Melchior
                         inc.done = true; Lost++;
                         News.Post("commercio", $"Il «{vn}» è stato preso all'arrembaggio dai predoni nel settore {Places.Of(Cur()?.ID ?? -1)}" + (weHelped ? ", nonostante il nostro intervento." : "."));
                         var dead = v?.friend ?? Friends.FirstOrDefault(x => x.ship == vn); if (dead != null) dead.alive = false;
-                        EnemyAI.Scuttle(vs); continue;
+                        Boarding.RaidersHome(vs, inc.raiders); EnemyAI.Scuttle(vs, inc.raiders.Select(Ship).FirstOrDefault(x => x != null)); continue;
                     }
                     if (!victimAlive)
                     {

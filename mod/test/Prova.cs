@@ -188,6 +188,15 @@ static class Prova
         }
         Verifica("comprare e rivendere nello stesso porto non rende mai", perdita == null, perdita);
 
+        bool Dentro(int persona, int nave) => (bool)m.Call("Boarding", "IsIn", persona, nave);
+        const int nostra = unchecked((int)0x80000001);
+        Verifica("interni: la nostra nave non si confonde con la prima incontrata", Dentro(nostra, nostra) && Dentro(1, 1) && !Dentro(1, nostra) && !Dentro(nostra, 1));
+        Verifica("interni: una nave senza interno non ha nessuno a bordo", !Dentro(0, 0) && !Dentro(nostra, 0));
+        bool Cade(float aria, float vel, bool terra) => (bool)m.Call("SafetyNet", "Falling", aria, vel, terra);
+        Verifica("rete: salto, gradino e jetpack non sono cadute", !Cade(0.3f, -5f, false) && !Cade(2f, 1f, false) && !Cade(2f, -5f, true));
+        Verifica("rete: nel vuoto e in discesa è una caduta", Cade(0.6f, -5f, false));
+        bool Ultimo(bool noto, bool stesso, float da) => (bool)m.Call("SafetyNet", "UseLastSafe", noto, stesso, da);
+        Verifica("rete: ultimo punto sicuro solo nella stessa nave e se non si è appena ricaduti", Ultimo(true, true, 100f) && !Ultimo(true, true, 3f) && !Ultimo(true, false, 100f) && !Ultimo(false, true, 100f));
         bool Presa(int[] a, params int[] r) => (bool)m.Call("Boarding", "OnlyRaiders", a, new List<int>(r));
         Verifica("nave presa solo se a bordo restano i soli assalitori", Presa(new[] { 9, 9 }, 9) && !Presa(new[] { 9, 1 }, 9) && !Presa(new[] { 9, 5 }, 9) && !Presa(new int[0], 9));
         bool Vinta(int k, int need, float t) => (bool)m.Call("Boarding", "Won", k, need, t);

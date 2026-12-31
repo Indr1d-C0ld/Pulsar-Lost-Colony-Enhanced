@@ -38,7 +38,7 @@ namespace Melchior
             ("Threat", Threat.Tick), ("Calling", Calling.Tick), ("Campaigns", Campaigns.Tick), ("Shipyard", Shipyard.Tick), ("Codex", Codex.Tick), ("Home", Home.Tick),
             ("Lairs", Lairs.Tick), ("Challenge", Challenge.Tick), ("Wanted", Wanted.Tick), ("Legacy", Legacy.Tick), ("Wonders", Wonders.Tick), ("Mole", Mole.Tick),
             ("Bases", Bases.Tick), ("EnemyAI", EnemyAI.Tick), ("Traffic", Traffic.Tick), ("Market", Market.Tick), ("Logistics", Logistics.Tick), ("Research", Research.Tick),
-            ("Boarding", Boarding.Tick), ("Talents", Talents.Tick), ("Ports", Ports.Tick), ("Models", Models.Tick), ("Feats", Feats.Tick), ("Crowds", Crowds.Tick),
+            ("Boarding", Boarding.Tick), ("SafetyNet", SafetyNet.Tick), ("Talents", Talents.Tick), ("Ports", Ports.Tick), ("Models", Models.Tick), ("Feats", Feats.Tick), ("Crowds", Crowds.Tick),
             ("Lives", Lives.Tick), ("Lives.Hunt", Lives.HuntTick), ("CrewLives", CrewLives.Tick), ("Leaders", Leaders.Tick), ("Derelicts", Derelicts.Tick), ("Janitor", Janitor.LosTick),
             ("CrewMind", CrewMind.Tick), ("CrewMind.Talent", CrewMind.TalentTick), ("Mysteries", Mysteries.Tick), ("Passengers", Passengers.Tick), ("PassengersWalk", PassengersWalk.Tick),
             ("Wear", Wear.Tick), ("Voices", Voices.Tick), ("Fabrication", Fabrication.Tick), ("Probes", Probes.Tick), ("GalaxyView", GalaxyView.Tick), ("Panels", Panels.Tick),
@@ -51,7 +51,11 @@ namespace Melchior
         {
             states.TryGetValue(name, out var s); long now = clock.ElapsedMilliseconds;
             if (s != null && now < s.until) return false;
-            try { step(); if (s != null) s.fails = 0; return true; }
+            try
+            {
+                if (Timing.On) { long t0 = Stopwatch.GetTimestamp(); step(); Timing.Add(name, Stopwatch.GetTimestamp() - t0); } else step();
+                if (s != null) s.fails = 0; return true;
+            }
             catch (Exception e)
             {
                 if (s == null) states[name] = s = new State();
@@ -109,7 +113,7 @@ namespace Melchior
             typeof(Derelicts), typeof(Director), typeof(Encounters), typeof(EnemyAI), typeof(Environments), typeof(Exploration), typeof(Fabrication), typeof(Factions), typeof(GalaxyView), typeof(Fleets),
             typeof(GalaxyWar), typeof(Hail), typeof(Handshake), typeof(Home), typeof(Lairs), typeof(Leaders), typeof(Lives), typeof(Logbook), typeof(Logistics), typeof(Loot), typeof(Market), typeof(Missions),
             typeof(Mole), typeof(Morale), typeof(Mysteries), typeof(Nemesis), typeof(News), typeof(Obscured), typeof(Officers), typeof(Passengers), typeof(PawnLoot), typeof(Ports), typeof(Probes),
-            typeof(Research), typeof(RivalForce), typeof(ShieldPoints), typeof(Shipyard), typeof(Species), typeof(Talents), typeof(Threat), typeof(Traffic), typeof(Voices), typeof(Wanted), typeof(Wear), typeof(Wonders),
+            typeof(Research), typeof(RivalForce), typeof(SafetyNet), typeof(ShieldPoints), typeof(Shipyard), typeof(Species), typeof(Talents), typeof(Threat), typeof(Traffic), typeof(Voices), typeof(Wanted), typeof(Wear), typeof(Wonders),
         };
         static readonly HashSet<string> Keep = new()
         {

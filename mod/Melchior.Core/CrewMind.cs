@@ -100,7 +100,7 @@ namespace Melchior
                 {
                     var p = all[i]; if (p == null) continue; var pw = p.MyPawn; if (pw == null) continue;
                     int pteam = -1; try { pteam = pw.GetTeamID(); } catch { }
-                    bool aboard = sub >= 0 && (p.SubHubID & 0x7FFFFFFF) == sub;
+                    bool aboard = Boarding.IsIn(p.SubHubID, sub);
                     if (pteam != team)
                     {
                         if (aboard && !pw.IsDead) { s.invaders++; s.invaderPos.Add(pw.transform.position); }
