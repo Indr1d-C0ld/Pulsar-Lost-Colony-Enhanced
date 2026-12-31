@@ -305,12 +305,22 @@ namespace Melchior
         public static int MyClass { get { try { return PLNetworkManager.Instance?.LocalPlayer?.GetClassID() ?? -1; } catch { return -1; } } }
         public static bool CanEdit(int station) { if (!Cfg.RoleLocked) return true; int c = MyClass; return c == 0 || c == station; }
 
-        public static bool IsDynamic(string id) => id.StartsWith("core_") || id.StartsWith("scx_") || id.StartsWith("wpx_") || id.StartsWith("plx_") || id.StartsWith("cpx_") || id.StartsWith("dmx_") || id.StartsWith("drx_");
+        public static bool IsDynamic(string id) => id.StartsWith("core_") || id.StartsWith("scx_") || id.StartsWith("wpx_") || id.StartsWith("plx_") || id.StartsWith("cpx_") || id.StartsWith("dmx_") || id.StartsWith("drx_") || id.StartsWith("cd_");
+
+        // Ricariche («cd_…», secondi che mancano): stanno nello stato della nave e le fa scorrere l'host, quindi valgono per ogni schermo e per ogni giocatore.
+        public static float Cool(int ship, string what) => Get(ship, "cd_" + what);
+        public static void StartCool(int ship, string what, float seconds) => Set(ship, "cd_" + what, seconds);
+        static void TickCooldowns() { foreach (var d in state.Values) foreach (var k in d.Keys.Where(x => x.StartsWith("cd_")).ToArray()) if (d[k] > 1f) d[k] -= 1f; else d.Remove(k); }
+
+        // Limiti dei valori di gioco: quello che arriva dalla rete non può uscirne.
+        static (float lo, float hi) Range(string id) =>
+            id.StartsWith("cd_") ? (0f, 600f) : id is "core_stress" or "cpx_ini" || (id.StartsWith("dmx_") && Array.IndexOf(SysIds, id[4..]) >= 0) ? (0f, 100f) : (-1e6f, 1e6f);
 
         static void SetLocal(int ship, string id, float v)
         {
             if (!float.IsFinite(v)) return;
-            if (!IsDynamic(id)) { var c = Find(id); if (c == null) return; v = Math.Clamp(v, c.Min, c.Max); }
+            if (IsDynamic(id)) { var (lo, hi) = Range(id); v = Math.Clamp(v, lo, hi); }
+            else { var c = Find(id); if (c == null) return; v = Math.Clamp(v, c.Min, c.Max); }
             if (!state.TryGetValue(ship, out var d)) state[ship] = d = new Dictionary<string, float>();
             if (Math.Abs(v) < 0.001f) d.Remove(id); else d[id] = v;
             if (d.Count == 0) state.Remove(ship);
@@ -595,6 +605,15 @@ namespace Melchior
             catch (Exception e) { Plugin.L.LogWarning("Regolazioni non inviate: " + e.Message); }
         }
 
+        // Chi può chiedere che cosa: le stesse regole degli schermi (stazione propria, o capitano), controllate anche dall'host sul mittente vero.
+        internal static int DeskOf(string request) => request switch { "mercato" => 1, "sonda" or "ricerca" or "indagini" => 2, "officina" or "cantiere" or "basi" or "manutenzione" or "fabbrica" => 4, "talenti" => -1, _ => 0 };
+        internal static bool Allowed(string request, int cls) { int desk = DeskOf(request); return desk < 0 || !Cfg.RoleLocked || cls == 0 || cls == desk; }
+        static bool MayAsk(string msg, int sender)
+        {
+            var parts = msg.Split('|'); if (parts.Length < 3) return false; if (DeskOf(parts[1]) < 0) return true;
+            try { var all = PLServer.Instance.AllPlayers; for (int i = 0; i < all.Count; i++) { var p = all[i]; if (p != null && !p.IsBot && p.GetPhotonPlayer()?.ID == sender) return Allowed(parts[1], p.GetClassID()); } } catch { }
+            return false;
+        }
         public static void Receive(string msg, int sender)
         {
             if (msg.StartsWith("msg|"))
@@ -603,6 +622,9 @@ namespace Melchior
                 AddJournal("Server: " + text); ShowNotice("MESSAGGIO DAL SERVER", text);
                 Plugin.L.LogInfo("[server] " + text); Panels.RefreshAll(); return;
             }
+            if (msg.StartsWith("ciao|")) { Handshake.Receive(msg, sender); return; }
+            if ((msg.StartsWith("board|") || msg.StartsWith("news|") || msg.StartsWith("gal|") || msg.StartsWith("enc|")) && PhotonNetwork.masterClient?.ID != sender) return;
+            if (msg.StartsWith("req|") && PhotonNetwork.isMasterClient && !MayAsk(msg, sender)) { Plugin.L.LogInfo($"[stazioni] richiesta di {sender} rifiutata, non è la sua stazione: {msg}"); return; }
             if (msg.StartsWith("req|officina|")) { Loot.OnRequest(msg); return; }
             if (msg.StartsWith("req|bacheca|")) { Contracts.OnRequest(msg); return; }
             if (msg.StartsWith("board|")) { Contracts.Receive(msg); return; }
@@ -646,9 +668,9 @@ namespace Melchior
         {
             long now = clock.ElapsedMilliseconds;
             bool room = false, host = false; try { room = PhotonNetwork.inRoom; host = room && PhotonNetwork.isMasterClient; } catch { }
-            if (wasInRoom && !room) ForgetRoom(); // le navi della partita appena lasciata non esistono più
+            if (wasInRoom && !room) { ForgetRoom(); Saga.Leave(); Session.Reset(); } // le navi della partita appena lasciata non esistono più
             wasInRoom = room;
-            if (host && Cfg.Core.Enabled && now >= nextSim) { nextSim = now + 1000; try { SimulateCores(); } catch (Exception e) { Plugin.L.LogWarning("Nucleo: " + e.Message); } }
+            if (host && now >= nextSim) { nextSim = now + 1000; TickCooldowns(); if (Cfg.Core.Enabled) try { SimulateCores(); } catch (Exception e) { Plugin.L.LogWarning("Nucleo: " + e.Message); } }
             if (now < nextSync) return;
             nextSync = now + (state.Values.Any(d => d.Keys.Any(IsDynamic)) ? 2000 : 6000);
             if (!host) { announced.Clear(); return; }
@@ -927,11 +949,10 @@ namespace Melchior
         public readonly List<Action<int, long>> Updaters = new(); // aggiornano i contenuti: (nave, adesso)
         public string Message = ""; public long MessageUntil;
         // stato delle procedure manuali
-        public string VentOrder = ""; public int VentPos; public long VentDeadline, VentReady, AlignReady;
-        public long RotateReady, PingReady, DecReady; public string DecSecret = "", DecInput = ""; public readonly List<string> DecTries = new();
-        public long ChargeStart = -1, BurstReady;
-        public long EvadeReady, BurnReady, RouteReady, RouteAxisStart; public int RouteAxis = -1; public bool RouteShown; public readonly float[] RouteErr = new float[3];
-        public long BypassReady;
+        public string VentOrder = ""; public int VentPos; public long VentDeadline;
+        public string DecSecret = "", DecInput = ""; public readonly List<string> DecTries = new();
+        public long ChargeStart = -1;
+        public long RouteAxisStart; public int RouteAxis = -1; public bool RouteShown; public readonly float[] RouteErr = new float[3];
         public int CodexIdx, BaseKind, MystPage; public string CodexCat = "Fazioni";
         public int WorkSel = -1, WorkPage; public string WorkArmed = ""; public long WorkArmedUntil; public readonly List<int> WorkRows = new();
     }
@@ -1253,10 +1274,10 @@ namespace Melchior
                     for (int i = 0; i < pg.VentOrder.Length; i++) { string w = Greek[pg.VentOrder[i] - 'A']; sb.Append(i < pg.VentPos ? Good + w + End : i == pg.VentPos ? Amber + w + End : Grey + w + End).Append(i < pg.VentOrder.Length - 1 ? "  >  " : ""); }
                     seq.text = sb.ToString(); vstate.text = Amber + $"{(pg.VentDeadline - now) / 1000.0:0.0} s" + End;
                 }
-                else { seq.text = Grey + "Sequenza: in attesa" + End; vstate.text = now < pg.VentReady ? Grey + $"pronto tra {(pg.VentReady - now) / 1000:0} s" + End : Good + "pronto" + End; }
+                else { seq.text = Grey + "Sequenza: in attesa" + End; vstate.text = Stations.Cool(id, "vent") > 0 ? Grey + $"pronto tra {Stations.Cool(id, "vent"):0} s" + End : Good + "pronto" + End; }
                 mark(AlignPos(s), cWhite);
                 astate.text = align > 0 ? Good + $"Matrice allineata: potenza +{c.AlignBonus:0}% per {align:0} s" + End
-                    : now < pg.AlignReady ? Grey + $"Iniettori in assestamento: {(pg.AlignReady - now) / 1000:0} s" + End : Grey + "Matrice non allineata" + End;
+                    : Stations.Cool(id, "align") > 0 ? Grey + $"Iniettori in assestamento: {Stations.Cool(id, "align"):0} s" + End : Grey + "Matrice non allineata" + End;
             });
         }
 
@@ -1286,9 +1307,9 @@ namespace Melchior
                     state.text = (e >= 60 ? Good + "Armonica solida" : e >= 30 ? Amber + "Il nemico si sta adattando" : Bad + "Armonica compromessa") + $"   scudi {(e - 50f) / 100f * c.HarmonicSwing:+0;-0;0}%" + End;
                 }
                 bstate.text = dip > 0 ? Bad + $"Rifasamento in corso: ricarica -{c.RotateDipPercent:0}% per {dip:0} s" + End
-                    : now < pg.RotateReady ? Grey + $"Emettitori pronti tra {(pg.RotateReady - now) / 1000:0} s" + End : Good + "Emettitori pronti" + End;
+                    : Stations.Cool(id, "rot") > 0 ? Grey + $"Emettitori pronti tra {Stations.Cool(id, "rot"):0} s" + End : Good + "Emettitori pronti" + End;
                 pstate.text = ping > 0 ? Amber + $"Attivo: {ping:0} s   rilevamento +{c.PingDetection:0}%, firma +{c.PingSignature:0}%" + End
-                    : now < pg.PingReady ? Grey + $"Condensatori in carica: {(pg.PingReady - now) / 1000:0} s" + End : Good + "Pronto" + End;
+                    : Stations.Cool(id, "ping") > 0 ? Grey + $"Condensatori in carica: {Stations.Cool(id, "ping"):0} s" + End : Good + "Pronto" + End;
             });
         }
 
@@ -1322,7 +1343,7 @@ namespace Melchior
                     else { guess[i].text = ""; hint[i].text = ""; }
                 }
                 state.text = sol > 0 ? Good + $"Soluzione tattica attiva: {sol:0} s   danno +{c.SolutionDamage:0}%" + End
-                    : now < pg.DecReady ? Grey + $"Analizzatore in riavvio: {(pg.DecReady - now) / 1000:0} s" + End : Grey + "Nessuna soluzione tattica attiva" + End;
+                    : Stations.Cool(id, "dec") > 0 ? Grey + $"Analizzatore in riavvio: {Stations.Cool(id, "dec"):0} s" + End : Grey + "Nessuna soluzione tattica attiva" + End;
             });
         }
 
@@ -1376,7 +1397,7 @@ namespace Melchior
                 state.text = jam > 0 ? Bad + $"CONDENSATORI SALTATI: carica -{w.JamChargePenalty:0}% per {jam:0} s" + End
                     : burst > 0 ? Good + $"Raffica: danno +{Stations.Get(id, "wpx_burstp"):0}% per {burst:0} s" + End
                     : l >= 0 ? Amber + "In carica: scarica prima del segno rosso." + End
-                    : now < pg.BurstReady ? Grey + $"Condensatori in recupero: {(pg.BurstReady - now) / 1000:0} s" + End : Good + "Pronto" + End;
+                    : Stations.Cool(id, "burst") > 0 ? Grey + $"Condensatori in recupero: {Stations.Cool(id, "burst"):0} s" + End : Good + "Pronto" + End;
             });
         }
 
@@ -1405,8 +1426,8 @@ namespace Melchior
                 trim(0.5f + tr / 200f, off < 0.16f ? cGood : off < 0.5f ? cWarn : cBad);
                 tstate.text = (p >= 0 ? Good : Bad) + $"Spinta {p:+0;-0;0}%" + End + Grey + (off < 0.16f ? "   ugelli in asse" : "   ugelli sbilanciati") + End;
                 drift.box.color = dr ? k.accent : cPanel; drift.label.color = dr ? cInk : cWhite;
-                es.text = evade > 0 ? Amber + $"attiva {evade:0} s" + End : now < pg.EvadeReady ? $"pronta tra {(pg.EvadeReady - now) / 1000:0} s" : Good + "pronta" + End;
-                bs.text = burn > 0 ? Amber + $"attiva {burn:0} s" + End : now < pg.BurnReady ? $"pronta tra {(pg.BurnReady - now) / 1000:0} s" : Good + "pronta" + End;
+                es.text = evade > 0 ? Amber + $"attiva {evade:0} s" + End : Stations.Cool(id, "evade") > 0 ? $"pronta tra {Stations.Cool(id, "evade"):0} s" : Good + "pronta" + End;
+                bs.text = burn > 0 ? Amber + $"attiva {burn:0} s" + End : Stations.Cool(id, "burn") > 0 ? $"pronta tra {Stations.Cool(id, "burn"):0} s" : Good + "pronta" + End;
                 ds.text = dr ? Blue + "inserita" + End : "disinserita";
                 mstate.text = evade > 0 ? Amber + $"Evasiva: manovra +{c.EvadeManeuver:0}%, danno -{c.EvadeDamagePenalty:0}%" + End
                     : burn > 0 ? Amber + $"Spinta d'emergenza: spinta +{c.BurnThrust:0}%, firma +{c.BurnSignature:0}%" + End
@@ -1438,7 +1459,7 @@ namespace Melchior
                 }
                 float route = Stations.Get(id, "plx_route"), q = Stations.Get(id, "plx_routeq");
                 state.text = pg.RouteAxis >= 0 ? Amber + $"Asse {ax[pg.RouteAxis]} in movimento" + End
-                    : now < pg.RouteReady ? Grey + $"Ricalcolo: {(pg.RouteReady - now) / 1000:0} s" + End : Good + "Pronto" + End;
+                    : Stations.Cool(id, "route") > 0 ? Grey + $"Ricalcolo: {Stations.Cool(id, "route"):0} s" + End : Good + "Pronto" + End;
                 result.text = route > 0 ? Good + $"Rotta al {q:0}%: carica +{c.RouteCharge * q / 100:0}%, raggio +{c.RouteRange * q / 100:0}% per {route:0} s" + End : Grey + "Nessuna rotta calcolata" + End;
             });
         }
@@ -1559,7 +1580,7 @@ namespace Melchior
                     ta[i].box.color = a ? k.accent : cPanel; ta[i].label.color = a ? cInk : cWhite; tb[i].box.color = b ? k.accent : cPanel; tb[i].label.color = b ? cInk : cWhite;
                 }
                 bstate.text = byp > 0 && bs > 0 ? Blue + $"{Stations.SysNames[bs - 1]} in derivazione: {byp:0} s" + End
-                    : now < k.pg.BypassReady ? Grey + $"Condotti in raffreddamento: {(k.pg.BypassReady - now) / 1000:0} s" + End : Good + "Pronta" + End;
+                    : Stations.Cool(id, "byp") > 0 ? Grey + $"Condotti in raffreddamento: {Stations.Cool(id, "byp"):0} s" + End : Good + "Pronta" + End;
             });
         }
 
@@ -2435,12 +2456,12 @@ namespace Melchior
             }
             if (a[2] == "bypass")
             {
-                if (now < pg.BypassReady) { Say(pg, "Condotti ancora caldi."); return; }
+                if (Stations.Cool(id, "byp") > 0) { Say(pg, "Condotti ancora caldi."); return; }
                 if (Stations.Get(id, "core_lock") > 0) { Say(pg, "Nucleo in arresto di sicurezza."); return; }
                 int worst = -1; float max = 0f;
                 for (int i = 0; i < Stations.SysIds.Length; i++) { float d = Stations.Get(id, "dmx_" + Stations.SysIds[i]); if (d > max) { max = d; worst = i; } }
                 if (worst < 0) { Say(pg, "Nessun sistema danneggiato."); return; }
-                pg.BypassReady = now + c.BypassCooldown * 1000L;
+                Stations.StartCool(id, "byp", c.BypassCooldown);
                 Stations.Set(id, "dmx_bypsys", worst + 1); Stations.Set(id, "dmx_byp", c.BypassSeconds);
                 Stations.Set(id, "core_stress", Math.Min(100f, Stations.Get(id, "core_stress") + c.BypassStress));
                 Service.Add("ingegneria.derivazioni", 1); Stations.LogEvent(id, "Ingegneria: derivazione d'emergenza su " + Stations.SysNames[worst].ToLowerInvariant());
@@ -2461,7 +2482,7 @@ namespace Melchior
 
         static void Overload(PanelPage pg, int id, long now)
         {
-            var w = Stations.Cfg.Weapons; pg.ChargeStart = -1; pg.BurstReady = now + w.BurstCooldown * 1000L;
+            var w = Stations.Cfg.Weapons; pg.ChargeStart = -1; Stations.StartCool(id, "burst", w.BurstCooldown);
             Stations.Set(id, "wpx_jam", w.JamSeconds); Stations.Set(id, "core_stress", Math.Min(100f, Stations.Get(id, "core_stress") + w.CoreStressPerBurst));
             Service.Add("armi.inceppamenti", 1); Stations.LogEvent(id, "Armi: condensatori saltati"); Say(pg, "Sovraccarico: i condensatori sono saltati.");
         }
@@ -2597,7 +2618,7 @@ namespace Melchior
             if (a[2] == "vent")
             {
                 if (pg.VentOrder.Length > 0) { Say(pg, "Spurgo già in corso."); return; }
-                if (now < pg.VentReady) { Say(pg, "Condotti ancora caldi."); return; }
+                if (Stations.Cool(id, "vent") > 0) { Say(pg, "Condotti ancora caldi."); return; }
                 var v = new List<char> { 'A', 'B', 'C', 'D' }; var sb = new StringBuilder();
                 while (v.Count > 0) { int i = rng.Next(v.Count); sb.Append(v[i]); v.RemoveAt(i); }
                 pg.VentOrder = sb.ToString(); pg.VentPos = 0; pg.VentDeadline = now + k.VentSeconds * 1000L; return;
@@ -2608,17 +2629,17 @@ namespace Melchior
                 if (pg.VentOrder[pg.VentPos] == a[3][0])
                 {
                     if (++pg.VentPos < pg.VentOrder.Length) return;
-                    pg.VentOrder = ""; pg.VentReady = now + k.VentCooldown * 1000L;
+                    pg.VentOrder = ""; Stations.StartCool(id, "vent", k.VentCooldown);
                     Stations.Set(id, "core_stress", Math.Max(0f, stress - k.VentRelief)); Service.Add("ingegneria.spurghi", 1); Stations.Initiative(id, k.VentRelief > 0 ? Stations.Cfg.Captain.GainPerSuccess : 0); Stations.LogEvent(id, "Ingegneria: spurgo del plasma riuscito"); Say(pg, "Spurgo riuscito: stress ridotto.");
                 }
-                else { pg.VentOrder = ""; pg.VentReady = now + k.VentCooldown * 1000L; Stations.Set(id, "core_stress", Math.Min(100f, stress + k.VentFailPenalty)); Say(pg, "Valvola sbagliata: spurgo fallito."); }
+                else { pg.VentOrder = ""; Stations.StartCool(id, "vent", k.VentCooldown); Stations.Set(id, "core_stress", Math.Min(100f, stress + k.VentFailPenalty)); Say(pg, "Valvola sbagliata: spurgo fallito."); }
                 return;
             }
             if (a[2] == "align")
             {
-                if (now < pg.AlignReady) { Say(pg, "Iniettori in assestamento."); return; }
+                if (Stations.Cool(id, "align") > 0) { Say(pg, "Iniettori in assestamento."); return; }
                 if (Stations.Get(id, "core_lock") > 0) { Say(pg, "Nucleo in arresto di sicurezza."); return; }
-                pg.AlignReady = now + k.AlignCooldown * 1000L;
+                Stations.StartCool(id, "align", k.AlignCooldown);
                 if (Math.Abs(AlignPos(stress) - 0.5f) <= k.AlignWindow / 2)
                 { Stations.Set(id, "core_align", k.AlignSeconds); Service.Add("ingegneria.allineamenti", 1); Stations.Initiative(id, Stations.Cfg.Captain.GainPerSuccess); Stations.LogEvent(id, "Ingegneria: matrice allineata"); Say(pg, "Matrice allineata."); }
                 else { Stations.Set(id, "core_stress", Math.Min(100f, stress + k.AlignFailPenalty)); Say(pg, "Allineamento mancato: il nucleo ne risente."); }
@@ -2631,21 +2652,21 @@ namespace Melchior
             if (a[2] == "band")
             {
                 int band = int.Parse(a[3]);
-                if (now < pg.RotateReady) { Say(pg, "Emettitori ancora in rifasamento."); return; }
+                if (Stations.Cool(id, "rot") > 0) { Say(pg, "Emettitori ancora in rifasamento."); return; }
                 if ((int)Stations.Get(id, "scx_band") == band) { Say(pg, "È già la banda attiva: scegline un'altra."); return; }
-                pg.RotateReady = now + k.RotateCooldown * 1000L;
+                Stations.StartCool(id, "rot", k.RotateCooldown);
                 Stations.Set(id, "scx_band", band); Stations.Set(id, "scx_eff", 100); Stations.Set(id, "scx_dip", k.RotateDipSeconds);
                 Service.Add("scienza.rotazioni", 1); Stations.LogEvent(id, "Scienza: armonica sulla banda " + Greek[band - 1].ToLowerInvariant()); Say(pg, "Frequenza ruotata su " + Greek[band - 1] + "."); return;
             }
             if (a[2] == "scan") { bool on = Stations.Get(id, "scx_scanon") > 0; Stations.Set(id, "scx_scanon", on ? 0 : 1); Say(pg, on ? "Scansione sospesa." : "Scansione avviata."); return; }
             if (a[2] == "ping")
             {
-                if (now < pg.PingReady) { Say(pg, "Condensatori ancora in carica."); return; }
-                pg.PingReady = now + k.PingCooldown * 1000L; Stations.Set(id, "scx_ping", k.PingSeconds); Service.Add("scienza.impulsi", 1); Say(pg, "Impulso emesso."); return;
+                if (Stations.Cool(id, "ping") > 0) { Say(pg, "Condensatori ancora in carica."); return; }
+                Stations.StartCool(id, "ping", k.PingCooldown); Stations.Set(id, "scx_ping", k.PingSeconds); Service.Add("scienza.impulsi", 1); Say(pg, "Impulso emesso."); return;
             }
             if (a[2] == "new")
             {
-                if (now < pg.DecReady) { Say(pg, "Analizzatore in riavvio."); return; }
+                if (Stations.Cool(id, "dec") > 0) { Say(pg, "Analizzatore in riavvio."); return; }
                 var sb = new StringBuilder(); for (int i = 0; i < 3; i++) sb.Append("ABCD"[rng.Next(4)]);
                 pg.DecSecret = sb.ToString(); pg.DecInput = ""; pg.DecTries.Clear(); return;
             }
@@ -2662,9 +2683,9 @@ namespace Melchior
                 pg.DecTries.Add(string.Join("  ", g.Select(Word)) + "|" + (exact == 3 ? Good + "sequenza trovata" + End : Good + exact + " a posto" + End + "   " + Amber + near + " fuori posto" + End));
                 pg.DecInput = "";
                 if (exact == 3)
-                { pg.DecSecret = ""; pg.DecReady = now + k.DecryptCooldown * 1000L; Stations.Set(id, "scx_sol", k.SolutionSeconds); Service.Add("scienza.decrittazioni", 1); Stations.Initiative(id, Stations.Cfg.Captain.GainPerSuccess * 2); Stations.LogEvent(id, "Scienza: firma nemica decrittata"); Say(pg, "Firma decrittata: soluzione tattica alle armi."); }
+                { pg.DecSecret = ""; Stations.StartCool(id, "dec", k.DecryptCooldown); Stations.Set(id, "scx_sol", k.SolutionSeconds); Service.Add("scienza.decrittazioni", 1); Stations.Initiative(id, Stations.Cfg.Captain.GainPerSuccess * 2); Stations.LogEvent(id, "Scienza: firma nemica decrittata"); Say(pg, "Firma decrittata: soluzione tattica alle armi."); }
                 else if (pg.DecTries.Count >= k.DecryptAttempts)
-                { Say(pg, "Analisi fallita: la sequenza era " + string.Join(" ", sec.Select(Word)) + "."); pg.DecSecret = ""; pg.DecReady = now + k.DecryptCooldown * 1000L; }
+                { Say(pg, "Analisi fallita: la sequenza era " + string.Join(" ", sec.Select(Word)) + "."); pg.DecSecret = ""; Stations.StartCool(id, "dec", k.DecryptCooldown); }
             }
         }
 
@@ -2688,7 +2709,7 @@ namespace Melchior
             {
                 if (pg.ChargeStart >= 0) { Say(pg, "Carica già in corso."); return; }
                 if (Stations.Get(id, "wpx_jam") > 0) { Say(pg, "Condensatori fuori uso."); return; }
-                if (now < pg.BurstReady) { Say(pg, "Condensatori in recupero."); return; }
+                if (Stations.Cool(id, "burst") > 0) { Say(pg, "Condensatori in recupero."); return; }
                 pg.ChargeStart = now; return;
             }
             if (a[2] == "fire")
@@ -2696,7 +2717,7 @@ namespace Melchior
                 float lvl = ChargeLevel(pg, now);
                 if (lvl < 0) { Say(pg, "Niente da scaricare: avvia la carica."); return; }
                 if (lvl > w.OverloadAt + Loot.Bonus(id, "overload_margin")) { Overload(pg, id, now); return; }
-                pg.ChargeStart = -1; pg.BurstReady = now + w.BurstCooldown * 1000L;
+                pg.ChargeStart = -1; Stations.StartCool(id, "burst", w.BurstCooldown);
                 float pct = (float)Math.Round(w.BurstMaxDamage * lvl / 100f * (1f + Loot.Bonus(id, "burst_damage")));
                 Stations.Set(id, "wpx_burstp", pct); Stations.Set(id, "wpx_burst", w.BurstSeconds);
                 Stations.Set(id, "core_stress", Math.Min(100f, Stations.Get(id, "core_stress") + w.CoreStressPerBurst * lvl / 100f));
@@ -2710,14 +2731,14 @@ namespace Melchior
             if (a[2] == "trim") { float tr = Stations.Get(id, "plx_trim") + (a[3] == "L" ? -k.TrimStep : k.TrimStep); Stations.Set(id, "plx_trim", Math.Clamp(Math.Abs(tr) < 0.01f ? 0.01f : tr, -100f, 100f)); return; }
             if (a[2] == "evade")
             {
-                if (now < pg.EvadeReady) { Say(pg, "Manovra evasiva in ricarica."); return; }
-                pg.EvadeReady = now + (long)(k.EvadeCooldown * 1000L * (1f - Math.Clamp(Loot.Bonus(id, "evade_cooldown"), 0f, 0.7f))); Stations.Set(id, "plx_evade", k.EvadeSeconds); Service.Add("pilota.manovre", 1); Stations.LogEvent(id, "Pilota: manovra evasiva"); Say(pg, "Manovra evasiva!"); return;
+                if (Stations.Cool(id, "evade") > 0) { Say(pg, "Manovra evasiva in ricarica."); return; }
+                Stations.StartCool(id, "evade", k.EvadeCooldown * (1f - Math.Clamp(Loot.Bonus(id, "evade_cooldown"), 0f, 0.7f))); Stations.Set(id, "plx_evade", k.EvadeSeconds); Service.Add("pilota.manovre", 1); Stations.LogEvent(id, "Pilota: manovra evasiva"); Say(pg, "Manovra evasiva!"); return;
             }
             if (a[2] == "burn")
             {
-                if (now < pg.BurnReady) { Say(pg, "Spinta d'emergenza in ricarica."); return; }
+                if (Stations.Cool(id, "burn") > 0) { Say(pg, "Spinta d'emergenza in ricarica."); return; }
                 if (Stations.Get(id, "core_lock") > 0) { Say(pg, "Nucleo in arresto di sicurezza."); return; }
-                pg.BurnReady = now + k.BurnCooldown * 1000L; Stations.Set(id, "plx_burn", k.BurnSeconds);
+                Stations.StartCool(id, "burn", k.BurnCooldown); Stations.Set(id, "plx_burn", k.BurnSeconds);
                 Stations.Set(id, "core_stress", Math.Min(100f, Stations.Get(id, "core_stress") + k.BurnCoreStress));
                 Service.Add("pilota.manovre", 1); Say(pg, "Spinta d'emergenza: il nucleo si scalda."); return;
             }
@@ -2733,7 +2754,7 @@ namespace Melchior
                 if (a[3] == "start")
                 {
                     if (pg.RouteAxis >= 0) { Say(pg, "Calcolo già in corso."); return; }
-                    if (now < pg.RouteReady) { Say(pg, "Navigatore in ricalcolo."); return; }
+                    if (Stations.Cool(id, "route") > 0) { Say(pg, "Navigatore in ricalcolo."); return; }
                     pg.RouteAxis = 0; pg.RouteAxisStart = now; pg.RouteShown = false; return;
                 }
                 if (pg.RouteAxis < 0) { Say(pg, "Avvia prima il calcolo."); return; }
@@ -2741,7 +2762,7 @@ namespace Melchior
                 if (++pg.RouteAxis < 3) { pg.RouteAxisStart = now; return; }
                 float avg = (Math.Abs(pg.RouteErr[0]) + Math.Abs(pg.RouteErr[1]) + Math.Abs(pg.RouteErr[2])) / 3f;
                 float q = (float)Math.Round(Math.Clamp(100f * (1f - (avg - 0.03f) * 2.6f), 0f, 100f));
-                pg.RouteAxis = -1; pg.RouteShown = true; pg.RouteReady = now + k.RouteCooldown * 1000L;
+                pg.RouteAxis = -1; pg.RouteShown = true; Stations.StartCool(id, "route", k.RouteCooldown);
                 if (q >= 1f) { Stations.Set(id, "plx_routeq", q); Stations.Set(id, "plx_route", k.RouteSeconds); Service.Add("pilota.rotte", 1); if (q >= 50f) Stations.Initiative(id, Stations.Cfg.Captain.GainPerSuccess); Stations.LogEvent(id, $"Pilota: rotta calcolata al {q:0}%"); Say(pg, $"Rotta calcolata al {q:0}%."); }
                 else Say(pg, "Calcolo fallito: assi fuori tolleranza.");
             }

@@ -41,7 +41,7 @@ namespace Melchior
         static bool Combat() { try { return (int)Stations.Get(Stations.MyShip.ShipID, "drx_phase") == 2; } catch { return false; } }
 
         // ---- incursioni nemiche a bordo
-        sealed class Raid { public int origin; public List<int> members = new(); public float start, nextSab; public int killed; }
+        sealed class Raid { public int origin; public List<int> members = new(); public float start, nextSab; }
         static Raid incoming; static readonly Dictionary<int, float> cooldown = new();
         public static int RaidsRepelled, RaidsLost, Captured;
 
@@ -101,49 +101,73 @@ namespace Melchior
         }
 
         // ---- nostri assalti
-        sealed class Assault { public int target; public float start, nextSab, nextLoot; public int kills, need, loot; public HashSet<int> alive = new(); public bool done; }
+        sealed class Assault { public int target; public float start, nextSab, nextLoot, held; public int kills, need, loot, crew; public HashSet<int> alive = new(), aboard = new(); public bool done; }
         static Assault ours;
+        // Le casse di una nave si svuotano una volta sola, anche ritirandosi e tornando all'assalto; una nave presa non si riprende.
+        static readonly Dictionary<int, int> coffers = new(); static readonly HashSet<int> taken = new();
+        const float HoldSeconds = 30f; // nave senza equipaggio: è nostra dopo averla tenuta per questo tempo
+        internal static int Coffer(int crew) => 600 + 300 * Math.Max(0, crew);
+        internal static bool Won(int kills, int need, float held) => need > 0 ? kills >= need : held >= HoldSeconds;
         public static string Board()
         {
             var me = Stations.MyShip; PLShipInfoBase t = null; try { t = me.TargetShip; } catch { }
             if (t == null) return "Nessun bersaglio agganciato.";
             bool hostile = false; try { hostile = t.HostileShips.Contains(me.ShipID) || me.HostileShips.Contains(t.ShipID) || (t.TargetShip != null && t.TargetShip.ShipID == me.ShipID); } catch { }
+            if (taken.Contains(t.ShipID)) return $"La {Name(t)} è già nostra: non c'è più nessuno da combattere.";
             var (ok, why) = CanTeleport(me, t); if (!ok) return "Abbordaggio impossibile: " + why + ".";
             if (!hostile) { Saga.State.infamia += 2; Wanted.Heat(8); try { me.AddHostileShip(t); t.AddHostileShip(me); } catch { } }
             var crew = CrewOf(t);
-            ours = new Assault { target = t.ShipID, start = Time.time, nextSab = Time.time + 8f, nextLoot = Time.time + 12f, need = Math.Max(2, crew.Count), alive = crew.Select(p => p.GetPlayerID()).ToHashSet() };
+            ours = new Assault { target = t.ShipID, start = Time.time, nextSab = Time.time + 8f, nextLoot = Time.time + 12f, need = crew.Count, crew = crew.Count, alive = crew.Select(p => p.GetPlayerID()).ToHashSet() };
+            coffers.TryAdd(t.ShipID, Coffer(crew.Count));
             try { PLServer.Instance.CaptainSetOrderID(6); } catch { }
-            return $"Squadra d'abbordaggio al teletrasporto: obiettivo la {Name(t)}, {crew.Count} uomini d'equipaggio da neutralizzare." + (hostile ? "" : " Abbordare una nave che non ci attaccava è pirateria.");
+            return $"Squadra d'abbordaggio al teletrasporto: obiettivo la {Name(t)}, " + (crew.Count > 0 ? $"{crew.Count} uomini d'equipaggio da neutralizzare." : "nessuno a bordo: basta tenerla per mezzo minuto.") + (hostile ? "" : " Abbordare una nave che non ci attaccava è pirateria.");
         }
         public static string Recall()
         {
             var me = Stations.MyShip; try { PLServer.Instance.CaptainSetOrderID(3); } catch { }
-            int n = 0; foreach (var p in CrewOf(me)) if ((p.SubHubID & 0x7FFFFFFF) != SubHubOf(me) && Send(p, me)) n++;
+            int n = Home(ours == null ? null : PLEncounterManager.Instance.GetShipFromID(ours.target));
             ours = null; return n > 0 ? $"Squadra richiamata: {n} rientrano." : "Squadra richiamata ai posti di combattimento.";
+        }
+        // I bot rientrano da dovunque siano; i giocatori solo se sono sulla nave abbordata (chi è su un pianeta ci resta).
+        static int Home(PLShipInfoBase from)
+        {
+            var me = Stations.MyShip; int home = SubHubOf(me), sub = SubHubOf(from), n = 0;
+            foreach (var p in OurCrew()) if (!On(p, home) && (p.IsBot || On(p, sub)) && Send(p, me)) n++;
+            return n;
         }
         static void Ours(float now)
         {
             var a = ours; if (a == null || a.done) return; var me = Stations.MyShip;
             var t = PLEncounterManager.Instance.GetShipFromID(a.target);
-            var team = CrewOf(me); int tsub = SubHubOf(t);
-            var aboard = team.Where(p => (p.SubHubID & 0x7FFFFFFF) == tsub).ToList();
+            bool warp = false; try { warp = me.InWarp; } catch { }
+            if (warp) { ours = null; return; } // il salto chiude l'assalto: il bersaglio è rimasto indietro, non è esploso
+            var team = OurCrew(); int tsub = SubHubOf(t);
+            var aboard = team.Where(p => On(p, tsub)).ToList();
             if (t == null || t.HasBeenDestroyed)
             {
-                if (aboard.Count > 0) { Morale.Change(-5, null); foreach (var p in aboard) { var o = Saga.State.officers.FirstOrDefault(x => x.alive && x.cls == p.GetClassID()); if (o != null) Officers.Wound(o, 3); } }
-                Director.Notify("ABBORDAGGIO", aboard.Count > 0 ? "La nave è esplosa con la nostra squadra ancora a bordo: i teletrasporti d'emergenza ne salvano la pelle, ma tornano feriti." : "Il bersaglio è stato distrutto: abbordaggio concluso.");
+                bool lost = a.aboard.Count > 0;
+                if (lost) { Morale.Change(-5, null); foreach (var p in a.aboard.Select(ById).Where(p => p != null && p.IsBot)) { var o = Saga.State.officers.FirstOrDefault(x => x.alive && x.cls == p.GetClassID()); if (o != null) Officers.Wound(o, 3); } }
+                Director.Notify("ABBORDAGGIO", lost ? "La nave è esplosa con la nostra squadra ancora a bordo: i teletrasporti d'emergenza ne salvano la pelle, ma tornano feriti." : "Il bersaglio è stato distrutto: abbordaggio concluso.");
                 ours = null; return;
             }
             // abbattimenti: chi dell'equipaggio nemico muore mentre siamo a bordo
             foreach (var id in a.alive.ToList()) { var p = ById(id); if (!Alive(p)) { a.alive.Remove(id); if (aboard.Count > 0) a.kills++; } }
             foreach (var p in CrewOf(t)) if (Alive(p)) a.alive.Add(p.GetPlayerID());
             // feriti della nostra squadra
-            foreach (var p in team) if (!Alive(p) && p.IsBot) { var o = Saga.State.officers.FirstOrDefault(x => x.alive && x.cls == p.GetClassID() && x.injuredUntil <= Obscured.Jumps()); if (o != null && now - a.start > 5f) { Officers.Wound(o, 2); Stations.LogEvent(me.ShipID, $"Abbordaggio: {o.first} {o.last} ferito, riportato a bordo"); } }
-            if (aboard.Count == 0) return;
+            foreach (var p in a.aboard.Select(ById)) if (p != null && !Alive(p) && p.IsBot) { var o = Saga.State.officers.FirstOrDefault(x => x.alive && x.cls == p.GetClassID() && x.injuredUntil <= Obscured.Jumps()); if (o != null && now - a.start > 5f) { Officers.Wound(o, 2); Stations.LogEvent(me.ShipID, $"Abbordaggio: {o.first} {o.last} ferito, riportato a bordo"); } }
+            a.aboard = aboard.Select(p => p.GetPlayerID()).ToHashSet();
+            if (aboard.Count == 0) { a.held = 0; return; }
+            a.held += 1f;
             if (now >= a.nextSab) { a.nextSab = now + 6f; foreach (var _ in aboard) { var sy = Stations.SysIds[rng.Next(Stations.SysIds.Length)]; Stations.Set(t.ShipID, "dmx_" + sy, Math.Min(95f, Stations.Get(t.ShipID, "dmx_" + sy) + 8f + 3f * Talents.Ours("arrembaggio"))); } }
-            if (now >= a.nextLoot) { a.nextLoot = now + 10f; int cr = (int)(aboard.Count * (40 + rng.Next(80)) * Talents.Mul("arrembaggio", 0.3f) * (1f + Loot.Mine("arrembaggio"))); a.loot += cr; try { PLServer.Instance.CurrentCrewCredits += cr; } catch { } }
-            if (a.kills >= a.need)
+            if (now >= a.nextLoot)
             {
-                a.done = true; Captured++; Feats.Capture();
+                a.nextLoot = now + 10f; int cr = (int)(aboard.Count * (40 + rng.Next(80)) * Talents.Mul("arrembaggio", 0.3f) * (1f + Loot.Mine("arrembaggio")));
+                int left = coffers.TryGetValue(t.ShipID, out var c0) ? c0 : 0; cr = Math.Min(cr, left);
+                if (cr > 0) { coffers[t.ShipID] = left - cr; a.loot += cr; try { PLServer.Instance.CurrentCrewCredits += cr; } catch { } if (left == cr) Stations.LogEvent(me.ShipID, $"Abbordaggio: le casse della {Name(t)} sono vuote"); }
+            }
+            if (Won(a.kills, a.need, a.held))
+            {
+                a.done = true; taken.Add(t.ShipID); Captured++; Feats.Capture();
                 Director.Notify("NAVE CATTURATA", $"L'equipaggio della {Name(t)} è stato neutralizzato: la nave è nostra. Bottino dalle casse: {a.loot} crediti.");
                 Officers.Credit(3, 3); Competitors.Renown(15); Morale.Change(4, null);
                 Queue("nave_catturata", t.ShipID.ToString());
@@ -151,7 +175,7 @@ namespace Melchior
         }
         // Se c'è già un incontro aperto, questo aspetta il suo turno.
         static void Queue(string id, string arg) { if (!Encounters.Start(id, true, null, "", arg)) Saga.Later("incontro", 0, 0, id, arg); }
-        public static void Release(PLShipInfoBase t) { ours = null; try { PLServer.Instance.CaptainSetOrderID(3); } catch { } var me = Stations.MyShip; foreach (var p in CrewOf(me)) if ((p.SubHubID & 0x7FFFFFFF) != SubHubOf(me)) Send(p, me); }
+        public static void Release(PLShipInfoBase t) { ours = null; try { PLServer.Instance.CaptainSetOrderID(3); } catch { } Home(t); }
 
         // ---- predoni contro mercanti (traffico): stesse regole
         public static bool Pirates(PLShipInfoBase raider, PLShipInfoBase victim)
@@ -160,13 +184,9 @@ namespace Melchior
             var crew = CrewOf(raider).Where(p => (p.SubHubID & 0x7FFFFFFF) == SubHubOf(raider)).Take(2).ToList(); if (crew.Count == 0) return false;
             int n = crew.Count(p => Send(p, victim)); return n > 0;
         }
-        public static bool Overrun(PLShipInfoBase victim)
-        {
-            int sub = SubHubOf(victim); if (sub < 0) return false;
-            var aboard = AboardOf(victim); if (aboard.Count == 0) return false;
-            int own = aboard.Count(p => p.StartingShip != null && p.StartingShip.ShipID == victim.ShipID);
-            return own == 0;
-        }
+        // La nave è presa quando a bordo restano solo gli assalitori: se c'è ancora chi la difende (il suo equipaggio o noi) si combatte.
+        public static bool Overrun(PLShipInfoBase victim, ICollection<int> raiders) => OnlyRaiders(AboardOf(victim).Select(p => p.StartingShip?.ShipID ?? -1), raiders);
+        internal static bool OnlyRaiders(IEnumerable<int> shipsAboard, ICollection<int> raiders) { var l = shipsAboard.ToList(); return l.Count > 0 && l.All(raiders.Contains); }
 
         static float nextTick;
         public static void Tick()
@@ -182,7 +202,7 @@ namespace Melchior
             if (!Host) return GalaxyView.Current?.boarding ?? "";
             var me = Stations.MyShip; var bits = new List<string>();
             if (incoming != null) { int sub = SubHubOf(me); int n = incoming.members.Select(ById).Count(p => Alive(p) && (p.SubHubID & 0x7FFFFFFF) == sub); bits.Add($"[FF8A7A]INTRUSI A BORDO {n}[-]"); }
-            if (ours != null && !ours.done) { var t = PLEncounterManager.Instance.GetShipFromID(ours.target); int tsub = SubHubOf(t); int n = CrewOf(me).Count(p => (p.SubHubID & 0x7FFFFFFF) == tsub); bits.Add($"[F2A65A]abbordaggio: {n} a bordo, nemici abbattuti {ours.kills}/{ours.need}[-]"); }
+            if (ours != null && !ours.done) { var t = PLEncounterManager.Instance.GetShipFromID(ours.target); int tsub = SubHubOf(t); int n = OurCrew().Count(p => On(p, tsub)); bits.Add($"[F2A65A]abbordaggio: {n} a bordo, " + (ours.need > 0 ? $"nemici abbattuti {ours.kills}/{ours.need}[-]" : $"nave tenuta da {ours.held:0}/{HoldSeconds:0} s[-]")); }
             return string.Join("  ", bits);
         }
         public static string Status()

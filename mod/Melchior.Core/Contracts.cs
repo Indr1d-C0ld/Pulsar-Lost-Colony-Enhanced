@@ -39,7 +39,7 @@ namespace Melchior
             foreach (var f in Diplomacy.F) // le fazioni della galassia (niente infetti); chi vi considera nemici non vi offre lavoro
             {
                 if (Factions.Level(f) < -1) continue;
-                string color = "#F2A65A"; try { color = "#" + UnityEngine.ColorUtility.ToHtmlStringRGB(PLGlobal.Instance.Galaxy.GetFactionColorForID(f)); } catch { }
+                string color = "#F2A65A"; try { color = Places.FactionColor(f); } catch { }
                 list.Add((GalaxyWar.Name(f), color));
             }
             list.AddRange(Independents);
@@ -73,6 +73,8 @@ namespace Melchior
                 foreach (var o in b) if (o.kind == "taglia") { var f = Nemesis.Find(o.target); if (f != null && f.sector != o.sector) { o.sector = f.sector; o.desc = BountyDesc(f); changed = true; } }
                 if (j != lastJumps || b.Count == 0)
                 {
+                    // i carichi per un posto dove siamo già (o quasi) li prende qualcun altro: niente consegne senza viaggio
+                    if (b.RemoveAll(TooClose) > 0) changed = true;
                     lastJumps = j; float p = Director.Power(Stations.MyShip, out _, out _);
                     while (b.Count(o => !o.urgent) < Size - 1 && b.Count < Size)
                     {
@@ -99,6 +101,8 @@ namespace Melchior
             }
             catch (Exception e) { Plugin.L.LogWarning("Bacheca: " + e.Message); nextTick = now + 15000; }
         }
+
+        static bool TooClose(ContractOffer o) => o.kind is "trasporto" or "contrabbando" or "ambasciata" && Market.Within(PLServer.GetCurrentSector(), o.crisis == "base" ? 0 : 1).Contains(o.sector);
 
         static void Send(string msg)
         {
@@ -147,6 +151,7 @@ namespace Melchior
             if (op == "rifiuta") { b.Remove(o); Saga.MarkDirty(); lastSent = ""; Stations.Announce("BACHECA", $"Offerta di {o.issuer} rifiutata."); return; }
             if (op != "accetta") return;
             if (Missions.AnyActive() || Saga.State.contract != null) { Stations.Announce("BACHECA", "C'è già un incarico in corso: portalo a termine o abbandonalo."); return; }
+            if (TooClose(o)) { b.Remove(o); Saga.MarkDirty(); lastSent = ""; Stations.Announce("BACHECA", $"Troppo tardi: la destinazione è a un passo, {o.issuer} ha già fatto da sé."); return; }
             if (o.kind == "covo")
             {
                 b.Remove(o); Saga.State.contract = o; Saga.MarkDirty(); lastSent = "";
@@ -293,7 +298,7 @@ namespace Melchior
         // Rifornimenti per una nostra base con le scorte basse: un trasporto speciale.
         static ContractOffer SupplyOffer()
         {
-            var bs = Bases.NeedsSupply(); if (bs == null) return null; int d = Nemesis.JumpsTo(bs.sector); if (d > 10) return null;
+            var bs = Bases.NeedsSupply(); if (bs == null) return null; int d = Nemesis.JumpsTo(bs.sector); if (d < 1 || d > 10) return null;
             return new ContractOffer
             {
                 id = rng.Next(1, int.MaxValue), kind = "trasporto", crisis = "base", target = "rifornimenti per la base", sector = bs.sector, tier = 0, issuer = "Gilda dei Mercanti", color = "#FFD75E",
@@ -309,7 +314,7 @@ namespace Melchior
         {
             var cur = PLServer.GetCurrentSector(); if (cur == null) return null;
             var near = Near(cur); if (near.Count == 0) return null;
-            var ports = near.Where(x => x.s.VisualIndication != ESectorVisualIndication.NONE).ToList(); var pool = ports.Count > 0 && rng.NextDouble() < 0.75 ? ports : near;
+            var ports = near.Where(x => Places.IsPort(x.s)).ToList(); var pool = ports.Count > 0 && rng.NextDouble() < 0.75 ? ports : near;
             var pk = pool[rng.Next(pool.Count)]; var dest = pk.s; int d = pk.d;
             int tier = Math.Clamp((int)(power / 4f), 0, 4); int df = dest.MySPI.Faction;
             (string name, string color) who = contraband ? ("Un intermediario anonimo", "#8B90A0") : df >= 0 && df != 4 && Array.IndexOf(GalaxyWar.Factions, df) >= 0 && Factions.Level(df) >= -1 && rng.NextDouble() < 0.6 ? Issuers().FirstOrDefault(x => x.name == GalaxyWar.Name(df)) : ("Gilda dei Mercanti", "#FFD75E");

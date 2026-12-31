@@ -276,6 +276,7 @@ namespace Melchior
         }
         static void EscortArrival(PLSectorInfo cur)
         {
+            escortId = -1; escortRaidAt = escortPayAt = -1f;
             var e = Esc; if (e == null) return;
             if (Obscured.Jumps() > e.until) { Fail(e, $"Il «{e.ship}» ha perso le nostre tracce e ha proseguito da solo. Niente compenso."); return; }
             var (type, fac, _) = Shape(e.job, cur);
@@ -306,7 +307,7 @@ namespace Melchior
                 Esc = null; escortId = -1;
             }
         }
-        static void Fail(EscortState e, string text) { Director.Notify("SCORTA FALLITA", text); var f = Friends.FirstOrDefault(x => x.ship == e.ship); if (f != null) f.favor -= 1; Esc = null; escortId = -1; escortRaidAt = -1f; }
+        static void Fail(EscortState e, string text) { Director.Notify("SCORTA FALLITA", text); var f = Friends.FirstOrDefault(x => x.ship == e.ship); if (f != null) f.favor -= 1; Esc = null; escortId = -1; escortRaidAt = escortPayAt = -1f; }
 
         // ---- alleati in battaglia: pattuglie amiche, capitani amici che raccolgono il nostro SOS, sentinelle delle basi
         static readonly HashSet<int> joined = new(); static float nextHelp; static int helpJump = -100; static bool guardsUp, forceHelp;
@@ -533,7 +534,7 @@ namespace Melchior
                     {
                         foreach (var rid in inc.raiders) { var rs = Ship(rid); if (rs != null && Boarding.Pirates(rs, vs)) { inc.boarded = true; inc.boardedAt = Time.time; Stations.LogEvent(Stations.MyShip.ShipID, $"«{vn}»: ci stanno abbordando! Si combatte nei corridoi!"); break; } }
                     }
-                    if (vs != null && inc.boarded && Time.time - inc.boardedAt > 20f && Boarding.Overrun(vs))
+                    if (vs != null && inc.boarded && Time.time - inc.boardedAt > 20f && Boarding.Overrun(vs, inc.raiders))
                     {
                         inc.done = true; Lost++;
                         News.Post("commercio", $"Il «{vn}» è stato preso all'arrembaggio dai predoni nel settore {Places.Of(Cur()?.ID ?? -1)}" + (weHelped ? ", nonostante il nostro intervento." : "."));
@@ -612,6 +613,7 @@ namespace Melchior
                     for (int i = 0; i < first; i++) Arrive(Weighted(jobs), i > 0);
                     return;
                 }
+                EscortTick(now); // prima di togliere le navi distrutte dall'elenco, e anche nei settori tranquilli
                 if (nextArrival == float.MaxValue) return;
                 Feats.Crowd(npcs.Count(x => !x.eventShip));
                 npcs.RemoveAll(n => Ship(n.id) == null && !incidents.Any(x => !x.done && (x.victim == n.id || x.raiders.Contains(n.id) || x.sideA == n.id || x.sideB == n.id)));
@@ -647,12 +649,19 @@ namespace Melchior
                     if (EnemyOnFront(cur, Faction(cur)) >= 0 && rng.NextDouble() < 0.45) StartSkirmish();
                     else if (rng.NextDouble() < pirates) StartRaid();
                 }
-                Patrols(now); EscortTick(now); Allies(now);
+                Patrols(now); Allies(now);
                 Resolve();
             }
             catch (Exception e) { Plugin.L.LogWarning("Traffico: " + e.Message); }
         }
 
+        // Per i client, che non hanno l'elenco del traffico: chi non ci è ostile e chi è dalla nostra parte (viaggia nel riepilogo).
+        public static (List<int> civil, List<int> allies) Friendly()
+        {
+            var civil = new List<int>(); var allies = new List<int>(); var me = Stations.MyShip;
+            foreach (var n in npcs) { var s = Ship(n.id); if (s == null) continue; if (IsAlly(s)) allies.Add(n.id); else if (Peaceful(s, me)) civil.Add(n.id); }
+            return (civil, allies);
+        }
         // Le navi del traffico sono nemiche solo se ce l'hanno con noi.
         // alleati del momento: navi accorse in nostro aiuto, sentinelle delle basi, la nave che scortiamo
         public static string JobOf(int shipId) => npcs.FirstOrDefault(x => x.id == shipId)?.job ?? "";

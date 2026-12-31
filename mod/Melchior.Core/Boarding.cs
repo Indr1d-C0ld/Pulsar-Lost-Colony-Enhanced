@@ -32,6 +32,9 @@ namespace Melchior
             catch { }
             return l;
         }
+        // Il nostro equipaggio al completo, giocatori compresi: a bordo del bersaglio contano tutti, non solo i bot.
+        static List<PLPlayer> OurCrew() => CrewOf(Stations.MyShip, false);
+        static bool On(PLPlayer p, int sub) { try { return sub >= 0 && (p.SubHubID & 0x7FFFFFFF) == sub; } catch { return false; } }
         public static List<PLPlayer> AboardOf(PLShipInfoBase ship)
         {
             var l = new List<PLPlayer>(); int sub = SubHubOf(ship); if (sub < 0) return l;
@@ -63,7 +66,7 @@ namespace Melchior
         public static string TestOut(int enemyId)
         {
             var e = PLEncounterManager.Instance.GetShipFromID(enemyId); var me = Stations.MyShip; if (e == null || me == null) return "nave non trovata";
-            var ours = CrewOf(me).Where(p => p.GetClassID() != 1).ToList(); int ok = ours.Count(p => Send(p, e));
+            var ours = OurCrew().Where(p => p.GetClassID() is not (0 or 1)).ToList(); int ok = ours.Count(p => Send(p, e));
             return $"{ok}/{ours.Count} dei nostri mandati sulla nave {enemyId} (interno {SubHubOf(e)})";
         }
         public static string TestHome()

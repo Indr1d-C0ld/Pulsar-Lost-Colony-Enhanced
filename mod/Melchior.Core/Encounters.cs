@@ -29,7 +29,7 @@ namespace Melchior
         }
         sealed class Out { public double w = 1; public Func<Ctx, string> run; }
         sealed class Choice { public string label = "", req = "", hint = "", tone = ""; public int cost; public Out[] outs = Array.Empty<Out>(); }
-        sealed class Def { public string id = "", title = ""; public double weight = 1; public bool portOnly, onboard; public Func<Ctx, bool> when = _ => true; public Action<Ctx> setup = _ => { }; public Func<Ctx, string> text; public Func<Ctx, Choice[]> choices; }
+        sealed class Def { public string id = "", title = ""; public double weight = 1; public bool portOnly, onboard; public Func<Ctx, int> auto; public Func<Ctx, bool> when = _ => true; public Action<Ctx> setup = _ => { }; public Func<Ctx, string> text; public Func<Ctx, Choice[]> choices; }
 
         static readonly System.Random rng = new();
         static readonly JsonSerializerOptions json = new() { IncludeFields = true };
@@ -173,7 +173,7 @@ namespace Melchior
             },
             new Def
             {
-                id = "ispezione", title = "Ispezione di fazione", weight = 1.1,
+                id = "ispezione", auto = _ => 0, title = "Ispezione di fazione", weight = 1.1,
                 when = c => c.fac >= 0 && c.fac != 4 && Factions.Level(c.fac) <= 1,
                 text = c => $"Una nave della {c.fname} ci intima l'alt: «Ispezione di routine. Abbassate gli scudi e preparatevi all'abbordaggio.» Nella stiva abbiamo pezzi di provenienza non sempre limpida.",
                 choices = c => new[]
@@ -449,7 +449,7 @@ namespace Melchior
             // ---- carico a bordo
             new Def
             {
-                id = "ispezione_carico", title = "Controllo doganale", weight = 3, when = c => Contracts.Carrying("contrabbando") && !Calling.Is("franco") && rng.NextDouble() < Shipyard.Less("stiva") * (1 - 0.15 * Talents.Ours("contrabbandiere")) * Math.Max(0.1, 1 - global::Melchior.Loot.Mine("dogane") + global::Melchior.Loot.Mine("rumore")) / Calling.Bonus("commercio") && c.fac >= 0 && c.fac != 4 && Factions.Level(c.fac) <= 1,
+                id = "ispezione_carico", auto = _ => 0, title = "Controllo doganale", weight = 3, when = c => Contracts.Carrying("contrabbando") && !Calling.Is("franco") && rng.NextDouble() < Shipyard.Less("stiva") * (1 - 0.15 * Talents.Ours("contrabbandiere")) * Math.Max(0.1, 1 - global::Melchior.Loot.Mine("dogane") + global::Melchior.Loot.Mine("rumore")) / Calling.Bonus("commercio") && c.fac >= 0 && c.fac != 4 && Factions.Level(c.fac) <= 1,
                 text = c => $"Un cutter della dogana della {c.fname} ci aggancia con il raggio traente: «Controllo del carico. Aprite la stiva.» Nella stiva c'è {Saga.State.contract?.target}.",
                 choices = c => new[]
                 {
@@ -499,7 +499,7 @@ namespace Melchior
             },
             new Def
             {
-                id = "ufficiale_offerta", title = "Un'offerta d'ingaggio", weight = 0.7, when = c => c.off != null && c.off.rank >= 1,
+                id = "ufficiale_offerta", auto = _ => -1, title = "Un'offerta d'ingaggio", weight = 0.7, when = c => c.off != null && c.off.rank >= 1,
                 text = c => $"Un mercantile di passaggio trasmette un'offerta privata a {Officers.Full(c.off)}, {Officers.At(c.off.cls)}: il doppio della paga e il comando di una nave tutta sua. L'ufficiale viene a parlarne con il capitano.",
                 choices = c => new[]
                 {
@@ -523,7 +523,7 @@ namespace Melchior
             // ---- campagne delle fazioni
             new Def
             {
-                id = "campagna", title = "Una convocazione", weight = 2, when = c => Campaigns.Candidate() >= 0,
+                id = "campagna", auto = _ => -1, title = "Una convocazione", weight = 2, when = c => Campaigns.Candidate() >= 0,
                 setup = c => c.v["f"] = Campaigns.Candidate().ToString(),
                 text = c => Campaigns.Stories[int.Parse(c.v["f"])].brief + $" «{Campaigns.Stories[int.Parse(c.v["f"])].title}» è un incarico in tre atti, e chi lo porta a termine riceve la più alta onorificenza della {GalaxyWar.Name(int.Parse(c.v["f"]))}.",
                 choices = c => new[]
@@ -535,7 +535,7 @@ namespace Melchior
             },
             new Def
             {
-                id = "campagna_dilemma", title = "Il secondo atto", weight = 0,
+                id = "campagna_dilemma", auto = c => c.v["argf"] is "2" or "5" ? 1 : 0, title = "Il secondo atto", weight = 0,
                 text = c => Campaigns.Stories.TryGetValue(int.Parse(c.v["argf"]), out var st) ? st.dilemma : "",
                 choices = c =>
                 {
@@ -899,13 +899,13 @@ namespace Melchior
             {
                 id = "nave_catturata", title = "Una nave catturata", weight = 0, when = c => EnemyAI.Ship(c.v["arg"]) != null,
                 setup = c => { var s = EnemyAI.Ship(c.v["arg"]); c.v["nave"] = s == null ? "la nave" : "la «" + (string)s.ShipName + "»"; c.v["hull"] = (s == null ? 1000 : (int)s.MyStats.HullMax).ToString(); },
-                text = c => $"La squadra d'abbordaggio ha il controllo di {c.v["nave"]}: plancia occupata, equipaggio disarmato. Che ne facciamo?",
+                text = c => $"La squadra d'abbordaggio ha preso {c.v["nave"]}: plancia occupata, equipaggio disarmato. Che ne facciamo?",
                 choices = c => new[]
                 {
-                    C("Smontarla e vendere i pezzi", "", O(1, x => { var s = EnemyAI.Ship(x.v["arg"]); int cr = 800 + int.Parse(x.v["hull"]); Cr(x, cr); var got = global::Melchior.Loot.Grant(Stations.MyShip, 2, 4, "nave catturata"); if (s != null) { EnemyAI.Scuttle(s); Boarding.Release(s); } return "I tecnici smontano tutto quello che si può svitare." + (got != null ? $" Tra i pezzi c'è {got.Name}." : ""); })),
-                    C("Svuotarne la stiva", "", O(1, x => { var s = EnemyAI.Ship(x.v["arg"]); var g = Market.Goods[rng.Next(Market.Goods.Length)]; int n = Market.Add(g.id, 5 + rng.Next(6)); Cr(x, 300 + rng.Next(500)); if (s != null) { EnemyAI.Scuttle(s); Boarding.Release(s); } return n > 0 ? $"Nella stiva c'erano {n} casse di {Market.Low(g.name)}: ora sono nostre." : "La stiva era piena, ma la nostra pure: prendiamo solo la cassa di bordo."; })),
-                    C("Cercare prigionieri a bordo", "onore", O(0.45, x => { var s = EnemyAI.Ship(x.v["arg"]); Fame(x, 2, 0); Morale.Change(4, null); News.Post("flotta", $"La «{Ship()}» ha liberato dei prigionieri tenuti a bordo di {x.v["nave"]}."); if (s != null) { EnemyAI.Scuttle(s); Boarding.Release(s); } return "Nella cella di poppa ci sono coloni rapiti. Piangono, ringraziano, salgono a bordo: li porteremo al primo porto."; }), O(0.55, x => { var s = EnemyAI.Ship(x.v["arg"]); Cr(x, 300); if (s != null) { EnemyAI.Scuttle(s); Boarding.Release(s); } return "Nessun prigioniero: solo celle vuote e una cassa dimenticata."; })),
-                    C("Consegnarla alla fazione del settore", "", O(1, x => { var s = EnemyAI.Ship(x.v["arg"]); if (x.fac >= 0 && x.fac != 4) Rep(x, x.fac, 3); Cr(x, 700); if (s != null) { EnemyAI.Scuttle(s); Boarding.Release(s); } return x.fac >= 0 && x.fac != 4 ? $"La {x.fname} ringrazia e manda un rimorchiatore. Ci pagano il disturbo." : "Nessuna fazione la reclama: la lasciamo alla deriva con un segnale d'avviso."; })),
+                    C("Smontarla e vendere i pezzi", "", O(1, x => { var s = EnemyAI.Ship(x.v["arg"]); int cr = 800 + int.Parse(x.v["hull"]); Cr(x, cr); var got = global::Melchior.Loot.Grant(Stations.MyShip, 2, 4, "nave catturata"); if (s != null) { Boarding.Release(s); EnemyAI.Scuttle(s); } return "I tecnici smontano tutto quello che si può svitare." + (got != null ? $" Tra i pezzi c'è {got.Name}." : ""); })),
+                    C("Svuotarne la stiva", "", O(1, x => { var s = EnemyAI.Ship(x.v["arg"]); var g = Market.Goods[rng.Next(Market.Goods.Length)]; int n = Market.Add(g.id, 5 + rng.Next(6)); Cr(x, 300 + rng.Next(500)); if (s != null) { Boarding.Release(s); EnemyAI.Scuttle(s); } return n > 0 ? $"Nella stiva c'erano {n} casse di {Market.Low(g.name)}: ora sono nostre." : "La stiva era piena, ma la nostra pure: prendiamo solo la cassa di bordo."; })),
+                    C("Cercare prigionieri a bordo", "onore", O(0.45, x => { var s = EnemyAI.Ship(x.v["arg"]); Fame(x, 2, 0); Morale.Change(4, null); News.Post("flotta", $"La «{Ship()}» ha liberato dei prigionieri tenuti a bordo di {x.v["nave"]}."); if (s != null) { Boarding.Release(s); EnemyAI.Scuttle(s); } return "Nella cella di poppa ci sono coloni rapiti. Piangono, ringraziano, salgono a bordo: li porteremo al primo porto."; }), O(0.55, x => { var s = EnemyAI.Ship(x.v["arg"]); Cr(x, 300); if (s != null) { Boarding.Release(s); EnemyAI.Scuttle(s); } return "Nessun prigioniero: solo celle vuote e una cassa dimenticata."; })),
+                    C("Consegnarla alla fazione del settore", "", O(1, x => { var s = EnemyAI.Ship(x.v["arg"]); if (x.fac >= 0 && x.fac != 4) Rep(x, x.fac, 3); Cr(x, 700); if (s != null) { Boarding.Release(s); EnemyAI.Scuttle(s); } return x.fac >= 0 && x.fac != 4 ? $"La {x.fname} ringrazia e manda un rimorchiatore. Ci pagano il disturbo." : "Nessuna fazione la reclama: la lasciamo alla deriva con un segnale d'avviso."; })),
                 },
             },
             new Def
@@ -922,7 +922,7 @@ namespace Melchior
             // ---- merci in stiva (borsa delle merci)
             new Def
             {
-                id = "ispezione_merci", title = "Ispezione delle merci", weight = 2.5, when = c => Market.Contraband() && !Calling.Is("franco") && c.fac >= 0 && c.fac != 1 && c.fac != 4 && Factions.Level(c.fac) <= 1 && rng.NextDouble() < Shipyard.Less("stiva") * (1 - 0.15 * Talents.Ours("contrabbandiere")) * Math.Max(0.1, 1 - global::Melchior.Loot.Mine("dogane") + global::Melchior.Loot.Mine("rumore")),
+                id = "ispezione_merci", auto = _ => 0, title = "Ispezione delle merci", weight = 2.5, when = c => Market.Contraband() && !Calling.Is("franco") && c.fac >= 0 && c.fac != 1 && c.fac != 4 && Factions.Level(c.fac) <= 1 && rng.NextDouble() < Shipyard.Less("stiva") * (1 - 0.15 * Talents.Ours("contrabbandiere")) * Math.Max(0.1, 1 - global::Melchior.Loot.Mine("dogane") + global::Melchior.Loot.Mine("rumore")),
                 text = c => $"Un cutter della {c.fname} ci affianca: «Ispezione delle merci. Risultano a bordo carichi non dichiarati.» In stiva ci sono armi o reliquie che qui sono proibite.",
                 choices = c => new[]
                 {
@@ -1027,7 +1027,7 @@ namespace Melchior
             // ---- regole della galassia (una volta, all'inizio)
             new Def
             {
-                id = "regole", title = "Che tipo di viaggio?", weight = 0, onboard = true, when = c => Saga.State.rules.Length == 0,
+                id = "regole", auto = _ => 1, title = "Che tipo di viaggio?", weight = 0, onboard = true, when = c => Saga.State.rules.Length == 0,
                 text = c => "Il primo salto è fatto. Prima di addentrarsi nella galassia, il capitano decide che tipo di viaggio sarà. (Si potrà cambiare idea solo da una nuova galassia.)",
                 choices = c => new[]
                 {
@@ -1580,11 +1580,42 @@ namespace Melchior
         // Capitano automatico (o nessun capitano umano): sceglie fra le opzioni possibili, con un debole per l'onore.
         static int BotPick()
         {
-            var idx = Enumerable.Range(0, curChoices.Length).Where(i => Check(ctx, curChoices[i]).ok).ToList(); if (idx.Count == 0) return curChoices.Length - 1;
+            var idx = Enumerable.Range(0, curChoices.Length).Where(i => Check(ctx, curChoices[i]).ok).ToList(); if (idx.Count == 0) return -1;
             double W(int i) => (curChoices[i].req.Contains('+') ? 2.5 : curChoices[i].req is "scienza" or "armi" or "ingegneria" or "pilota" ? 2.0 : 1.0) * (curChoices[i].tone == "infamia" ? (Saga.State.infamia > Saga.State.onore ? 1.2 : 0.3) : curChoices[i].tone == "onore" ? 1.4 : 1.0);
             double tot = idx.Sum(W), r = rng.NextDouble() * tot; foreach (var i in idx) { r -= W(i); if (r <= 0) return i; }
             return idx[^1];
         }
+        // Che cosa succede se nessuno risponde: la scelta indicata dall'incontro (-1: si lascia cadere), altrimenti l'ultima che
+        // non chiede requisiti, crediti o cattive azioni. Mai un'opzione che adesso non si può scegliere.
+        static int Fallback() => Default(curChoices.Select(c => (c.req.Length > 0, c.cost > 0, c.tone == "infamia", Check(ctx, c).ok)).ToArray(), cur.auto?.Invoke(ctx));
+        internal static int Default((bool req, bool cost, bool bad, bool ok)[] cs, int? auto)
+        {
+            if (auto is int a && (a < 0 || (a < cs.Length && cs[a].ok))) return a;
+            for (int i = cs.Length - 1; i >= 0; i--) if (cs[i].ok && !cs[i].req && !cs[i].cost && !cs[i].bad) return i;
+            for (int i = cs.Length - 1; i >= 0; i--) if (cs[i].ok && !cs[i].cost && !cs[i].bad) return i;
+            return -1;
+        }
+        static void Settle(int i, string who)
+        {
+            if (i >= 0 && Check(ctx, curChoices[i]).ok) { Choose(i, who); return; }
+            Director.Notify(cur.title.ToUpperInvariant(), "Nessuna decisione: l'occasione sfuma."); Drop();
+        }
+        // Il salto lascia indietro l'incontro. Quelli che seguono una storia, non un luogo, si ripresentano più avanti.
+        static readonly HashSet<string> Follow = new() { "campagna_dilemma", "debito_2", "debito_3", "erede_2", "erede_3", "fantasma_2", "fantasma_3", "seguito_asilo", "seguito_profughi", "seguito_contrabbando", "seguito_concorrente", "ammutinamento", "indagine", "taglia_capitano", "vendetta", "prigioniero", "prigioniero_incursore" };
+        static void LeaveBehind()
+        {
+            var d = cur; Plugin.L.LogInfo($"[incontri] {d.id} lasciato indietro col salto");
+            if (Follow.Contains(d.id)) Saga.Later("incontro", 1, 1, d.id, ctx.v["arg"], int.Parse(ctx.v["argf"]));
+            Drop();
+        }
+        // Chiude l'incontro senza una scelta e libera chi lo aveva aperto.
+        static void Drop()
+        {
+            var d = cur; cur = null; ctx = null; curChoices = null; lastSent = "";
+            Derelicts.Pending = null; Leaders.Pending = null; Lives.Pending = null; Market.Deal = null; global::Melchior.Ports.Offered = null; Passengers.Focus = null; Passengers.TransferKind = ""; Mysteries.PendingDig = null;
+            if (d.id.StartsWith("indagine_") && Mysteries.Pending != null) { Mysteries.Pending.reached = false; Mysteries.Pending = null; Saga.MarkDirty(); } // il sito si può visitare di nuovo
+        }
+        public static bool IsOpen(string id) => cur != null && cur.id == id;
         static bool HumanCaptain() { try { var p = PLServer.Instance.GetCachedFriendlyPlayerOfClass(0, Stations.MyShip); return p != null && !p.IsBot; } catch { return false; } }
 
         public static void Tick()
@@ -1596,9 +1627,9 @@ namespace Melchior
                 float now = UnityEngine.Time.time;
                 if (cur != null)
                 {
-                    if (!HumanCaptain() && now >= botAt) Choose(cur.id == "regole" ? 1 : BotPick(), "Il capitano automatico");
-                    else if (now >= deadline) Choose(curChoices.Length - 1, "Nessuna risposta dalla plancia, si procede");
-                    else if (Stations.MyShip.InWarp) { Plugin.L.LogInfo("[incontri] lasciato indietro col salto"); cur = null; lastSent = ""; }
+                    if (Stations.MyShip.InWarp) LeaveBehind();
+                    else if (!HumanCaptain() && now >= botAt) Settle(cur.id == "regole" ? 1 : BotPick(), "Il capitano automatico");
+                    else if (now >= deadline) Settle(Fallback(), "Nessuna risposta dalla plancia, si procede");
                 }
                 // all'arrivo in un settore nuovo, ogni tanto succede qualcosa
                 int j = Obscured.Jumps();

@@ -52,7 +52,7 @@ namespace Melchior
                 // licenza a terra: attracco a una stazione, un negozio, un luogo abitato
                 if (id >= 0 && id != lastSector && !warp)
                 {
-                    if (lastSector >= 0 && sec.VisualIndication != ESectorVisualIndication.NONE) { Change(6 + 2 * Shipyard.Level("alloggi"), "Licenza a terra per tutti"); Saga.State.sinceRest = 0; if (rng.NextDouble() < 0.6) portAt = UnityEngine.Time.time + 10f; }
+                    if (lastSector >= 0 && Places.IsPort(sec)) { Change(6 + 2 * Shipyard.Level("alloggi"), "Licenza a terra per tutti"); Saga.State.sinceRest = 0; if (rng.NextDouble() < 0.6) portAt = UnityEngine.Time.time + 10f; }
                     lastSector = id;
                 }
                 if (portAt > 0 && UnityEngine.Time.time >= portAt) { portAt = -1; Encounters.StartPort(); }

@@ -70,7 +70,12 @@ namespace Melchior
             {
                 var ship = Stations.MyShip; bool warp = false; try { warp = ship.InWarp; } catch { }
                 int sec = -1; try { sec = PLServer.GetCurrentSector().ID; } catch { }
-                if (c.act != 2 && Jumps() > c.deadline && !c.spawned) { Fail(c, "troppo tempo è passato"); return; }
+                if (c.act == 2)
+                {
+                    if (!Encounters.IsOpen("campagna_dilemma") && !Saga.State.pending.Any(p => p.kind == "incontro" && p.name == "campagna_dilemma")) Saga.Later("incontro", 0, 1, "campagna_dilemma", "", c.f);
+                    return;
+                }
+                if (Jumps() > c.deadline && !c.spawned) { Fail(c, "troppo tempo è passato"); return; }
                 if ((c.act == 1 || c.act == 3) && !c.spawned && sec == c.sector && !warp)
                 {
                     float p = Director.Power(ship, out _, out _); var st = Stories[c.f]; foes.Clear(); boss = -1; foeSector = sec;

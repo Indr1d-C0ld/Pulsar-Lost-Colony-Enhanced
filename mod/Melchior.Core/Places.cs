@@ -14,6 +14,31 @@ namespace Melchior
         static readonly string[] Form = { "la Nube di ", "la Distesa di ", "l'Abisso di ", "la Soglia di ", "il Cuore di ", "il Passo di " };
         static readonly Dictionary<long, string> cache = new();
 
+        // ColorUtility.ToHtmlStringRGB non esiste in questo gioco (tolta dalla compilazione IL2CPP): la conversione si fa qui.
+        public static string Hex(UnityEngine.Color c)
+        {
+            static int B(float v) => (int)Math.Round(Math.Clamp(v, 0f, 1f) * 255f);
+            return $"#{B(c.r):X2}{B(c.g):X2}{B(c.b):X2}";
+        }
+
+        // Alcuni colori di fazione pulsano (gli Infetti): se ne tiene uno, altrimenti il riepilogo cambierebbe di continuo e si ritrasmetterebbe.
+        static readonly Dictionary<int, string> factionColors = new();
+        public static string FactionColor(int f) => factionColors.TryGetValue(f, out var c) ? c : factionColors[f] = Hex(PLGlobal.Instance.Galaxy.GetFactionColorForID(f));
+
+        // Porti veri: stazioni, colonie, empori e approdi abitati. Nebulose, asteroidi, relitti, grotte e pianeti selvaggi non lo sono.
+        static readonly HashSet<ESectorVisualIndication> Ports = new()
+        {
+            ESectorVisualIndication.GENERAL_STORE, ESectorVisualIndication.COLONIAL_HUB, ESectorVisualIndication.GENTLEMEN_START, ESectorVisualIndication.WD_START, ESectorVisualIndication.WARP_NETWORK_STATION,
+            ESectorVisualIndication.CORNELIA_HUB, ESectorVisualIndication.CU_FARM, ESectorVisualIndication.ASTEROID_REFINERY, ESectorVisualIndication.THE_HARBOR, ESectorVisualIndication.AOG_HUB,
+            ESectorVisualIndication.AOG_HIDEOUT_PLANET, ESectorVisualIndication.WD_BASE_1, ESectorVisualIndication.CONTRABAND_STATION, ESectorVisualIndication.SANDSHARK_STATION, ESectorVisualIndication.CRYO_STATION_01,
+            ESectorVisualIndication.UNION_COLONY_01, ESectorVisualIndication.DESERT_HUB, ESectorVisualIndication.FLUFFY_FACTORY_01, ESectorVisualIndication.FLUFFY_FACTORY_02, ESectorVisualIndication.FLUFFY_FACTORY_03,
+            ESectorVisualIndication.MANOR_STATION, ESectorVisualIndication.RACING_SECTOR, ESectorVisualIndication.RACING_SECTOR_2, ESectorVisualIndication.RACING_SECTOR_3, ESectorVisualIndication.GREY_HUNTSMAN_HQ,
+            ESectorVisualIndication.STOP_ASTEROID_AFTER_MISSION_SUPPLY_STATION, ESectorVisualIndication.SPACE_SCRAPYARD, ESectorVisualIndication.ALCHEMIST, ESectorVisualIndication.ACADEMY, ESectorVisualIndication.COMBAT_TRAINING,
+            ESectorVisualIndication.HIGHROLLERS_STATION, ESectorVisualIndication.GWG, ESectorVisualIndication.PT_HUB, ESectorVisualIndication.PT_WARP_GATE, ESectorVisualIndication.EXOTIC1, ESectorVisualIndication.EXOTIC2,
+            ESectorVisualIndication.EXOTIC3, ESectorVisualIndication.EXOTIC4, ESectorVisualIndication.EXOTIC5, ESectorVisualIndication.EXOTIC6, ESectorVisualIndication.EXOTIC7,
+        };
+        public static bool IsPort(PLSectorInfo s) { try { return s != null && Ports.Contains(s.VisualIndication); } catch { return false; } }
+
         static int Seed() { try { return (int)PLServer.Instance.GalaxySeed; } catch { return 0; } }
 
         public static string Name(int id)

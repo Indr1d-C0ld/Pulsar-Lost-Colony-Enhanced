@@ -379,7 +379,7 @@ namespace Melchior
                 case "ambizioso": Add(ETalents.HEALTH_BOOST_2, 2f, "puntando in alto"); break;
             }
             // un pizzico di gusto personale: due ufficiali dello stesso ruolo non scelgono identico
-            int seed = (o?.first ?? "").GetHashCode() ^ (o?.last ?? "").GetHashCode();
+            int seed = Stable.Hash(o?.first) ^ Stable.Hash(o?.last);
             foreach (var k in pool.Keys.ToList()) if (pool[k].why.Length == 0) pool[k] = (pool[k].score, "per gusto personale", 0f);
             return pool.Select(kv => (kv.Key, kv.Value.score + (float)new System.Random(seed ^ (int)kv.Key).NextDouble() * 2.5f, kv.Value.why))
                        .OrderByDescending(x => x.Item2).Select(x => (x.Key, x.why));

@@ -33,7 +33,7 @@ namespace Melchior
             if (!Enabled) return;
             try
             {
-                int sec = -1; try { sec = PLServer.GetCurrentSector().ID; } catch { }
+                int sec = -1; if (PLServer.Instance != null) try { sec = PLServer.GetCurrentSector().ID; } catch { }
                 if (sec != sector) { sector = sec; Clear(); nextSpawn = Time.time + 6f; }
                 float now = Time.time;
                 if (now >= nextSample)

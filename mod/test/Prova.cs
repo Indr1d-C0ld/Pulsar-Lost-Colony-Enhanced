@@ -46,7 +46,7 @@ static class Prova
     static int Main(string[] a)
     {
         (dll, gioco, server, tmp) = (a[0], a[1], a[2], a[3]);
-        foreach (var (nome, prova) in new (string, Action)[] { ("Cronaca della galassia", Cronaca), ("Carriera e obiettivi", Carriera), ("Stazioni fra tre macchine", Stazioni) })
+        foreach (var (nome, prova) in new (string, Action)[] { ("Cronaca della galassia", Cronaca), ("Carriera e obiettivi", Carriera), ("Stazioni fra tre macchine", Stazioni), ("Economia, abbordaggi e incontri", Regole), ("Pezzi rari e versioni", Rarita), ("Sistemi e passaggio fra partite", Sistemi) })
         {
             Console.WriteLine(nome);
             try { prova(); } catch (Exception e) { errori++; Console.WriteLine("  ERRORE " + e); }
@@ -169,5 +169,83 @@ static class Prova
         Tocca(h, "eng_overdrive", 0); Ricevi(a, Istantanea()); Verifica("dopo la conferma vale l'host (arresto del nucleo)", G(a, "eng_overdrive") == 0);
         Tocca(a, "sci_gain", 0); string zero = Modifica(a, "sci_gain"); h.Call("Stations", "ApplyEdit", zero, 2, true); Verifica("anche lo zero viaggia", G(h, "sci_gain") == 0 && zero.Contains("sci_gain=0"), zero);
         h.Call("Stations", "ApplyEdit", $"set|{nave}|9|core_stress=NaN;dmx_weapons=Infinity;", 2, true); Verifica("valori non numerici scartati", G(h, "core_stress") == 55 && G(h, "dmx_weapons") == 35);
+    }
+
+    // ---------------------------------------------------------------- regole di gioco
+    static void Regole()
+    {
+        var m = new Macchina(dll, gioco); var n = new Macchina(dll, gioco);
+        Verifica("codice delle scritte uguale su ogni macchina", (int)m.Call("Stable", "Hash", "medicinali") == (int)n.Call("Stable", "Hash", "medicinali") && (int)m.Call("Stable", "Hash", "a") == 0x640C292C, m.Call("Stable", "Hash", "a"));
+
+        // comprare e rivendere nello stesso porto, a ogni prezzo, scorta e bonus
+        int P(double b, int sat) => (int)m.Call("Market", "AtSat", b, Math.Clamp(sat, -12, 15)); string perdita = null;
+        foreach (double b in new[] { 5.0, 7, 18, 40, 133, 610, 2400 }) foreach (double bonus in new[] { 0.8, 1.0, 1.3, 2.5 }) for (int s0 = -12; s0 <= 15; s0++) foreach (int q in new[] { 1, 5, 20 })
+        {
+            int speso = 0, preso = 0, s = s0;
+            for (int i = 0; i < q; i++) { speso += (int)m.Call("Market", "Ask", P(b, s)); s = Math.Min(15, s + 1); }
+            for (int i = 0; i < q; i++) { preso += (int)m.Call("Market", "Bid", P(b, s - 1), bonus); s = Math.Max(-12, s - 1); }
+            if (preso > speso) perdita ??= $"base {b}, scorta {s0}, quantità {q}, bonus {bonus}: speso {speso}, preso {preso}";
+        }
+        Verifica("comprare e rivendere nello stesso porto non rende mai", perdita == null, perdita);
+
+        bool Presa(int[] a, params int[] r) => (bool)m.Call("Boarding", "OnlyRaiders", a, new List<int>(r));
+        Verifica("nave presa solo se a bordo restano i soli assalitori", Presa(new[] { 9, 9 }, 9) && !Presa(new[] { 9, 1 }, 9) && !Presa(new[] { 9, 5 }, 9) && !Presa(new int[0], 9));
+        bool Vinta(int k, int need, float t) => (bool)m.Call("Boarding", "Won", k, need, t);
+        Verifica("cattura: equipaggio abbattuto, o nave vuota tenuta mezzo minuto", Vinta(3, 3, 0) && !Vinta(2, 3, 999) && !Vinta(0, 0, 10) && Vinta(0, 0, 30));
+
+        int D(int? auto, params (bool, bool, bool, bool)[] c) => (int)m.Call("Encounters", "Default", c, auto); var libera = (false, false, false, true); var chiusa = (true, false, false, false); var costosa = (false, true, false, true); var cattiva = (false, false, true, true);
+        Verifica("senza risposta: mai crediti, cattive azioni o scelte non ammesse", D(null, libera, costosa, cattiva, chiusa) == 0, D(null, libera, costosa, cattiva, chiusa));
+        Verifica("nessuna scelta possibile: l'incontro si chiude", D(null, costosa, cattiva, chiusa) == -1); Verifica("l'incontro può indicare la sua", D(1, libera, libera, libera) == 1 && D(-1, libera) == -1);
+
+        bool Puo(string r, int c) => (bool)m.Call("Stations", "Allowed", r, c);
+        Verifica("richieste: la propria stazione o il capitano", Puo("mercato", 1) && Puo("mercato", 0) && !Puo("mercato", 3) && !Puo("incontro", 2) && !Puo("bacheca", -1) && Puo("talenti", 4));
+
+        // ricariche condivise
+        const int nave = 7; m.Call("Stations", "SetQuiet", nave, "cd_vent", 3f); n.Call("Stations", "ApplyState", (string)m.Call("Stations", "Encode", nave));
+        Verifica("una ricarica vale per tutti gli schermi", (float)n.Call("Stations", "Cool", nave, "vent") == 3f);
+        for (int i = 0; i < 3; i++) m.Call("Stations", "TickCooldowns"); Verifica("e finisce da sola", (float)m.Call("Stations", "Cool", nave, "vent") == 0f);
+        m.Call("Stations", "ApplyEdit", $"set|{nave}|1|dmx_weapons=5000;cd_ping=-4;core_stress=1e30;", 2, true);
+        Verifica("valori fuori limite riportati nei limiti", (float)m.Call("Stations", "Get", nave, "dmx_weapons") == 100f && (float)m.Call("Stations", "Get", nave, "core_stress") == 100f && (float)m.Call("Stations", "Get", nave, "cd_ping") == 0f);
+    }
+
+    // ---------------------------------------------------------------- rarità
+    static void Rarita()
+    {
+        string d1 = Path.Combine(tmp, "r1"), d2 = Path.Combine(tmp, "r2"); Directory.CreateDirectory(d1); Directory.CreateDirectory(d2);
+        var a = new Macchina(dll, gioco); a.Call("Rarity", "Load", d1);
+        var nodo = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(Path.Combine(d1, "melchior.rarity.json")));
+        foreach (var k in new[] { "Affixes", "Legendaries" }) { var l = nodo[k].AsArray().Select(x => x.ToJsonString()).Reverse().ToArray(); nodo[k] = new System.Text.Json.Nodes.JsonArray(l.Select(x => System.Text.Json.Nodes.JsonNode.Parse(x)).ToArray()); }
+        File.WriteAllText(Path.Combine(d2, "melchior.rarity.json"), nodo.ToJsonString());
+        var b = new Macchina(dll, gioco); b.Call("Rarity", "Load", d2);
+        string Nomi(Macchina m, string k) => string.Join(";", ((IEnumerable)Macchina.Campo(m.Get("Rarity", "Cfg"), k)).Cast<object>().Select(x => Macchina.Campo(x, "Name")));
+        Verifica("elenco dei leggendari e degli affissi nello stesso ordine, anche se il file è rimescolato", Nomi(a, "Legendaries") == Nomi(b, "Legendaries") && Nomi(a, "Affixes") == Nomi(b, "Affixes"));
+        var c = new Macchina(dll, gioco); c.Call("Rarity", "Canonical", c.Get("Rarity", "Cfg")); Verifica("e l'ordine è quello di sempre", Nomi(c, "Legendaries") == Nomi(new Macchina(dll, gioco), "Legendaries") && Nomi(c, "Affixes") == Nomi(new Macchina(dll, gioco), "Affixes"));
+
+        string cfg = (string)a.Call("Handshake", "get_Config"), v = (string)a.Get("Plugin", "Version");
+        Verifica("stessa configurazione, stessa impronta", cfg == (string)b.Call("Handshake", "get_Config") && (string)a.Call("Handshake", "Compare", v, cfg) == "");
+        Verifica("versione o configurazione diverse: lo si dice", ((string)a.Call("Handshake", "Compare", "0.1.0", cfg)).Contains("0.1.0") && ((string)a.Call("Handshake", "Compare", v, "0")).Contains("configurazione"));
+    }
+
+    // ---------------------------------------------------------------- sistemi
+    static void Sistemi()
+    {
+        var m = new Macchina(dll, gioco); int giri = 0; Action guasto = () => { giri++; throw new Exception("guasto di prova"); };
+        for (int i = 0; i < 10; i++) m.Call("Systems", "Run", "Prova", guasto);
+        Verifica("un sistema guasto viene sospeso, senza fermare gli altri", giri == 3 && (bool)m.Call("Systems", "Run", "Altro", (Action)(() => { })), giri);
+
+        m.Call("Session", "Capture"); var nomi = ((IEnumerable<string>)m.Call("Session", "get_Names")).ToList(); Console.WriteLine($"         {nomi.Count} campi della partita");
+        if (Environment.GetEnvironmentVariable("ELENCO") != null) Console.WriteLine("         " + string.Join(" ", nomi));
+        var prima = m.Get("Contracts", "lastJumps"); m.Set("Contracts", "lastJumps", 42); m.Set("Traffic", "escortId", 9); ((Dictionary<int, int>)m.Get("Boarding", "coffers"))[3] = 100; m.Set("Traffic", "Density", 0.5f);
+        m.Call("Session", "Reset");
+        Verifica("fra una partita e l'altra lo stato torna quello iniziale", Equals(m.Get("Contracts", "lastJumps"), prima) && (int)m.Get("Traffic", "escortId") == -1 && ((Dictionary<int, int>)m.Get("Boarding", "coffers")).Count == 0);
+        Verifica("le impostazioni restano", (float)m.Get("Traffic", "Density") == 0.5f);
+
+        // cronaca legata al salvataggio
+        m.Set("SaveLink", "Dir", Path.Combine(tmp, "cronache")); object st = Activator.CreateInstance(m.T("SagaState")); Macchina.Scrivi(st, "onore", 17);
+        m.Call("SaveLink", "Saved", "C:\\giochi\\Partita.plsave", 555, st); long quando = (long)Macchina.Campo(st, "lastPlayed");
+        object Riprendi(string file, int seme, long relay) { m.Call("SaveLink", "Loaded", file); return m.Call("SaveLink", "Take", seme, relay); }
+        var r = Riprendi("/altrove/partita.plsave", 555, quando + 1000); Verifica("salvataggio ricaricato: la cronaca torna a quel momento", r != null && (int)Macchina.Campo(r, "onore") == 17);
+        Verifica("ma solo una volta", m.Call("SaveLink", "Take", 555, quando + 1000) == null);
+        Verifica("e non se la galassia è un'altra, se il relay non è andato oltre o se la copia manca", Riprendi("partita.plsave", 556, quando + 1000) == null && Riprendi("partita.plsave", 555, quando) == null && Riprendi("vecchia.plsave", 555, quando + 1000) == null);
     }
 }

@@ -47,10 +47,10 @@ namespace Melchior
         static int Fac(PLSectorInfo s) { try { return s?.MySPI?.Faction ?? -1; } catch { return -1; } }
 
         // Prezzo di riferimento di una merce in un settore (prima dello scarto fra acquisto e vendita).
-        public static int Price(string id, int sector)
+        public static int Price(string id, int sector, int shift = 0) // shift: quante unità in più (o in meno) sono già passate di mano qui
         {
             var g = G(id); var s = PLServer.GetSectorWithID(sector); if (g == null || s == null) return 0;
-            int h = (Seed() * 31 + sector * 17 + id.GetHashCode()) & 0x7fffffff;
+            int h = (Seed() * 31 + sector * 17 + Stable.Hash(id)) & 0x7fffffff;
             double p = g.price * (0.8 + (h % 1000) / 1000.0 * 0.45); // carattere del porto
             int f = Fac(s);
             if (g.makes.Contains(f)) p *= 0.72; if (g.wants.Contains(f)) p *= 1.35;
@@ -67,12 +67,18 @@ namespace Melchior
             if (id == "minerali" && Saga.State.bases.Any(b => b.state == 1 && b.kind == "miniera" && Nemesis.Distance(s, PLServer.GetSectorWithID(b.sector)) <= 2)) p *= 0.7;
             if (id == "reliquie" && f == 4) p *= 0.5;
             p *= global::Melchior.Ports.PriceMul(sector, id);
-            int sat = M.sat.TryGetValue(Key(sector, id), out var v) ? v : 0; p *= Math.Clamp(1 + sat * 0.03, 0.5, 1.6);
-            return Math.Max(5, (int)p);
+            int sat = Math.Clamp((M.sat.TryGetValue(Key(sector, id), out var v) ? v : 0) + shift, -12, 15);
+            return AtSat(p, sat);
         }
+        // Le tre formule pure, provate da mod/test/prova.sh: prezzo secondo gli scambi recenti, quanto si paga, quanto si incassa.
+        internal static int AtSat(double p, int sat) => Math.Max(5, (int)(p * Math.Clamp(1 + sat * 0.03, 0.5, 1.6)));
+        internal static int Ask(int price) => (int)(price * 1.08);
+        internal static int Bid(int price, double bonus) => Math.Min((int)(price * 1.08 * 0.97), (int)(price * 0.92 * bonus));
         static string Key(int sector, string id) => sector + ":" + id;
-        public static int BuyPrice(string id, int sector) => (int)(Price(id, sector) * 1.08);
-        public static int SellPrice(string id, int sector) => (int)(Price(id, sector) * 0.92 * global::Melchior.Ports.TrustPrice(sector) * Talents.Mul("negoziatore", 0.03f) * (1f + Loot.Mine("commercio") + PawnLoot.Crew("commercio")) * Calling.Bonus("commercio") * (G(id)?.contraband == true ? Calling.Bonus("corsari") : 1f));
+        public static int BuyPrice(string id, int sector) => Ask(Price(id, sector));
+        // Chi vende abbassa il prezzo, quindi ogni unità si paga come se fosse già sul banco. E nessun bonus porta la vendita sopra
+        // l'acquisto nello stesso porto: comprare e rivendere sul posto non rende mai, si guadagna solo viaggiando.
+        public static int SellPrice(string id, int sector) => Bid(Price(id, sector, -1), (double)global::Melchior.Ports.TrustPrice(sector) * Talents.Mul("negoziatore", 0.03f) * (1f + Loot.Mine("commercio") + PawnLoot.Crew("commercio")) * Calling.Bonus("commercio") * (G(id)?.contraband == true ? Calling.Bonus("corsari") : 1f));
 
         public static bool CanTrade() { if (!Shipyard.InPort()) return false; var s = Cur(); return s == null || !global::Melchior.Ports.Closed(s.ID) || Bases.OwnShipyardHere() != null; }
 
@@ -218,7 +224,7 @@ namespace Melchior
         {
             int seed = Seed(); if (ports != null && portsSeed == seed) return ports;
             ports = new List<int>(); portsSeed = seed;
-            try { foreach (var kv in PLGlobal.Instance.Galaxy.AllSectorInfos) { var s = kv.Value; if (s?.MySPI != null && s.VisualIndication != ESectorVisualIndication.NONE && s.MissionSpecificID == -1) ports.Add(s.ID); } } catch { }
+            try { foreach (var kv in PLGlobal.Instance.Galaxy.AllSectorInfos) { var s = kv.Value; if (s?.MySPI != null && Places.IsPort(s) && s.MissionSpecificID == -1) ports.Add(s.ID); } } catch { }
             return ports;
         }
         // settori entro n salti (visita in ampiezza dei vicini, leggera)

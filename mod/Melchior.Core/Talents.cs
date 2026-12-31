@@ -99,7 +99,7 @@ namespace Melchior
         {
             var d = new Dictionary<string, int>(); if (o == null) return d;
             int pts = 1 + o.rank * 2; var pool = Defs.Where(x => x.cls == o.cls).ToList();
-            int seed = (o.first + o.last).GetHashCode() & 0x7fffffff;
+            int seed = Stable.Hash(o.first + o.last);
             for (int i = 0; i < pts; i++) { var t = pool[(seed / (i + 1) + i) % pool.Count]; if (d.GetValueOrDefault(t.id) < MaxRank) d[t.id] = d.GetValueOrDefault(t.id) + 1; }
             return d;
         }
@@ -118,7 +118,7 @@ namespace Melchior
             c = Captains.FirstOrDefault(x => x.alive && x.ship == ship && ship.Length > 0);
             if (c == null)
             {
-                int k = (s.ShipID * 7919 + ship.GetHashCode()) & 0x7fffffff;
+                int k = (s.ShipID * 7919 + Stable.Hash(ship)) & 0x7fffffff;
                 float p = 1f; try { p = Director.Power(me, out _, out _); } catch { }
                 var fig = Nemesis.Engaged != null && Nemesis.FlagshipId == s.ShipID ? Nemesis.Engaged : null;
                 bool civil = jobHint != null ? jobHint is not ("predoni" or "pattuglia" or "cacciatore" or "incursore" or "alleato" or "sentinella" or "pirata") : Traffic.RoleOf(s.ShipID) is string tr && tr.Length > 0 && !tr.Contains("predoni") && !tr.Contains("pattuglia");
@@ -151,7 +151,7 @@ namespace Melchior
         public static NpcCaptain Register(string name, string ship, int level, int st, string job = "rivale")
         {
             var c = Captains.FirstOrDefault(x => x.ship == ship && x.name == name);
-            if (c == null) { c = new NpcCaptain { name = name, ship = ship, level = Math.Clamp(level, 1, 10), st = st, job = job, born = Obscured.Jumps() }; Train(c, name.GetHashCode() & 0x7fffffff); Captains.Add(c); Saga.MarkDirty(); }
+            if (c == null) { c = new NpcCaptain { name = name, ship = ship, level = Math.Clamp(level, 1, 10), st = st, job = job, born = Obscured.Jumps() }; Train(c, Stable.Hash(name)); Captains.Add(c); Saga.MarkDirty(); }
             return c;
         }
         // esperienza dei capitani NPC: chi sopravvive o vince sale di livello e torna più forte
@@ -162,7 +162,7 @@ namespace Melchior
             while (c.xp >= 40 * c.level && c.level < 10) { c.xp -= 40 * c.level; c.level++; up = true; }
             if (up)
             {
-                Train(c, (c.name.GetHashCode() & 0x7fffffff));
+                Train(c, Stable.Hash(c.name));
                 if (!Captains.Contains(c) && c.ship.Length > 0) Captains.Add(c);
                 Saga.MarkDirty();
                 if (c.level >= 5) News.Post("dicerie", $"Il nome di {c.name}, capitano della «{c.ship}», corre nei porti: ora è al livello {c.level} ({why}).");
@@ -205,7 +205,7 @@ namespace Melchior
             try
             {
                 Broadcast();
-                int sec = -1; try { sec = PLServer.GetCurrentSector().ID; } catch { }
+                int sec = -1; if (PLServer.Instance != null) try { sec = PLServer.GetCurrentSector().ID; } catch { }
                 if (sec != lastSector) { lastSector = sec; byShip.Clear(); }
                 if (Host) foreach (var kv in byShip.ToList()) { PLShipInfoBase s = null; try { s = PLEncounterManager.Instance.GetShipFromID(kv.Key); } catch { } if (s != null && s.HasBeenDestroyed) { bool rival = Traffic.IsRival(s); try { Traffic.NoteFoe((string)s.ShipName); } catch { } try { var me2 = Stations.MyShip; if (me2 != null && (s.HostileShips.Contains(me2.ShipID) || me2.HostileShips.Contains(s.ShipID))) { int sf = s.FactionID; Leaders.OnDeed(sf == 4 || s.IsInfected ? "infetti" : "nemico", sf); } } catch { } if (rival) Traffic.RivalDown(s); else if (Captains.Contains(kv.Value)) { kv.Value.alive = false; Saga.MarkDirty(); } Wreck(s, kv.Value); byShip.Remove(kv.Key); } }
             }

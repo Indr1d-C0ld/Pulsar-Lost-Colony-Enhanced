@@ -202,12 +202,35 @@ if (require.main === module) (async () => {
       for (const b of ['null', '5', '"x"', '[]', '{"log":5}', '{"log":[null]}', '{"stats":5,"id":"' + 'c'.repeat(32) + '","name":{"a":1}}', '{'])
         await (await fetch('http://127.0.0.1:14580/api/' + route, { method: 'POST', body: b })).text();
     assert.strictEqual((await (await fetch('http://127.0.0.1:14580/api/health')).json()).ok, true, 'il relay risponde ancora');
+    // --- chi non gioca non scrive: serve una partita dallo stesso indirizzo, e per la galassia bisogna guidarla
+    {
+      const { Hub } = require('../lib/loadbalancing'); const h = new Hub({ writeCheck: true, peerTimeoutSec: 0 }, () => {});
+      assert.ok(h.mayWrite('10.0.0.9', true), 'appena avviato lascia passare'); h.started -= 3600000;
+      const actor = (nr, ip) => [nr, { nr, peer: { sock: { remoteAddress: ip } } }];
+      h.rooms.set('x', { masterId: 1, actors: new Map([actor(1, '::ffff:10.0.0.5'), actor(2, '10.0.0.6')]), tick() {} }); h.sweep();
+      assert.deepStrictEqual(['10.0.0.5', '10.0.0.6', '10.0.0.9', '127.0.0.1'].map((x) => [h.mayWrite(x, true), h.mayWrite(x, false)]), [[true, true], [false, true], [false, false], [true, true]]);
+      h.rooms.clear(); h.sweep(); assert.ok(h.mayWrite('10.0.0.5', true), 'a partita finita resta il tempo di salvare');
+    }
+    // --- chi tace viene espulso, e la guida passa a chi è ancora in linea
+    await admin('/api/settings', 'POST', { peerTimeoutSec: 5 });
+    const mute = new Client(14531); await mute.handshake(); mute.op(227, [[255, V.str('USS Silenzio')], [241, V.bool(true)]]);
+    assert.strictEqual((await mute.expect('resp', 227)).ret, 0);
+    const alive = new Client(14531); await alive.handshake(); alive.op(226, [[255, V.str('USS Silenzio')]]); assert.strictEqual((await alive.expect('resp', 226)).ret, 0);
+    const beat = setInterval(() => { const p = Buffer.alloc(5); p[0] = 0xF0; alive.sock.write(p); }, 1000);
+    let gone = null; for (const end = Date.now() + 9000; !gone && Date.now() < end;) { const m = await alive.next(); if (m.type === 'event' && m.code === 254) gone = m; }
+    clearInterval(beat); assert.ok(gone, 'il muto è stato espulso'); assert.strictEqual(gone.params.get(203).v, 2, 'la guida passa a chi risponde');
+    const left = (await admin('/api/status')).rooms.find((x) => x.name === 'USS Silenzio'); assert.strictEqual(left.actors.length, 1, 'chi manda i ping resta');
+    // --- chi esce senza essere la guida non fa cambiare host: annunciarlo comunque chiuderebbe la partita a tutti
+    const guest = new Client(14531); await guest.handshake(); guest.op(226, [[255, V.str('USS Silenzio')]]); assert.strictEqual((await guest.expect('resp', 226)).ret, 0);
+    await alive.expect('event', 255); guest.sock.destroy(); const bye = await alive.expect('event', 254);
+    assert.strictEqual(bye.params.get(254).v, 3); assert.ok(!bye.params.has(203), 'nessun cambio di host annunciato');
+    alive.sock.destroy(); await new Promise((r) => setTimeout(r, 300));
     console.log('COLLAUDO SUPERATO');
   } catch (e) { failed = true; console.error('COLLAUDO FALLITO:', e.message, '\n--- log server ---\n' + out); }
   srv.kill(); await new Promise((r) => srv.on('exit', r));
   if (!failed) {
     // all'arresto i dati finiscono su disco
-    const saved = JSON.parse(fs.readFileSync(path.join(dataDir, 'sessions.json'), 'utf8')); const ok = saved.length === 1 && fs.existsSync(path.join(dataDir, 'stats.json')) && JSON.parse(fs.readFileSync(path.join(dataDir, 'sagas.json'), 'utf8'))['78'].rev === 4;
+    const saved = JSON.parse(fs.readFileSync(path.join(dataDir, 'sessions.json'), 'utf8')); const ok = saved.length === 2 && fs.existsSync(path.join(dataDir, 'stats.json')) && JSON.parse(fs.readFileSync(path.join(dataDir, 'sagas.json'), 'utf8'))['78'].rev === 4;
     if (!ok) { failed = true; console.error('COLLAUDO FALLITO: dati non salvati all\'arresto'); } else console.log('dati salvati all\'arresto');
   }
   fs.unlinkSync(cfg); fs.rmSync(dataDir, { recursive: true, force: true }); process.exit(failed ? 1 : 0);

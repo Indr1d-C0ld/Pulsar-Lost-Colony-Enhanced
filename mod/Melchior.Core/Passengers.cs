@@ -53,7 +53,7 @@ namespace Melchior
         static List<int> PortsNear(int min, int max)
         {
             var cur = Cur(); if (cur == null) return new List<int>(); var near = Market.Within(cur, max); var close = Market.Within(cur, min - 1); var l = new List<int>();
-            foreach (var id in near.Where(x => !close.Contains(x))) { try { var s = PLServer.GetSectorWithID(id); if (s != null && s.VisualIndication != ESectorVisualIndication.NONE && s.MissionSpecificID == -1 && !global::Melchior.Ports.Closed(id)) l.Add(id); } catch { } }
+            foreach (var id in near.Where(x => !close.Contains(x))) { try { var s = PLServer.GetSectorWithID(id); if (s != null && Places.IsPort(s) && s.MissionSpecificID == -1 && !global::Melchior.Ports.Closed(id)) l.Add(id); } catch { } }
             return l;
         }
         static PaxGroup Make(string kind = null)

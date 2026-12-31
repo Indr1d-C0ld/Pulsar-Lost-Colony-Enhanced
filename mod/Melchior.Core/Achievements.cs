@@ -159,7 +159,7 @@ namespace Melchior
         public static Rect DebugCoords = new Rect(0, 0, 1, 1);
         public static Texture DebugTexture; // anteprima di collaudo di uno schermo di stazione
         static readonly Dictionary<string, Texture2D> icons = new();
-        static AchDef toast; static float toastUntil; static bool broken;
+        static AchDef toast; static float toastUntil;
         static GUIStyle title, body, small, wrap, box; static Texture2D dark;
         public static GUIStyle Title => title; public static GUIStyle Body => body; public static GUIStyle Small => small; public static GUIStyle Box => box;
 
@@ -178,9 +178,11 @@ namespace Melchior
 
         public static void OnGui()
         {
-            if (broken) return;
-            try { Draw(); }
-            catch (Exception e) { broken = true; Plugin.L.LogError("Interfaccia obiettivi disattivata: " + e.Message); }
+            // ogni pannello per conto suo: se uno sbaglia si ferma per mezzo minuto e poi riprova, gli altri restano (Systems.cs)
+            if (!Systems.Run("Interfaccia.Base", Prepare)) return;
+            Systems.Run("Interfaccia.Avvisi", Banners);
+            Systems.Run("Interfaccia.Console", StationConsole.Draw); Systems.Run("Interfaccia.Carriera", ServicePanel.Draw);
+            if (ShowPanel) Systems.Run("Interfaccia.Obiettivi", Panel);
         }
 
         static void Init()
@@ -205,12 +207,15 @@ namespace Melchior
             box.normal.background = dark;
         }
 
-        static void Draw()
+        static void Prepare()
         {
-            if (title == null) Init();
+            if (box == null) Init();
             GUI.depth = -1000;
             // Il gioco può lasciare colori trasparenti dal proprio OnGUI (dissolvenza della chat).
             GUI.color = Color.white; GUI.contentColor = Color.white; GUI.backgroundColor = Color.white;
+        }
+        static void Banners()
+        {
             if (toast == null || Time.realtimeSinceStartup > toastUntil)
             {
                 toast = null;
@@ -237,9 +242,9 @@ namespace Melchior
                 GUI.Label(new Rect(x + 22, y + 28, w - 34, th + 4), Stations.Notice, body);
             }
             if (DebugTexture != null && Plugin.DevConsoleOn.Value) GUI.DrawTextureWithTexCoords(new Rect(0, 0, 720, 720), DebugTexture, DebugCoords);
-            StationConsole.Draw();
-            ServicePanel.Draw();
-            if (!ShowPanel) return;
+        }
+        static void Panel()
+        {
             const int perPage = 12, cols = 2;
             var defs = Achievements.Defs; int pages = Math.Max(1, (defs.Count + perPage - 1) / perPage);
             Page = ((Page % pages) + pages) % pages;

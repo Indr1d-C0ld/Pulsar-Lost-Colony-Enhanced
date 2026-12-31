@@ -28,6 +28,8 @@ const defaults = {
   motd: '',                 // messaggio mostrato a chi entra in una partita
   maxRooms: 0,              // 0 = nessun limite
   maxPerAddress: 0,         // connessioni di gioco per indirizzo; 0 = nessun limite
+  peerTimeoutSec: 20,       // secondi senza alcun segnale dopo i quali un giocatore è considerato caduto; 0 = mai
+  writeCheck: true,         // cronache e statistiche solo da chi sta giocando (o ha giocato negli ultimi 15 minuti)
   backupDays: 14,           // copie giornaliere delle statistiche da conservare
   sessionsKept: 200,        // partite concluse tenute nello storico
   maintenance: false,       // in manutenzione non entrano nuovi giocatori
@@ -37,6 +39,7 @@ const defaults = {
 const EDITABLE = {
   motd: (v) => String(v).slice(0, 200), maintenanceMessage: (v) => String(v).slice(0, 120), maintenance: (v) => !!v,
   maxRooms: (v) => Math.max(0, Math.min(100, Math.floor(Number(v) || 0))), maxPerAddress: (v) => Math.max(0, Math.min(16, Math.floor(Number(v) || 0))),
+  peerTimeoutSec: (v) => { const n = Math.floor(Number(v)); return n === 0 ? 0 : Math.max(5, Math.min(300, n || 20)); },
   backupDays: (v) => Math.max(1, Math.min(365, Math.floor(Number(v) || 14))), sessionsKept: (v) => Math.max(10, Math.min(5000, Math.floor(Number(v) || 200))),
   appIds: (v) => (Array.isArray(v) ? v : String(v).split(',')).map((x) => String(x).trim()).filter(Boolean).slice(0, 10),
 };
@@ -138,7 +141,7 @@ const telemetry = new Telemetry(hub, dataDir);
 const auth = new Auth(cfg, log, (ip, action, detail) => addAudit(ip, action, detail));
 
 function listen(port, handler, name) {
-  const srv = net.createServer((sock) => new Peer(sock, handler, log));
+  const srv = net.createServer((sock) => { const p = new Peer(sock, handler, log); hub.peers.add(p); sock.on('close', () => hub.peers.delete(p)); });
   srv.on('error', (e) => { log(`[${name}] errore: ${e.message}`); process.exit(1); });
   srv.listen(port, cfg.bind, () => log(`[${name}] in ascolto su ${cfg.bind}:${port} (TCP)`));
   return srv;
@@ -264,6 +267,9 @@ function handle(req, res) {
     const stato = cfg.maintenance ? 'manutenzione' : hub.rooms.size > 0 ? 'acceso' : 'nessuna-partita';
     if (stato === 'acceso') return json({ ok: true, rooms: hub.rooms.size, players: hub.gamePeers.size });
     return json({ ok: false, stato }, 503, { 'x-balthasar-interruttore': 'pulsar-' + stato, 'retry-after': '3600' });
+  }
+  if (post && ['/api/rival', '/api/saga', '/api/legacy', '/api/challenge', '/api/stats'].includes(route) && !hub.mayWrite(req.socket.remoteAddress, route !== '/api/stats')) {
+    log(`[dati] scrittura rifiutata su ${route} da ${ip}: nessuna partita da questo indirizzo`); return json({ ok: false, error: 'scrive solo chi sta giocando' }, 403);
   }
   if (route === '/api/leaderboard') return json(leaderboard(q.get('stat') || 'points', Number(q.get('n'))));
   if (route === '/api/summary') return json(summary());

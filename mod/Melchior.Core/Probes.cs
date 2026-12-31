@@ -48,7 +48,7 @@ namespace Melchior
             {
                 var bits = new List<string> { $"«{Places.Name(n.ID)}»" }; bool hot = false;
                 int f = n.MySPI?.Faction ?? -1; if (f >= 0 && f != 6) bits.Add(f == 3 ? "Fluffy" : Factions.Abbr(f).Length > 0 ? Factions.Abbr(f) : GalaxyWar.Name(f));
-                if (n.VisualIndication != ESectorVisualIndication.NONE) bits.Add("porto");
+                if (Places.IsPort(n)) bits.Add("porto");
                 var env = Environments.EnvOf(seed, n.ID); if (env != null && n.VisualIndication == ESectorVisualIndication.NONE) bits.Add(env.Value.name);
                 var poi = Exploration.PoiOf(seed, n.ID); if (poi != null && n.VisualIndication == ESectorVisualIndication.NONE && !st.explored.Contains(n.ID)) { bits.Add(poi.Value.name); hot = true; }
                 foreach (var fl in Fleets.At(n.ID)) { bits.Add(fl); hot = true; }

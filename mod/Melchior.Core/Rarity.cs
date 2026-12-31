@@ -134,6 +134,7 @@ namespace Melchior
                 if (add.Length + addL.Length > 0) { Cfg.Affixes = Cfg.Affixes.Concat(add).ToArray(); Cfg.Legendaries = Cfg.Legendaries.Concat(addL).ToArray(); File.WriteAllText(path, JsonSerializer.Serialize(Cfg, json)); Plugin.L.LogInfo($"Rarità: aggiunti {add.Length} affissi e {addL.Length} leggendari alla configurazione."); }
             }
             catch (Exception e) { Plugin.L.LogWarning("Rarità, aggiornamento della configurazione: " + e.Message); }
+            Canonical(Cfg);
             stats.Clear();
             var all = Cfg.Affixes.Concat(Cfg.Legendaries.SelectMany(l => l.Effects)).Concat(Cfg.Sets.SelectMany(x => x.Bonus2.Concat(x.Bonus3).Concat(x.Bonus4)));
             foreach (var a in all)
@@ -144,6 +145,19 @@ namespace Melchior
                 else stats[a.Stat] = acc;
             }
             Plugin.L.LogInfo($"Rarità: {Cfg.Tiers.Length} gradi, {stats.Count} statistiche, {Cfg.Affixes.Length} affissi, {Cfg.Legendaries.Length} leggendari, {Cfg.Sets.Length} set ({(Cfg.Enabled ? "attiva" : "disattivata")}).");
+        }
+
+        // Affissi e leggendari si estraggono per posizione: l'ordine non deve dipendere da come è scritto il file di ogni giocatore.
+        // Prima quelli del mod, nel loro ordine (così i pezzi già trovati restano gli stessi), poi quelli aggiunti a mano, per nome.
+        internal static void Canonical(RarityConfig c)
+        {
+            static string A(AffixDef a) => a.Name + "|" + a.Key + "|" + a.Stat + "|" + a.Cond + "|" + a.Drawback + "|" + string.Join(",", a.Slots);
+            static T[] Sort<T>(T[] mine, T[] ours, Func<T, string> key)
+            {
+                var pos = new Dictionary<string, int>(); for (int i = 0; i < ours.Length; i++) pos.TryAdd(key(ours[i]), i);
+                return mine.OrderBy(x => pos.TryGetValue(key(x), out int i) ? i : int.MaxValue).ThenBy(key, StringComparer.Ordinal).ToArray();
+            }
+            c.Affixes = Sort(c.Affixes, Loot.DefaultAffixes(), A); c.Legendaries = Sort(c.Legendaries, Loot.DefaultLegendaries(), l => l.Name);
         }
 
         static readonly Dictionary<string, (Func<PLShipStats, float> get, Action<PLShipStats, float> set)> accessors = new();

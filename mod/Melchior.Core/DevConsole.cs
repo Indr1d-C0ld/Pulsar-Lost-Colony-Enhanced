@@ -197,6 +197,9 @@ namespace Melchior
                     long gcm = 0; try { gcm = Il2CppSystem.GC.GetTotalMemory(false); } catch { }
                     return $"mono {mono / 1048576} MB, unity {unity / 1048576} MB, gc {gcm / 1048576} MB; gameobject {Cnt<GameObject>()}, texture {Cnt<Texture>()}, rendertexture {Cnt<RenderTexture>()}, mesh {Cnt<Mesh>()}, material {Cnt<Material>()}, ship {Cnt<PLShipInfoBase>()}, font {Cnt<Font>()}";
                 }
+                case "errori": if (a.Length > 1) { Errors.Enabled = a[1] == "on"; return "registro delle eccezioni " + (Errors.Enabled ? "acceso" : "spento"); } return "sistemi: " + Systems.Describe() + "\n      eccezioni: " + Errors.Describe(); // guasti dei sistemi ed eccezioni ignorate
+                case "riepilogo": return GalaxyView.Describe(); // quello che i client sanno di navi e fazioni
+                case "versioni": return $"mod {Plugin.Version}, configurazione {Handshake.Config}";
                 case "hail": return Hail.Execute(a.Length > 1 ? a[1] : "notizie"); // chiamata al bersaglio: notizie | resa
                 case "species": if (a.Length > 4 && a[1] == "set") { Species.Change(a[2], int.Parse(a[3]), int.Parse(a[4])); } return Species.Describe(); // specie aliene
                 case "home": if (a.Length > 1 && a[1] == "adopt") { Home.Adopt(); } if (a.Length > 1 && a[1] == "threat") return Home.ForceThreat(); return Home.Describe(); // porto di casa

@@ -14,7 +14,7 @@ class Peer {
     this.sock = socket; this.handler = handler; this.log = log;
     this.buf = Buffer.alloc(0); this.key = null; this.closed = false;
     this.start = Date.now(); this.id = socket.remoteAddress + ':' + socket.remotePort;
-    this.bytesIn = 0; this.bytesOut = 0; this.msgsIn = 0; this.msgsOut = 0; this.lastActivity = Date.now(); this.pings = 0;
+    this.bytesIn = 0; this.bytesOut = 0; this.msgsIn = 0; this.msgsOut = 0; this.lastActivity = Date.now(); this.pings = 0; this.maxSilence = 0;
     socket.setNoDelay(true);
     socket.on('data', (d) => this.onData(d));
     socket.on('error', () => this.close());
@@ -29,7 +29,8 @@ class Peer {
 
   onData(d) {
     this.buf = this.buf.length ? Buffer.concat([this.buf, d]) : d;
-    this.bytesIn += d.length; Peer.totals.bytesIn += d.length; this.lastActivity = Date.now();
+    this.bytesIn += d.length; Peer.totals.bytesIn += d.length;
+    const now = Date.now(); this.maxSilence = Math.max(this.maxSilence, now - this.lastActivity); this.lastActivity = now;
     try {
       for (;;) {
         if (this.buf.length < 1) return;

@@ -164,8 +164,8 @@ I sistemi sono intrecciati: la Scienza scansiona e rende possibile il fuoco mira
 Il teletrasporto funziona solo se la nave d'arrivo ha interni (i droni no), ha gli scudi a terra (8% o meno), è entro 4 km (di più con il talento Inseguitore) e nessuna delle due è in curvatura. Le regole sono le stesse per tutti.
 
 - **Incursioni nemiche.** Quando i nostri scudi cedono, le navi nemiche con equipaggio possono mandarci una squadra. Gli incursori compaiono al teletrasporto e sabotano i sistemi finché restano a bordo; il nostro equipaggio li affronta nei corridoi. Respinti, lasciano a volte le loro armi o un prigioniero da interrogare (sa dov'è il covo della sua banda, o fa un nome che vale una taglia), da consegnare o da liberare. Se resistono per un minuto e mezzo, saccheggiano cassa e stiva e ripartono.
-- **I nostri assalti.** Dalla scheda Ordini del capitano: **ABBORDAGGIO** manda la squadra sulla nave agganciata (con l'ordine nativo d'abbordaggio dei bot), **RIENTRO** la richiama. Il pannello dice se l'abbordaggio è possibile e perché no. A bordo la squadra sabota i sistemi nemici e svuota le casse; gli equipaggi nemici rinascono, quindi la nave si prende abbattendone tanti quanti ne aveva. Una nave catturata si può smontare e vendere a pezzi, svuotarne la stiva, perquisire in cerca di prigionieri da liberare o consegnare alla fazione del settore. Abbordare chi non ci attaccava è pirateria; gli ufficiali feriti nell'assalto finiscono in infermeria, e se la nave esplode con la squadra a bordo tornano tutti feriti.
-- **Il traffico.** I predoni che assaltano un mercante, appena gli scudi della vittima cedono, la abbordano; se nessuno li ferma la nave è perduta.
+- **I nostri assalti.** Dalla scheda Ordini del capitano: **ABBORDAGGIO** manda la squadra sulla nave agganciata (con l'ordine nativo d'abbordaggio dei bot), **RIENTRO** la richiama. Il pannello dice se l'abbordaggio è possibile e perché no. A bordo contano tutti, bot e giocatori. La squadra sabota i sistemi nemici e svuota le casse, che hanno un fondo e si vuotano una volta sola; gli equipaggi nemici rinascono, quindi la nave si prende abbattendone tanti quanti ne aveva, e una nave senza equipaggio tenendola per mezzo minuto. Una nave catturata si può smontare e vendere a pezzi, svuotarne la stiva, perquisire in cerca di prigionieri da liberare o consegnare alla fazione del settore. Abbordare chi non ci attaccava è pirateria; gli ufficiali feriti nell'assalto finiscono in infermeria, e se la nave esplode con la squadra a bordo tornano tutti feriti.
+- **Il traffico.** I predoni che assaltano un mercante, appena gli scudi della vittima cedono, la abbordano; la nave è perduta quando a bordo restano solo loro, quindi salire a difenderla serve.
 
 ## Ricerca scientifica
 
@@ -285,11 +285,11 @@ Lo stato di servizio (F10) conta statistiche, punti, 14 gradi e cinque specializ
 
 ## Borsa delle merci
 
-Dalla scheda **Mercato** del pilota si commerciano nove merci: deuterio, minerali grezzi, grano idroponico, medicinali, ricambi, elettronica, vino di Rigel e, di contrabbando, armi e reliquie aliene. Si compra e si vende solo in porto (o al cantiere di una nostra base), ma i prezzi seguono la galassia:
+Dalla scheda **Mercato** del pilota si commerciano nove merci: deuterio, minerali grezzi, grano idroponico, medicinali, ricambi, elettronica, vino di Rigel e, di contrabbando, armi e reliquie aliene. Si compra e si vende solo nei porti veri (stazioni, colonie, empori: non nelle nebulose né fra gli asteroidi) o al cantiere di una nostra base, ma i prezzi seguono la galassia:
 
 - ogni fazione produce alcune merci, che nel suo spazio costano poco, e ne chiede altre, che si vendono bene: la Colonial Union produce grano e chiede elettronica, la W.D. produce deuterio e ricambi e chiede minerali, l'Alleanza produce minerali, vino e armi, la Polytechnic produce medicinali ed elettronica;
 - un'epidemia fa esplodere il prezzo dei medicinali, una guerra quello di armi, ricambi e deuterio, il blocco delle rotte rincara tutto; il mercato franco abbassa il prezzo del contrabbando e nella stagione delle tempeste rincarano i ricambi; le nostre miniere abbassano il prezzo dei minerali nei dintorni;
-- comprare molto in un porto fa salire il prezzo, vendere molto lo fa scendere, e il mercato torna a posto in qualche salto: niente rendite infinite sulla stessa rotta;
+- comprare molto in un porto fa salire il prezzo, vendere molto lo fa scendere, e il mercato torna a posto in qualche salto: niente rendite infinite sulla stessa rotta. Comprare e rivendere nello stesso porto è sempre in perdita, qualunque bonus si abbia;
 - **l'economia è uguale per tutti**: a ogni salto i mercanti NPC fanno i loro affari fra porti vicini, comprando dove costa poco e vendendo dove rende, e muovono gli stessi prezzi che vediamo noi. Le occasioni migliori si consumano anche senza di noi (più mercanti durante il mercato franco e con un nostro emporio, meno durante il blocco delle rotte); la scheda Mercato e il notiziario raccontano gli ultimi carichi.
 
 La scheda mostra per ogni merce quanta ne abbiamo, il prezzo d'acquisto e di vendita del porto (verde se rivenderla ora è un guadagno), quanto l'abbiamo pagata e il miglior prezzo di vendita noto altrove, con un pulsante per tracciare la rotta. I prezzi migliori si scoprono visitando i porti o ascoltando i mercanti del traffico locale, che chiamati danno consigli veri. La stiva ha 20 posti (di più con la stiva schermata del cantiere e con un nostro emporio); un carico ricco attira i predoni, che chiedono di sganciarne metà. Il contrabbando rende molto ma le dogane delle fazioni lo cercano (meno con la stiva schermata, mai durante il mercato franco, mai nello spazio dell'Alleanza), e vendere armi a un informatore costa un posto nella lista dei ricercati. Guadagnare col commercio fa crescere la vocazione di mercanti (o di corsari) e c'è un'ambizione per chi ne fa un mestiere. In console: `market`, `market buy|sell <merce> <quantità>`.
@@ -321,7 +321,7 @@ Le navi arrivano e ripartono nel tempo, salutano e chiacchierano sul canale loca
 
 **Conoscenze.** I capitani del traffico si ricordano di noi. Chi abbiamo salvato dai predoni, scortato o aiutato con delle provviste diventa un amico: quando lo rincontriamo in un altro settore ci saluta per nome e ci fa un regalo (crediti, i suoi tecnici, le ultime voci). Chi abbiamo colpito ci tiene a distanza e racconta in giro la sua versione. Se un amico viene distrutto, l'equipaggio ne risente.
 
-**Scorte.** Chiamando un mercante, un corriere o un carico di pellegrini, a volte chiedono una scorta fino a un settore a due o tre salti: si può accettare, rifiutare o trattare un compenso più alto. La nave ci segue di salto in salto (compare con noi in ogni settore), i predoni possono tenderle un'imboscata lungo la strada, e all'arrivo paga, ci fa guadagnare onore, fama, la vocazione di mercanti e un amico. Se viene distrutta o se ci mettiamo troppo, la scorta fallisce.
+**Scorte.** Chiamando un mercante, un corriere o un carico di pellegrini, a volte chiedono una scorta fino a un settore a due o tre salti: si può accettare, rifiutare o trattare un compenso più alto. La nave ci segue di salto in salto (compare con noi in ogni settore), i predoni possono tenderle un'imboscata lungo la strada, e all'arrivo paga, ci fa guadagnare onore, fama, la vocazione di mercanti e un amico. Se viene distrutta, ovunque succeda, o se ci mettiamo troppo, la scorta fallisce.
 
 **Alleati in battaglia.** Non si combatte sempre da soli. Le pattuglie di una fazione che ci rispetta si schierano con noi quando veniamo attaccati nel loro spazio; i capitani amici presenti nel settore virano contro i nostri assalitori, e quando lo scafo è a pezzi uno di loro può raccogliere il nostro SOS e uscire dalla curvatura per saldare il suo debito; nello spazio di una fazione alleata può accorrere una pattuglia. Le basi con difese, e le fortezze, fanno decollare le loro **sentinelle** quando si combatte nel loro settore. Finita la battaglia, gli alleati salutano e ripartono. Gli scontri si allargano da soli: chi viene colpito risponde, e un'imboscata può diventare una battaglia di settore.
 
@@ -418,7 +418,7 @@ Risolvere una crisi porta un pezzo raro, onore e riconoscenza; anche durante l'a
 - Alcuni incontri hanno una **manovra combinata** che richiede due stazioni insieme — [SCIENZA+PILOTA], [INGEGNERIA+ARMI], [SCIENZA+INGEGNERIA]… — e dà l'esito migliore e più sicuro: scansionare una capsula sospetta con i cannoni puntati, avvicinarsi in silenzio a un segnale di soccorso, entrare nel relitto più grande di un campo di battaglia, leggere la memoria di una sonda aliena. Più persone (o ufficiali) alle stazioni, più strade possibili.
 - Ogni opzione ha **esiti probabili** che toccano crediti, bottino, scafo e sistemi, reputazione, onore e infamia, personaggi ricorrenti e crisi in corso.
 - Alcune scelte hanno **seguiti** che arrivano qualche salto dopo: i cacciatori di taglie che reclamano il disertore accolto, la colonia fondata dai profughi scortati, i legittimi proprietari della merce di contrabbando, un naufrago che ricambia con una pista.
-- Se il capitano è un bot decide lui; se nessuno risponde entro due minuti si sceglie l'opzione più prudente.
+- Se il capitano è un bot decide lui; se nessuno risponde entro due minuti si sceglie un'opzione che non costa crediti e non è una cattiva azione; se non ce n'è una, l'occasione sfuma. Un salto lascia indietro l'incontro, ma quelli che seguono una storia si ripresentano.
 
 ![Un incontro con scelta sulla Bacheca del capitano](docs/incontro-scelta.png)
 
@@ -651,7 +651,15 @@ Gira come servizio utente systemd su **Balthasar**, la macchina della rete di ca
 
 **I salvataggi non si perdono per un guasto.** Ogni cronaca ha un numero di revisione: chi salva dichiara da quale è partito, e uno stato vecchio o vuoto viene rifiutato. Il mod salva una galassia solo dopo averla letta; se il relay non risponde, la galassia viva resta in attesa (l'equipaggio viene avvisato) e riprende da sola. Un file di dati illeggibile viene messo da parte e si riparte dalla copia più recente. Una richiesta HTTP malformata riceve un errore e non ferma le partite.
 
-**Stazioni sincronizzate.** Lo stato completo di una nave lo trasmette solo l'host; gli altri giocatori mandano il singolo comando che hanno toccato, così due regolazioni contemporanee convivono. Tutti i giocatori devono avere la stessa versione del mod.
+**La galassia segue il salvataggio.** Crediti e nave stanno nel salvataggio di PULSAR, merci, basi e trame sul relay. A ogni salvataggio, anche automatico, l'host mette da parte la cronaca di quel momento in `BepInEx/config/melchior.cronache` (gli ultimi 60) e quando lo si ricarica si riparte da quella. Con i salvataggi più vecchi di questa versione vale la cronaca del relay.
+
+**Chi si scollega.** Un giocatore che resta muto per 20 secondi (`peerTimeoutSec`, regolabile dalla console; 0 = mai) viene espulso. Chi esce o cade non interrompe più la partita degli altri; se esce l'host, invece, il gioco la chiude.
+
+**Chi può scrivere.** Cronache e statistiche le accetta solo da un indirizzo con una partita aperta (o chiusa da meno di 15 minuti), e la galassia solo da chi la guida (`writeCheck`). È una protezione dagli errori e dai curiosi della rete di casa, non una vera autenticazione.
+
+**Stazioni sincronizzate.** Lo stato completo di una nave lo trasmette solo l'host; gli altri giocatori mandano il singolo comando che hanno toccato, così due regolazioni contemporanee convivono. Le ricariche dei comandi appartengono alla nave e valgono su ogni schermo. L'host controlla che ogni richiesta venga dalla stazione giusta o dal capitano.
+
+**Stessa versione per tutti.** All'ingresso ogni giocatore dichiara versione del mod e impronta della configurazione di rarità e stazioni; se non coincidono con quelle dell'host, l'equipaggio viene avvisato. In console: `versioni`.
 
 ---
 
@@ -709,6 +717,8 @@ flowchart LR
 - Il plugin **non registra tipi propri** nel dominio IL2CPP: sotto Wine l'iniezione di classi corrompe la memoria. Si aggancia invece a metodi del gioco con Harmony (`PhotonHandler.Update` per il ciclo, `PLNetworkManager.OnGUI` per l'interfaccia a schermo) e a deviazioni native (detour) dove Harmony non può agire, come i costruttori.
 - Le pagine delle stazioni sono costruite con l'API degli schermi del gioco (`PLUIScreen`), quindi vivono **sui monitor 3D della nave**.
 - Lo stato delle stazioni è per nave e viaggia con un evento Photon proprio; l'host simula le chiavi dinamiche (nucleo, scansioni, manovre, danni, direttore) e le ripete periodicamente, così chi entra dopo si allinea da solo.
+- Ogni sistema del mod gira per conto suo: se uno sbaglia tre volte di fila viene sospeso per mezzo minuto e poi riprovato, gli altri continuano. Lo stesso vale per i pannelli a schermo e i riquadri dell'HUD. Le eccezioni ignorate di proposito si contano; il comando `errori` le elenca.
+- Quando finisce una partita lo stato in memoria di ogni sistema torna quello iniziale: niente passa da una galassia all'altra.
 - Le missioni si registrano nelle due liste della campagna (`MissionTypes` e `PickupMissionTypes`) su ogni macchina; gli obiettivi personalizzati si completano sull'host.
 
 ---
@@ -755,7 +765,7 @@ Tutti i file si trovano in `BepInEx/config/` e vengono creati con i valori prede
 | `melchior.rarity.json` | Gradi di rarità (colori, pesi, livelli, affissi, difetti), catalogo degli affissi, leggendari e set: tutto modificabile |
 | `melchior.ranking.json` | Statistiche, gradi e specializzazioni dello stato di servizio |
 | `melchior.ui.json` | Lingua e pulizia dell'interfaccia |
-| `server/config.json` | Porte, indirizzi, credenziali (hash), messaggio di benvenuto, limiti, manutenzione, conservazione dei dati |
+| `server/config.json` | Porte, indirizzi, credenziali (hash), messaggio di benvenuto, limiti, espulsione dei muti, controllo di chi scrive, manutenzione, conservazione dei dati |
 
 ---
 
@@ -765,7 +775,7 @@ Tutti i file si trovano in `BepInEx/config/` e vengono creati con i valori prede
 mod/Melchior.Core/build.sh          # compila il plugin (csc dell'SDK .NET, senza NuGet) e lo copia nel gioco
 mod/tools/sig.sh Assembly-CSharp 'PLShipStats' 'Hull'   # firme interop di tipi e membri del gioco
 node server/test/smoke.js           # collaudo end-to-end del relay: protocollo, partite, amministrazione, accesso, cronache, richieste malformate
-mod/test/prova.sh                   # collaudo del mod fuori dal gioco: cronaca, carriera, battaglie da riprendere, stazioni fra tre macchine
+mod/test/prova.sh                   # collaudo del mod fuori dal gioco: cronaca, carriera, battaglie, stazioni fra tre macchine, economia, abbordaggi, incontri, rarità, isolamento dei sistemi
 ```
 
 **Prove in gioco senza mouse né tastiera.** Con `DevConsole = true` il plugin esegue i comandi scritti in `BepInEx/config/melchior.cmd`; gli script in `mod/tools/prova/` li usano per avviare una partita in finestra, entrare a bordo, aprire i pannelli, scattare schermate e provare missioni e archi:
@@ -776,7 +786,7 @@ mod/tools/prova/cmd.sh "panels" "shot prova"    # elenca i pannelli e scatta una
 mod/tools/prova/famiglie.sh scorta              # avvia una missione, salta nel settore e la porta a termine
 ```
 
-Alcuni comandi della console: `war` (`step`, `flip`), `fleets` (`step`, `near`), `news` (`diceria`, `bacheca`), `map`, `saga offline <ore>`, `loot` (bottino: `list`, `give`, `forge`, `bonus`), `ships`, `spawn`, `target`, `hit`, `panels click`, `con get|set`, `dir` (direttore), `mis` (missioni, anche `mis warp`), `saga` (cronaca), `rival`, `journal`, `svc`, `ach`. Con `MELCHIOR_INSTANCE=2` si avvia una seconda istanza sullo stesso computer per le prove a due giocatori.
+Alcuni comandi della console: `war` (`step`, `flip`), `fleets` (`step`, `near`), `news` (`diceria`, `bacheca`), `map`, `saga offline <ore>`, `loot` (bottino: `list`, `give`, `forge`, `bonus`), `ships`, `spawn`, `target`, `hit`, `panels click`, `con get|set`, `dir` (direttore), `mis` (missioni, anche `mis warp`), `saga` (cronaca), `rival`, `journal`, `svc`, `ach`, `errori`, `versioni`, `riepilogo`. Con `MELCHIOR_INSTANCE=2` si avvia una seconda istanza sullo stesso computer per le prove a due giocatori.
 
 ---
 
@@ -803,7 +813,7 @@ Il progetto Ghidra e le uscite (`re/out`) non sono nel repository: si rigenerano
 
 | Percorso | Contenuto |
 |---|---|
-| `mod/Melchior.Core/` | Il plugin (79 file, circa 20.000 righe): `Stations.cs` (stazioni e pannelli LCARS), `Director.cs`, `Missions.cs`, `Saga.cs` (stato salvato), `Rivals.cs`, `Bots.cs` e `CrewMind.cs` (mente dell'equipaggio), `Rarity.cs` e `Loot.cs` (bottino), `Traffic.cs` e `Derelicts.cs`, `Mysteries.cs` (indagini), `Passengers.cs` e `PassengersWalk.cs`, `Wear.cs` (usura), `Fabrication.cs` (officina), `Voices.cs`, `HudSkin.cs`, `Janitor.cs` e `HeapScan.cs` (memoria), `SafeFile.cs` (salvataggi personali), `Achievements.cs`, `Service.cs`, `Ui.cs`, `DevConsole.cs`, `Plugin.cs` |
+| `mod/Melchior.Core/` | Il plugin (82 file, circa 20.000 righe): `Stations.cs` (stazioni e pannelli LCARS), `Director.cs`, `Missions.cs`, `Saga.cs` (stato salvato), `Rivals.cs`, `Bots.cs` e `CrewMind.cs` (mente dell'equipaggio), `Rarity.cs` e `Loot.cs` (bottino), `Traffic.cs` e `Derelicts.cs`, `Mysteries.cs` (indagini), `Passengers.cs` e `PassengersWalk.cs`, `Wear.cs` (usura), `Fabrication.cs` (officina), `Voices.cs`, `HudSkin.cs`, `Janitor.cs` e `HeapScan.cs` (memoria), `SafeFile.cs` (salvataggi personali), `SaveLink.cs` (cronaca legata al salvataggio), `Systems.cs` (sistemi isolati, errori, stato della partita), `Handshake.cs` (versioni a confronto), `Achievements.cs`, `Service.cs`, `Ui.cs`, `DevConsole.cs`, `Plugin.cs` |
 | `mod/i18n/` | Traduzione italiana: blocchi di testo, glossario, correzioni, script di controllo e generazione |
 | `mod/achievements/` | Definizioni e icone degli obiettivi |
 | `mod/test/` | Collaudo del mod fuori dal gioco |
@@ -819,7 +829,12 @@ Il progetto Ghidra e le uscite (`re/out`) non sono nel repository: si rigenerano
 
 Verificato in gioco, con salti veri e due istanze in rete: tutte le stazioni e le loro procedure, gli ufficiali automatici, il direttore, le fazioni rivali, tutte e 9 le famiglie di missione, un arco narrativo completo e le conseguenze ritardate, la sincronizzazione fra due client attraverso Balthasar, la console di amministrazione. Con il relay locale: la coordinazione dei bot (pilota al timone, compiti divisi, incursioni respinte) e i talenti scelti da loro, i relitti, segnali, scavi e reliquie, l'HUD rivestito, i passeggeri (imbarco, eventi, consegna, figure a bordo), le folle senza conflitti di rete, il comando dell'equipaggio, usura, manutenzione e revisione, le voci, l'officina di bordo.
 
+Provati con due istanze, relay locale e comandi da console (31/12/2026): la cattura di una nave vuota da parte di un giocatore remoto, le ricariche condivise, il confronto delle versioni, il ricaricamento di una partita con la sua cronaca.
+
 Ancora da verificare o da fare:
+
+- le correzioni su incontri scaduti o interrotti dal salto, scorte, conseguenze in coda e difesa dei mercanti: provate nelle regole con i collaudi automatici o controllate nel codice, non viste in gioco;
+- con la macchina molto carica, sotto Wine, il secondo giocatore può restare diversi minuti sul caricamento (succedeva anche con la versione precedente);
 
 - una partita giocata a mano, con persone vere alle stazioni, e su due computer diversi;
 - l'avvio su Windows del pacchetto (provato finora sotto Wine);

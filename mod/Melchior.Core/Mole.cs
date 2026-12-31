@@ -61,7 +61,7 @@ namespace Melchior
         public static List<Officer> Suspects()
         {
             var t = Traitor(); if (t == null) return new List<Officer>();
-            var others = Crew().Where(o => o.last != t.last).OrderBy(o => (o.last.GetHashCode() ^ M.clues) & 0xffff).ToList();
+            var others = Crew().Where(o => o.last != t.last).OrderBy(o => (Stable.Hash(o.last) ^ M.clues) & 0xffff).ToList();
             int n = M.clues >= 5 ? 0 : M.clues >= 3 ? 1 : 2;
             return others.Take(n).Append(t).OrderBy(o => o.last).ToList();
         }

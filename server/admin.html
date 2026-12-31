@@ -422,6 +422,7 @@ const renderers = {
         <div class="cols2" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px 14px">
           <label class="field">Partite contemporanee (0 = libere)<input type="number" id="setMaxRooms" min="0" max="100" value="${c.maxRooms}"></label>
           <label class="field">Connessioni per indirizzo (0 = libere)<input type="number" id="setMaxAddr" min="0" max="16" value="${c.maxPerAddress}"></label>
+          <label class="field">Secondi di silenzio prima di espellere (0 = mai)<input type="number" id="setTimeout" min="0" max="300" value="${c.peerTimeoutSec}"></label>
           <label class="field">Giorni di copie giornaliere<input type="number" id="setBackupDays" min="1" max="365" value="${c.backupDays}"></label>
           <label class="field">Partite tenute nello storico<input type="number" id="setSessions" min="10" max="5000" value="${c.sessionsKept}"></label></div>
         <h3>AppId ammessi (vuoto = tutti)</h3><div class="row"><input type="text" id="setAppIds" class="grow" value="${esc((c.appIds || []).join(', '))}"></div>
@@ -509,7 +510,7 @@ document.addEventListener('click', async (e) => {
       case 'range': range = d.r; break;
       case 'reload': break;
       case 'saveSettings': {
-        const r = await act('/api/settings', { maintenance: $('setMaint').checked, maintenanceMessage: $('setMaintMsg').value, motd: $('setMotd').value, maxRooms: $('setMaxRooms').value, maxPerAddress: $('setMaxAddr').value, backupDays: $('setBackupDays').value, sessionsKept: $('setSessions').value, appIds: $('setAppIds').value });
+        const r = await act('/api/settings', { maintenance: $('setMaint').checked, maintenanceMessage: $('setMaintMsg').value, motd: $('setMotd').value, maxRooms: $('setMaxRooms').value, maxPerAddress: $('setMaxAddr').value, peerTimeoutSec: $('setTimeout').value, backupDays: $('setBackupDays').value, sessionsKept: $('setSessions').value, appIds: $('setAppIds').value });
         await ask('Regolazioni salvate', r.ok ? 'Le modifiche sono attive.' : 'Salvataggio non riuscito.', [], '--cap', 'Chiudi'); break;
       }
       case 'backup': { const r = await act('/api/backup'); await ask('Copia di sicurezza', r.name ? `Creata: ${r.name}` : 'Non riuscita.', [], '--pil', 'Chiudi'); break; }

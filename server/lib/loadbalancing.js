@@ -80,15 +80,42 @@ class Room {
   actorList() { return V.intArr([...this.actors.keys()]); }
 }
 
+const WRITE_GRACE = 15 * 60000; // dopo la fine di una partita resta il tempo di salvarla
+
 class Hub {
   constructor(cfg, log) {
     this.cfg = cfg; this.log = log; this.rooms = new Map(); this.tokens = new Map();
-    this.masterPeers = new Set(); this.gamePeers = new Set(); this.started = Date.now();
-    this.stats = { eventsRelayed: 0, bytesRelayed: 0, logins: 0, rejected: 0 };
+    this.masterPeers = new Set(); this.gamePeers = new Set(); this.peers = new Set(); this.crews = new Map(); this.started = Date.now();
+    this.stats = { eventsRelayed: 0, bytesRelayed: 0, logins: 0, rejected: 0, timeouts: 0 };
     // esclusioni: identificativo o indirizzo -> { reason, until (0 = per sempre), at }
     this.bans = { users: new Map(), addresses: new Map() }; this.onRoomClosed = null; this.onAuth = null;
     // i gettoni di sessione inutilizzati scadono dopo un giorno
     setInterval(() => { const old = Date.now() - 86400000; const live = new Set([...this.masterPeers, ...this.gamePeers].map((x) => x.session)); for (const [t, s] of this.tokens) if (s.created < old && !live.has(s)) this.tokens.delete(t); for (const r of this.rooms.values()) r.tick(); }, 5000).unref();
+    this.lastSweep = Date.now(); setInterval(() => this.sweep(), 1000).unref();
+  }
+  // Chi tace troppo a lungo è caduto senza chiudere la connessione (rete staccata, macchina spenta o bloccata).
+  // Il client manda un ping ogni pochi secondi anche mentre carica. Dopo una pausa del relay stesso si ricomincia a contare.
+  sweep() {
+    const now = Date.now(), paused = now - this.lastSweep > 4000; this.lastSweep = now;
+    for (const r of this.rooms.values()) for (const a of r.actors.values()) {
+      const at = Hub.addressOf(a.peer), e = this.crews.get(at) || { any: 0, host: 0 }; e.any = now; if (a.nr === r.masterId) e.host = now; this.crews.set(at, e);
+    }
+    for (const [at, e] of this.crews) if (now - e.any > WRITE_GRACE) this.crews.delete(at);
+    const limit = (this.cfg.peerTimeoutSec || 0) * 1000;
+    for (const peer of this.peers) {
+      if (paused) { peer.lastActivity = now; continue; }
+      const idle = now - peer.lastActivity;
+      if (!limit || idle < limit) continue;
+      this.stats.timeouts++; this.log(`[rete] ${peer.id}${peer.session ? ' (' + peer.session.userId + ')' : ''}: nessun segnale da ${Math.round(idle / 1000)} s, connessione chiusa`);
+      peer.close();
+    }
+  }
+  // Statistiche e cronache le scrive solo chi gioca: dallo stesso indirizzo dev'esserci (o esserci stata da poco) una partita,
+  // e per lo stato della galassia dev'essere chi la guida. Appena avviato il relay non sa ancora chi c'era e lascia passare.
+  mayWrite(address, host) {
+    const at = String(address || '').replace(/^::ffff:/, '');
+    if (!this.cfg.writeCheck || at === '::1' || at.startsWith('127.') || Date.now() - this.started < WRITE_GRACE) return true;
+    const e = this.crews.get(at); return !!e && Date.now() - (host ? e.host : e.any) < WRITE_GRACE;
   }
   static addressOf(peer) { return String((peer.sock && peer.sock.remoteAddress) || '').replace(/^::ffff:/, ''); }
   banEntry(userId, address) {
@@ -279,9 +306,11 @@ class Hub {
       if (this.onRoomClosed) try { this.onRoomClosed(room); } catch (e) { this.log('[game] storico non aggiornato:', e.message); }
       return;
     }
-    if (room.masterId === actor.nr) room.masterId = Math.min(...room.actors.keys());
-    room.broadcast(Peer.encodeEvent(EV.LEAVE, new Map([[P.ACTOR_NR, V.int(actor.nr)], [P.ACTOR_LIST, room.actorList()], [P.MASTER_CLIENT_ID, V.int(room.masterId)]])));
-    this.log(`[game] attore ${actor.nr} ha lasciato "${room.name}" (master ora ${room.masterId})`);
+    // La nuova guida si annuncia solo se è cambiata: il gioco prende ogni annuncio per un cambio di host, e a quel punto lascia la partita.
+    const left = [[P.ACTOR_NR, V.int(actor.nr)], [P.ACTOR_LIST, room.actorList()]];
+    if (room.masterId === actor.nr) { room.masterId = Math.min(...room.actors.keys()); left.push([P.MASTER_CLIENT_ID, V.int(room.masterId)]); }
+    room.broadcast(Peer.encodeEvent(EV.LEAVE, new Map(left)));
+    this.log(`[game] attore ${actor.nr} ha lasciato "${room.name}" (silenzio più lungo ${(Math.max(peer.maxSilence, Date.now() - peer.lastActivity) / 1000).toFixed(1)} s; master ora ${room.masterId})`);
     this.lobbyUpdate(room);
   }
 

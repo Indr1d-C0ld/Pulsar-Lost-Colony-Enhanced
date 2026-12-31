@@ -32,7 +32,7 @@ namespace Melchior
         }
         public static float Less(string id, float per = 0.25f) => Math.Max(0.1f, 1f - Level(id) * per);
 
-        public static bool InPort() { try { var s = PLServer.GetCurrentSector(); return s != null && (s.VisualIndication != ESectorVisualIndication.NONE || Bases.OwnShipyardHere() != null) && !Stations.MyShip.InWarp; } catch { return false; } }
+        public static bool InPort() { try { var s = PLServer.GetCurrentSector(); return s != null && (Places.IsPort(s) || Bases.OwnShipyardHere() != null || Saga.State.orders.Any(o => o.to == s.ID)) && !Stations.MyShip.InWarp; } catch { return false; } }
 
         // Scafo e scudi: dopo tutti gli altri calcoli.
         public static void Apply(PLShipStats s)

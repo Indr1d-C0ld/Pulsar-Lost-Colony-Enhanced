@@ -23,6 +23,7 @@ namespace Melchior
     {
         public static bool Enabled = true;
         static int errors; public static long Frames;
+        static readonly (string, Action<PLInGameUI>)[] Parts = { ("HUD.F", F), ("HUD.Navi", Ships), ("HUD.Tasti", Controls), ("HUD.Oggetti", Items), ("HUD.Crediti", Credits) };
 
         // ---- tavolozza: i colori pieni del riquadro di sinistra
         static readonly Color Amber = new(0.80f, 0.50f, 0.05f, 1f), Gold = new(0.86f, 0.70f, 0.10f, 1f), Blue = new(0.26f, 0.42f, 0.66f, 1f);
@@ -89,9 +90,10 @@ namespace Melchior
         // ---- punto d'ingresso
         internal static void After(PLInGameUI ui)
         {
-            if (!Enabled || ui == null || errors > 20) return;
-            try { F(ui); Ships(ui); Controls(ui); Items(ui); Credits(ui); Frames++; }
-            catch (Exception e) { if (++errors <= 3 || errors == 20) Plugin.L.LogWarning("HUD: " + e.Message + (errors == 20 ? " (rivestimento sospeso)" : "")); }
+            if (!Enabled || ui == null) return;
+            // un riquadro che sbaglia si ferma da solo per mezzo minuto (Systems.cs), gli altri continuano
+            foreach (var (name, part) in Parts) if (!Systems.Run(name, () => part(ui))) errors++;
+            Frames++;
         }
 
         // ================================================================ elenco navi
@@ -102,8 +104,9 @@ namespace Melchior
             mine = false; var me = Stations.MyShip; if (s == null || me == null) return Neutral;
             if (s.ShipID == me.ShipID) { mine = true; return Ours; }
             try { if (s.HostileShips.Contains(me.ShipID) || (s.TargetShip != null && s.TargetShip.ShipID == me.ShipID)) return Hostile; } catch { }
-            if (Traffic.IsAlly(s)) return Ally;
-            if (Traffic.Peaceful(s, me)) return Civil;
+            bool host = Traffic.Host; var g = host ? null : GalaxyView.Current; // il traffico lo conosce solo l'host: agli altri arriva col riepilogo
+            if (host ? Traffic.IsAlly(s) : g.allies.Contains(s.ShipID)) return Ally;
+            if (host ? Traffic.Peaceful(s, me) : g.civil.Contains(s.ShipID)) return Civil;
             try { if (s.TeamID != me.TeamID) return Hostile; } catch { }
             return Neutral;
         }

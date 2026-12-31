@@ -12,10 +12,11 @@ using HarmonyLib;
 
 namespace Melchior
 {
-    [BepInPlugin(Id, "Melchior Core", "0.1.0")]
+    [BepInPlugin(Id, "Melchior Core", Version)]
     public class Plugin : BasePlugin
     {
         public const string Id = "melchior.core";
+        public const string Version = "0.2.0"; // da cambiare a ogni rilascio: chi gioca insieme deve avere la stessa (Handshake.cs)
         internal static ManualLogSource L;
         // Seconda istanza sullo stesso computer (prove a due client): MELCHIOR_INSTANCE=2 separa profilo, obiettivi e console.
         internal static readonly string Inst = Environment.GetEnvironmentVariable("MELCHIOR_INSTANCE") ?? "";
@@ -82,10 +83,12 @@ namespace Melchior
             Director.Load(Paths.ConfigPath);
             Service.Load(Paths.ConfigPath);
             Achievements.Load(System.IO.Path.Combine(Paths.PluginPath, "Melchior"), Paths.ConfigPath);
+            SaveLink.Dir = System.IO.Path.Combine(Paths.ConfigPath, "melchior.cronache" + Inst);
+            Errors.Install(); Session.Capture();
             try { RarityCtorHook.Install(); } catch (Exception e) { L.LogError("Detour dei costruttori non installato: " + e.Message); }
             var h = new Harmony(Id);
             h.PatchAll(typeof(Plugin).Assembly);
-            L.LogInfo($"Melchior Core attivo. Relay: {(RelayEnabled.Value ? RelayHost.Value + ":" + RelayPort.Value : "disattivato")}");
+            L.LogInfo($"Melchior Core {Version} attivo, configurazione {Handshake.Config}. Relay: {(RelayEnabled.Value ? RelayHost.Value + ":" + RelayPort.Value : "disattivato")}");
         }
     }
 
@@ -155,51 +158,7 @@ namespace Melchior
         static bool done; static System.Diagnostics.Stopwatch inLobby;
         static void Postfix()
         {
-            SelfTest.Tick();
-            DevConsole.Tick();
-            Ui.Tick();
-            MelchiorHud.Tick();
-            StationConsole.Tick();
-            Stations.Tick();
-            Director.Tick();
-            RivalForce.Tick();
-            Missions.Tick();
-            Saga.Tick();
-            Obscured.Tick();
-            Loot.Tick();
-            Contracts.Tick();
-            News.Tick();
-            GalaxyWar.Tick();
-            Fleets.Tick();
-            Factions.Tick();
-            Nemesis.Tick();
-            Crises.Tick();
-            Encounters.Tick();
-            Exploration.Tick();
-            Morale.Tick();
-            Officers.Tick();
-            Environments.Tick();
-            Competitors.Tick();
-            Logbook.Tick();
-            Threat.Tick();
-            Calling.Tick();
-            Campaigns.Tick();
-            Shipyard.Tick();
-            Codex.Tick();
-            Home.Tick();
-            Lairs.Tick();
-            Challenge.Tick();
-            Wanted.Tick();
-            Legacy.Tick();
-            Wonders.Tick();
-            Mole.Tick();
-            Bases.Tick(); EnemyAI.Tick(); Traffic.Tick(); Market.Tick(); Logistics.Tick(); Research.Tick(); Boarding.Tick(); Talents.Tick(); Ports.Tick(); Models.Tick(); Feats.Tick(); Crowds.Tick(); Lives.Tick(); Lives.HuntTick(); CrewLives.Tick(); Leaders.Tick(); Derelicts.Tick(); Janitor.LosTick(); CrewMind.Tick(); CrewMind.TalentTick(); Mysteries.Tick(); Passengers.Tick(); PassengersWalk.Tick(); Wear.Tick(); Voices.Tick(); Fabrication.Tick();
-            Probes.Tick();
-            GalaxyView.Tick();
-            Panels.Tick();
-            StationBots.Tick();
-            Service.Tick();
-            ServicePanel.Tick();
+            Systems.Tick();
             if (done || !Plugin.AutoHostTest.Value) return;
             if (!PhotonNetwork.insideLobby) { inLobby = null; return; }
             inLobby ??= System.Diagnostics.Stopwatch.StartNew();

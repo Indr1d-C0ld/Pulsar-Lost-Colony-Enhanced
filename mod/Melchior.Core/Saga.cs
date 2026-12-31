@@ -16,7 +16,7 @@ using L = Il2CppSystem.Collections.Generic;
 namespace Melchior
 {
     public class SagaArcRun { public string arc = ""; public int tier, variant, node; }
-    public class SagaPending { public string kind = ""; public int due; public string name = "", text = ""; public int a, b; }
+    public class SagaPending { public string kind = ""; public int due, tries; public string name = "", text = ""; public int a, b; }
     public class SagaEntry { public long t; public string text = ""; }
     public class SagaState
     {
@@ -178,8 +178,9 @@ namespace Melchior
         {
             if (link == null) return;
             if (loaded && (dirty || link.WriteFailed) && !link.MemoryOnly) Save(link);
-            link = null; st = new SagaState(); loaded = dirty = false; ResetBattles();
+            link = null; st = new SagaState(); loaded = dirty = false; ResetBattles(); Session.Reset();
         }
+        internal static void Leave() => Close();
 
         static void Pump()
         {
@@ -208,7 +209,9 @@ namespace Melchior
                 if (r.Link.Failures == 3) try { Stations.Announce("CRONACA NON RAGGIUNGIBILE", "Il relay non risponde: la galassia viva resta in attesa e riprende da sola appena torna. Nessun progresso salvato va perso."); } catch { }
                 return;
             }
-            var got = r.Got; bool waited = r.Link.Failures >= 3; r.Link.Failures = 0;
+            var got = r.Got; var then = SaveLink.Take(r.Link.Seed, got.lastPlayed);
+            if (then != null) { got = Repair(then); dirty = true; Plugin.L.LogInfo($"[cronaca] galassia {r.Link.Seed}: riportata al momento del salvataggio caricato (salto {got.jumps})"); }
+            bool waited = r.Link.Failures >= 3; r.Link.Failures = 0;
             if (got.lastPlayed > 0) OfflineHours = (DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - got.lastPlayed) / 3600000.0;
             st = got; ResetBattles(); loaded = true;
             if (waited) try { Stations.Announce("CRONACA", "Collegamento ristabilito: la galassia riprende da dove l'avevamo lasciata."); } catch { }
@@ -353,10 +356,18 @@ namespace Melchior
         public static bool TryDue(PLShipInfo ship, float power, bool force = false)
         {
             if (!loaded || Missions.BusyHere()) return false;
-            int j = Jumps(); var p = st.pending.Where(x => force || x.due <= j).OrderBy(x => x.due).FirstOrDefault(); if (p == null) return false;
-            bool ok = Run(ship, power, p);
-            if (ok || (p.kind != "arco" && p.kind != "incontro")) { st.pending.Remove(p); dirty = true; }
-            return ok;
+            int j = Jumps();
+            foreach (var p in st.pending.Where(x => force || x.due <= j).OrderBy(x => x.due).ToList())
+            {
+                bool ok = false, broken = false;
+                try { ok = Run(ship, power, p); } catch (Exception e) { broken = true; Plugin.L.LogWarning($"Conseguenza «{p.kind} {p.name}» scartata: {e.Message}"); }
+                // un incontro può non essere ancora possibile (in porto, in battaglia): si passa al prossimo e si riprova; dopo molti salti si rinuncia
+                bool wait = p.kind == "arco" || (p.kind == "incontro" && (++p.tries < 6 || j < p.due + 8));
+                if (ok || broken || !wait) { st.pending.Remove(p); dirty = true; }
+                if (ok) return true;
+                if (!ok && !broken && !wait) Plugin.L.LogInfo($"[cronaca] «{p.kind} {p.name}» non è più possibile");
+            }
+            return false;
         }
 
         static bool Run(PLShipInfo ship, float power, SagaPending p)
