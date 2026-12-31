@@ -829,11 +829,11 @@ Il progetto Ghidra e le uscite (`re/out`) non sono nel repository: si rigenerano
 
 Verificato in gioco, con salti veri e due istanze in rete: tutte le stazioni e le loro procedure, gli ufficiali automatici, il direttore, le fazioni rivali, tutte e 9 le famiglie di missione, un arco narrativo completo e le conseguenze ritardate, la sincronizzazione fra due client attraverso Balthasar, la console di amministrazione. Con il relay locale: la coordinazione dei bot (pilota al timone, compiti divisi, incursioni respinte) e i talenti scelti da loro, i relitti, segnali, scavi e reliquie, l'HUD rivestito, i passeggeri (imbarco, eventi, consegna, figure a bordo), le folle senza conflitti di rete, il comando dell'equipaggio, usura, manutenzione e revisione, le voci, l'officina di bordo.
 
-Provati con due istanze, relay locale e comandi da console (31/12/2026): la cattura di una nave vuota da parte di un giocatore remoto, le ricariche condivise, il confronto delle versioni, il ricaricamento di una partita con la sua cronaca.
+Provati con due istanze, relay locale e comandi da console (31/12/2026): la cattura di una nave vuota da parte di un giocatore remoto, le ricariche condivise, il confronto delle versioni, il ricaricamento di una partita con la sua cronaca, gli incontri scaduti e quelli interrotti da un salto, la regolazione dei secondi di silenzio dalla console del relay.
 
 Ancora da verificare o da fare:
 
-- le correzioni su incontri scaduti o interrotti dal salto, scorte, conseguenze in coda e difesa dei mercanti: provate nelle regole con i collaudi automatici o controllate nel codice, non viste in gioco;
+- le correzioni su scorte, conseguenze in coda e difesa dei mercanti: provate nelle regole con i collaudi automatici o controllate nel codice, non viste in gioco;
 - con la macchina molto carica, sotto Wine, il secondo giocatore può restare diversi minuti sul caricamento (succedeva anche con la versione precedente);
 
 - una partita giocata a mano, con persone vere alle stazioni, e su due computer diversi;
