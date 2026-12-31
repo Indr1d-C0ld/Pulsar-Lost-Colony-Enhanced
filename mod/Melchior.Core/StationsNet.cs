@@ -164,10 +164,31 @@ namespace Melchior
                 var data = photonEvent[245]; // 245 = contenuto dell'evento
                 var from = photonEvent[254]; // 254 = numero dell'attore che lo ha mandato (int)
                 int sender = from == null ? -1 : System.Runtime.InteropServices.Marshal.ReadInt32(Il2CppInterop.Runtime.IL2CPP.il2cpp_object_unbox(from.Pointer));
-                var text = data?.TryCast<Il2CppSystem.String>(); // solo testo: un altro tipo di dato letto come stringa sarebbe memoria a caso
-                if (text != null) Stations.Receive(Il2CppInterop.Runtime.IL2CPP.Il2CppStringToManaged(text.Pointer), sender);
+                string text = Text(data); if (text != null) Stations.Receive(text, sender);
             }
             catch (Exception e) { Plugin.L.LogWarning("Regolazioni ricevute non valide: " + e.Message); }
+        }
+
+        // Il testo di un messaggio, o null se è un altro tipo di dato (letto come stringa sarebbe memoria a caso). Si guarda la classe nativa:
+        // TryCast<Il2CppSystem.String> qui dà sempre errore, e nella 0.6.1 faceva scartare tutti i messaggi degli altri giocatori.
+        internal static string Text(Il2CppSystem.Object data)
+        {
+            if (data == null) return null;
+            var type = Il2CppInterop.Runtime.IL2CPP.il2cpp_object_get_class(data.Pointer);
+            return type == Il2CppInterop.Runtime.Il2CppClassPointerStore<string>.NativeClassPtr ? Il2CppInterop.Runtime.IL2CPP.Il2CppStringToManaged(data.Pointer) : null;
+        }
+
+        // Prova all'avvio: fuori dal gioco questo passaggio non si può collaudare, e senza di esso la partita insieme non funziona.
+        internal static void SelfTest()
+        {
+            bool ok = false; string why = "";
+            try
+            {
+                const string sample = "stazioni|7|prova=1;àè";
+                ok = Text((Il2CppSystem.Object)sample) == sample && Text(new Il2CppSystem.Object(Il2CppInterop.Runtime.IL2CPP.il2cpp_object_new(Il2CppInterop.Runtime.Il2CppClassPointerStore<Il2CppSystem.Object>.NativeClassPtr))) == null;
+            }
+            catch (Exception e) { why = ": " + e.Message; }
+            if (ok) Plugin.L.LogInfo("Messaggi fra giocatori: lettura verificata."); else Plugin.L.LogError("Messaggi fra giocatori: la lettura NON funziona, la partita insieme non sarà sincronizzata" + why);
         }
     }
 }

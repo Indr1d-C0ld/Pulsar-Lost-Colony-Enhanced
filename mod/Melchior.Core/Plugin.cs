@@ -16,7 +16,7 @@ namespace Melchior
     public class Plugin : BasePlugin
     {
         public const string Id = "melchior.core";
-        public const string Version = "0.6.1"; // uguale al tag della release su GitHub, da cambiare a ogni rilascio: chi gioca insieme deve avere la stessa (Handshake.cs)
+        public const string Version = "0.6.2"; // uguale al tag della release su GitHub, da cambiare a ogni rilascio: chi gioca insieme deve avere la stessa (Handshake.cs)
         internal static ManualLogSource L;
         // Seconda istanza sullo stesso computer (prove a due client): MELCHIOR_INSTANCE=2 separa profilo, obiettivi e console.
         internal static readonly string Inst = Environment.GetEnvironmentVariable("MELCHIOR_INSTANCE") ?? "";
@@ -79,7 +79,7 @@ namespace Melchior
             DevConsoleOn = Config.Bind("Debug", "DevConsole", false, "Esegue i comandi scritti in BepInEx/config/melchior.cmd (vedi DevConsole.cs).");
             Rarity.Load(Paths.ConfigPath);
             Ui.Load(Paths.ConfigPath);
-            Stations.Load(Paths.ConfigPath);
+            Stations.Load(Paths.ConfigPath); StationsNet.SelfTest();
             Director.Load(Paths.ConfigPath);
             Service.Load(Paths.ConfigPath);
             Achievements.Load(System.IO.Path.Combine(Paths.PluginPath, "Melchior"), Paths.ConfigPath);
