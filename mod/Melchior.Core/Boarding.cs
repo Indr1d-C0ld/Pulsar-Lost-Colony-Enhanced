@@ -41,10 +41,24 @@ namespace Melchior
             try { var all = PLServer.Instance.AllPlayers; for (int i = 0; i < all.Count; i++) { var p = all[i]; if (p?.MyPawn != null && !p.MyPawn.IsDead && (p.SubHubID & 0x7FFFFFFF) == sub) l.Add(p); } } catch { }
             return l;
         }
+        // Il numero dell'interno così com'è nel gioco, che per le navi ha il bit più alto acceso: SubHubOf lo toglie per i confronti,
+        // ma il teletrasporto cerca il numero esatto. Zero: nessun interno.
+        static int Door(PLShipInfoBase ship)
+        {
+            try { var all = PLTeleportationLocationInstance.AllTLIs; for (int i = 0; i < all.Count; i++) { var t = all[i]; if (t != null && t.MyShipInfo != null && t.MyShipInfo.ShipID == ship.ShipID) return t.SubHubID; } } catch { }
+            return 0;
+        }
+        // Restituisce vero solo se la persona è davvero passata nell'altro interno.
         public static bool Send(PLPlayer p, PLShipInfoBase to)
         {
-            int sub = SubHubOf(to); if (p == null || sub < 0) return false;
-            try { p.NetworkTeleportToSubHub(sub, 0); return true; } catch (Exception e) { Plugin.L.LogWarning("Abbordaggio: " + e.Message); return false; }
+            int door = Door(to); if (p == null || door == 0) return false;
+            try
+            {
+                var args = new Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<Il2CppSystem.Object>(2);
+                args[0] = new Il2CppSystem.Int32 { m_value = door }.BoxIl2CppObject(); args[1] = new Il2CppSystem.Int32 { m_value = 0 }.BoxIl2CppObject();
+                p.photonView.RPC("NetworkTeleportToSubHub", PhotonTargets.All, args); // a tutti i computer, come fa la schermata del teletrasporto del gioco
+                return p.SubHubID == door; // se il gioco non trova l'interno non fa niente e non dice niente
+            } catch (Exception e) { Plugin.L.LogWarning("Abbordaggio: " + e.Message); return false; }
         }
 
         public static string Info()
@@ -53,7 +67,7 @@ namespace Melchior
             foreach (var kv in PLEncounterManager.Instance.AllShips)
             {
                 var s = kv.Value; if (s == null || s.HasBeenDestroyed) continue;
-                sb.Append($"\n      {s.ShipID} «{(string)s.ShipName}» squadra {s.TeamID} interno {SubHubOf(s)} equipaggio {CrewOf(s).Count} a bordo {string.Join(",", AboardOf(s).Select(p => (string)p.GetPlayerName() + "/" + (p.MyPawn?.GetTeamID() ?? -1)))}");
+                sb.Append($"\n      {s.ShipID} «{(string)s.ShipName}» squadra {s.TeamID} interno {SubHubOf(s)} (numero {Door(s)}) equipaggio {CrewOf(s).Count} a bordo {string.Join(",", AboardOf(s).Select(p => (string)p.GetPlayerName() + "/" + (p.MyPawn?.GetTeamID() ?? -1)))}");
             }
             return sb.ToString();
         }

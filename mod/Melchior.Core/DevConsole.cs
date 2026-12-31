@@ -16,7 +16,7 @@ namespace Melchior
 
         public static void Tick()
         {
-            if (!Plugin.DevConsoleOn.Value || clock.ElapsedMilliseconds < next) return;
+            if (!Plugin.DevConsoleOn.Value) return; Skirmish.Watch(); if (clock.ElapsedMilliseconds < next) return;
             next = clock.ElapsedMilliseconds + 400;
             string path = Path.Combine(Paths.ConfigPath, Plugin.PerInstance("melchior.cmd"));
             if (!File.Exists(path)) return;
@@ -202,6 +202,7 @@ namespace Melchior
                 case "errori": if (a.Length > 1) { Errors.Enabled = a[1] == "on"; return "registro delle eccezioni " + (Errors.Enabled ? "acceso" : "spento"); } return "sistemi: " + Systems.Describe() + "\n      eccezioni: " + Errors.Describe(); // guasti dei sistemi ed eccezioni ignorate
                 case "riepilogo": return GalaxyView.Describe(); // quello che i client sanno di navi e fazioni
                 case "agganci": return a.Length > 1 ? string.Join("; ", (a[1] == "danno" && a.Length > 2 ? a.Skip(2) : Enum.GetNames<EPawnItemType>()).Select(SharedCode.Damage)) : SharedCode.Describe(); // metodi agganciati il cui codice è condiviso con altri
+                case "armi": return Skirmish.Command(a); // sparatorie di prova: armi conta | chi | dai <chi> <tipo> | spara <volte>
                 case "versioni": return $"mod {Plugin.Version}, configurazione {Handshake.Config}";
                 case "hail": return Hail.Execute(a.Length > 1 ? a[1] : "notizie"); // chiamata al bersaglio: notizie | resa
                 case "species": if (a.Length > 4 && a[1] == "set") { Species.Change(a[2], int.Parse(a[3]), int.Parse(a[4])); } return Species.Describe(); // specie aliene
@@ -254,7 +255,7 @@ namespace Melchior
                 case "visit": // visit | visit <n>: elenca gli interni raggiungibili o porta lì il nostro personaggio
                 {
                     var all = PLTeleportationLocationInstance.AllTLIs; var me = PLNetworkManager.Instance.LocalPlayer;
-                    if (a.Length > 1) { var t = all[int.Parse(a[1])]; me.NetworkTeleportToSubHub(t.SubHubID & 0x7FFFFFFF, 0); return "teletrasporto verso " + t.TeleporterLocationName; }
+                    if (a.Length > 1) { var t = all[int.Parse(a[1])]; me.NetworkTeleportToSubHub(t.SubHubID, 0); return "teletrasporto verso " + t.TeleporterLocationName; }
                     var sb = new System.Text.StringBuilder(); for (int i = 0; i < all.Count; i++) { var t = all[i]; sb.Append($"\n      {i}: {t.TeleporterLocationName} interno {t.SubHubID & 0x7FFFFFFF} nave {(t.MyShipInfo != null ? (string)t.MyShipInfo.ShipName : "-")}"); }
                     return sb.ToString();
                 }

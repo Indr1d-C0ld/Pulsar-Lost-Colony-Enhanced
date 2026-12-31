@@ -130,6 +130,7 @@ namespace Melchior
         static readonly Random rng = new();
         static void Postfix(PLPawnItem __instance, ref float __result)
         {
+            if (Skirmish.On) Skirmish.Shot(__instance);
             if (!PawnLoot.Enabled) return;
             try { __result *= 1f + PawnLoot.Fx(__instance, "danno"); float crit = PawnLoot.Fx(__instance, "critico"); if (crit > 0 && rng.NextDouble() < crit) __result *= 2f; } catch { }
         }
@@ -138,8 +139,9 @@ namespace Melchior
     [HarmonyPatch(typeof(PLPawn), nameof(PLPawn.TakeDamage))]
     static class PawnArmor
     {
-        static void Prefix(PLPawn __instance, ref float inDmg)
+        static void Prefix(PLPawn __instance, ref float inDmg, bool combat, int attackerCombatTargetID)
         {
+            if (Skirmish.On && inDmg > 0) Skirmish.Hit(__instance, inDmg, combat, attackerCombatTargetID);
             if (!PawnLoot.Enabled || inDmg <= 0) return;
             try { float a = Math.Clamp(PawnLoot.Personal(__instance, "corazza"), -0.3f, 0.5f); inDmg *= 1f - a; } catch { }
         }
