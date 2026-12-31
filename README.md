@@ -451,6 +451,8 @@ Risolvere una crisi porta un pezzo raro, onore e riconoscenza; anche durante l'a
 
 ![Un incontro con scelta sulla Bacheca del capitano](docs/incontro-scelta.png)
 
+![Un incontro aggiunto con un solo file JSON, visto dal capitano](docs/incontro-da-file.png)
+
 **Commercio e contrabbando.** Sulla bacheca compaiono anche **trasporti**: medicinali, parti di ricambio, colture idroponiche, celle di energia da consegnare a un porto lontano entro un certo numero di salti, per una fazione o per la Gilda dei Mercanti. Accettato il contratto, la rotta viene tracciata e la consegna avviene all'arrivo. Il carico attira i predoni (più imboscate, e capi predoni che pretendono di sganciarlo). Chi ha una certa infamia riceve più spesso offerte di **contrabbando** da un intermediario anonimo: armi senza matricola, reperti trafugati, dati militari rubati. Pagano quasi il doppio, ma nello spazio delle fazioni arrivano i **controlli doganali**: si può aprire la stiva (carico confiscato, multa, reputazione in calo), corrompere il doganiere, schermare la stiva dall'Ingegneria o spezzare il raggio traente col Pilota.
 
 **Ambienti stellari.** Circa un settore aperto su tre ha condizioni proprie, sempre le stesse per galassia e settore, annunciate all'arrivo e indicate nella scheda Quadro. Agiscono finché si resta nel settore e le stazioni presidiate le attenuano:
@@ -689,7 +691,7 @@ Gira come servizio utente systemd su **Balthasar**, la macchina della rete di ca
 
 **Stazioni sincronizzate.** Lo stato completo di una nave lo trasmette solo l'host; gli altri giocatori mandano il singolo comando che hanno toccato, così due regolazioni contemporanee convivono. Le ricariche dei comandi appartengono alla nave e valgono su ogni schermo. L'host controlla che ogni richiesta venga dalla stazione giusta o dal capitano.
 
-**Stessa versione per tutti.** All'ingresso ogni giocatore dichiara versione del mod e impronta della configurazione di rarità e stazioni; se non coincidono con quelle dell'host, l'equipaggio viene avvisato. In console: `versioni`. Il numero è quello della release su GitHub: oggi 0.6.2. A ogni avvio il mod controlla anche di saper leggere i messaggi degli altri giocatori, e nel registro scrive «lettura verificata» oppure un errore. **La 0.6.1 non va usata per giocare insieme**: scartava tutti i messaggi in arrivo.
+**Stessa versione per tutti.** All'ingresso ogni giocatore dichiara versione del mod e impronta della configurazione di rarità e stazioni; se non coincidono con quelle dell'host, l'equipaggio viene avvisato. In console: `versioni`. Il numero è quello della release su GitHub: oggi 0.7.0. A ogni avvio il mod controlla anche di saper leggere i messaggi degli altri giocatori, e nel registro scrive «lettura verificata» oppure un errore. **La 0.6.1 non va usata per giocare insieme**: scartava tutti i messaggi in arrivo.
 
 ---
 
@@ -877,6 +879,8 @@ Provati in gioco con una sola istanza su una copia isolata: la bacheca con l'abb
 Provati con due istanze sulla stessa copia (31/12/2026): i danni e le riparazioni dello scafo decisi dagli incontri restano, si fermano a un punto e al massimo, e lo scafo è uguale per chi guida la partita e per chi vi partecipa.
 
 Provati con due istanze sulla stessa copia, con il capitano che **non** è chi ospita (31/12/2026): un incontro letto da un file JSON compare uguale sui due schermi; il capitano sceglie dal suo e la scelta vale sull'host, mentre chi ospita, da ingegnere, si vede rifiutare il clic; danni e riparazioni che ne seguono arrivano a tutti e due. Gli scudi restano uguali per i due giocatori quando li cambia il mod: plasma, riparazione (`heal`), avversario colto di sorpresa, relitto alla deriva.
+
+Provati con due istanze sul pacchetto della 0.7.0 (31/12/2026), con un capitano che non ospita la partita: un incontro aggiunto con un solo file, la sua scelta arrivata all'host, un file sbagliato scartato con la spiegazione, l'acquisto al mercato nero al prezzo scritto sul pulsante, scafo e scudi uguali per i due giocatori anche dopo un salto.
 
 Provati con due istanze sulla 0.6.2 (31/12/2026): regolazioni delle stazioni nei due sensi, bacheca, morale e notizie uguali per tutti, richieste di chi non è alla stazione giusta rifiutate dall'host, avviso quando un giocatore ha una versione diversa.
 
