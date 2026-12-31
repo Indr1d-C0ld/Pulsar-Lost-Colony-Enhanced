@@ -74,7 +74,7 @@ namespace Melchior
                 {
                     case "nebulosa": Push(id, "sensors", Manned(2) ? 2 : 5, Manned(2) ? 30 : 50); break;
                     case "asteroidi":
-                        if (rng.NextDouble() < (Manned(1) ? 0.1 : 0.3) * Shipyard.Less("motori")) { float d = st.HullMax * 0.015f; st.HullCurrent = Math.Max(1f, st.HullCurrent - d); Stations.LogEvent(id, $"Impatto di un asteroide: scafo -{d:0}"); }
+                        if (rng.NextDouble() < (Manned(1) ? 0.1 : 0.3) * Shipyard.Less("motori")) { float d = -HullPoints.Part(ship, -0.015f); if (d > 0) Stations.LogEvent(id, $"Impatto di un asteroide: scafo -{d:0}"); }
                         if (Manned(4) && rng.NextDouble() < 0.25) { int cr = 60 + rng.Next(80); try { PLServer.Instance.CurrentCrewCredits += cr; } catch { } Stations.LogEvent(id, $"Ingegneria: minerali raccolti dagli asteroidi, +{cr} crediti"); }
                         break;
                     case "radiazioni":
@@ -84,7 +84,7 @@ namespace Melchior
                         break;
                     }
                     case "plasma":
-                        st.ShieldsCurrent = Math.Max(0f, st.ShieldsCurrent - st.ShieldsMax * (Manned(2) ? 0.04f : 0.1f) * Shipyard.Less("motori"));
+                        ShieldPoints.Part(ship, -(Manned(2) ? 0.04f : 0.1f) * Shipyard.Less("motori"));
                         Stations.Set(id, "core_stress", Math.Min(85f, G(id, "core_stress") + (Manned(2) ? 2 : 4)));
                         break;
                     case "gravita": if (rng.NextDouble() < Shipyard.Less("motori")) { Push(id, "engines", Manned(1) ? 2 : 4); Push(id, "warp", Manned(1) ? 1 : 3); } break;

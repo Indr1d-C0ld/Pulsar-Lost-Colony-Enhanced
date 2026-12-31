@@ -1,0 +1,43 @@
+{
+  "id": "profughi",
+  "titolo": "Profughi",
+  "peso": 1.0,
+  "variabili": { "da": ["Nuova Ravenna", "Tycho Minore", "Castello di Ghiaccio", "Solaria", "Porto Kepler"] },
+  "testo": "Un vecchio trasporto stracarico di profughi da {da} chiede di essere scortato al porto più vicino. Hanno già perso due navi lungo la strada.",
+  "scelte": [
+    {
+      "testo": "Scortarli",
+      "tono": "onore",
+      "esiti": [
+        {
+          "peso": 0.6,
+          "effetti": [{ "onore": 3 }, { "incontro": "seguito_profughi", "salti": [3, 6], "argomento": "{da}" }],
+          "testo": "Il viaggio è lungo ma tranquillo. Prima di separarci, i profughi fanno una colletta."
+        },
+        {
+          "peso": 0.4,
+          "effetti": [{ "onore": 3 }, { "navi_ostili": "1 + intero(livello / 2)", "nome": "Predoni" }],
+          "testo": "I predoni che li inseguivano ci raggiungono: stavolta dovranno passare da noi."
+        }
+      ]
+    },
+    {
+      "testo": "Accoglierne alcuni a bordo",
+      "tono": "onore",
+      "esiti": [
+        { "peso": 0.75, "effetti": [{ "onore": 2 }], "testo": "Una dozzina di persone in più a bordo: cucina affollata, ma nessuno si lamenta." },
+        {
+          "peso": 0.25,
+          "effetti": [{ "onore": 2 }, { "piu_avanti": "sabotaggio", "salti": [1, 3], "nome": "i profughi" }],
+          "testo": "Una dozzina di persone in più a bordo. Una di loro non è chi dice di essere."
+        }
+      ]
+    },
+    {
+      "testo": "Indicare la rotta e proseguire",
+      "esiti": [
+        { "testo": "Trasmettiamo la rotta più sicura che conosciamo. Il resto dipende da loro." }
+      ]
+    }
+  ]
+}

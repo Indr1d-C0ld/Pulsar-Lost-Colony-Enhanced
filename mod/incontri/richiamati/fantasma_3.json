@@ -1,0 +1,38 @@
+{
+  "id": "fantasma_3",
+  "titolo": "La nave fantasma (ultima parte)",
+  "peso": 0,
+  "testo": "Eccolo: il relitto della nostra nave, spezzato in due, fermo da chissà quanto tempo. Il registro di bordo racconta un futuro che non abbiamo ancora vissuto, e una scelta sbagliata che possiamo ancora evitare.",
+  "scelte": [
+    {
+      "testo": "Recuperare il registro di bordo",
+      "esiti": [
+        {
+          "effetti": [{ "bottino": [5, 6] }, { "storia_conclusa": "La nave fantasma", "lieto_fine": true }],
+          "testo": "Il registro è nostro. Lo leggiamo una volta sola, poi lo sigilliamo. Quel futuro non accadrà."
+        }
+      ]
+    },
+    {
+      "testo": "Lasciare un faro per chi verrà",
+      "tono": "onore",
+      "esiti": [
+        {
+          "effetti": [{ "onore": 3 }, { "morale": 8 }, { "storia_conclusa": "La nave fantasma", "lieto_fine": true }],
+          "testo": "Programmiamo il faro con il nostro codice e una frase: «Venite qui.» Il cerchio si chiude, e capiamo chi ci ha chiamati."
+        }
+      ]
+    },
+    {
+      "testo": "Recuperare il nucleo, ancora intatto",
+      "richiede": "ingegneria",
+      "esiti": [
+        {
+          "effetti": [{ "crediti": "3000 + livello * 800" }, { "bottino": [3, 5] }, { "storia_conclusa": "La nave fantasma", "lieto_fine": true }],
+          "testo": "Il nostro nucleo, quello del futuro, vale una fortuna. Nessuno chiede cosa significhi."
+        }
+      ]
+    }
+  ],
+  "si_ripresenta": true
+}

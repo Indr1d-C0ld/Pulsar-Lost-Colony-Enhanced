@@ -1,0 +1,29 @@
+{
+  "id": "torneo",
+  "titolo": "Un torneo di bordo",
+  "dove": "bordo",
+  "peso": 1,
+  "quando": "ufficiale.presente",
+  "testo": "L'equipaggio propone un torneo di scacchi tridimensionali, e tutti scommettono su {ufficiale.esteso}. Serve solo il permesso, e un premio.",
+  "scelte": [
+    {
+      "testo": "Mettere in palio un premio",
+      "costo": 300,
+      "esiti": [
+        {
+          "effetti": [{ "morale": 6 }, { "merito": 2 }],
+          "testo": "Vince {ufficiale.cognome}, dopo una finale di quattro ore. Tutta la nave ne parlerà per settimane."
+        }
+      ]
+    },
+    {
+      "testo": "Partecipare di persona",
+      "tono": "onore",
+      "esiti": [
+        { "peso": 0.5, "effetti": [{ "morale": 7 }], "testo": "Il capitano arriva in semifinale e perde con onore. L'equipaggio è entusiasta." },
+        { "peso": 0.5, "effetti": [{ "morale": 5 }, { "onore": 1 }], "testo": "Il capitano vince il torneo. Qualcuno sospetta, nessuno lo dice." }
+      ]
+    },
+    { "testo": "Non è il momento", "esiti": [{ "effetti": [{ "morale": -1 }], "testo": "Le scacchiere tornano negli armadietti." }] }
+  ]
+}

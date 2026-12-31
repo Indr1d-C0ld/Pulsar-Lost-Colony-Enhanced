@@ -83,6 +83,7 @@ namespace Melchior
             Director.Load(Paths.ConfigPath);
             Service.Load(Paths.ConfigPath);
             Achievements.Load(System.IO.Path.Combine(Paths.PluginPath, "Melchior"), Paths.ConfigPath);
+            Encounters.Load(System.IO.Path.Combine(Paths.PluginPath, "Melchior", "incontri"), System.IO.Path.Combine(Paths.ConfigPath, "melchior.incontri"));
             SaveLink.Dir = System.IO.Path.Combine(Paths.ConfigPath, "melchior.cronache" + Inst);
             Errors.Install(); Session.Capture();
             try { RarityCtorHook.Install(); } catch (Exception e) { L.LogError("Detour dei costruttori non installato: " + e.Message); }

@@ -188,7 +188,7 @@ namespace Melchior
         static void Arrive(Base b)
         {
             if (b.state == 1) { b.supply = 100; Morale.Change(3, null); Logistics.Refill(); }
-            if (b.kind == "cantiere" && b.state == 1) { try { var st = Stations.MyShip.MyStats; st.HullCurrent = st.HullMax; } catch { } foreach (var sy in Stations.SysIds) Stations.Set(Stations.MyShip.ShipID, "dmx_" + sy, 0.01f); }
+            if (b.kind == "cantiere" && b.state == 1) { HullPoints.Part(Stations.MyShip, 1f); foreach (var sy in Stations.SysIds) Stations.Set(Stations.MyShip.ShipID, "dmx_" + sy, 0.01f); }
             if (b.kind == "fortezza" && b.state == 1) Wanted.Clear(5 * b.level);
             Director.Notify("BASI", b.state == 0 ? $"Siamo al cantiere di {b.name}: i lavori finiranno al salto {b.buildUntil}." : $"Siamo a {b.name}. Scorte ripristinate, l'equipaggio scende a sgranchirsi le gambe." + (b.kind == "cantiere" ? " Il nostro cantiere rimette a nuovo la nave." : ""));
             if (b.state == 1 && rng.NextDouble() < 0.5) Encounters.StartOnboard("base_visita");

@@ -1,0 +1,48 @@
+{
+  "id": "inviato",
+  "titolo": "Un'offerta per l'inviato",
+  "peso": 2.5,
+  "quando": "contratto('ambasciata')",
+  "variabili": { "chi": ["un gruppo di agenti senza insegne", "un intermediario dalla voce cortese", "il capitano di una nave che finge un'avaria"] },
+  "testo": "Si fa avanti {chi}: «Sappiamo chi trasportate. Qualcuno pagherebbe molto perché quei negoziati non cominciassero mai. Tremila crediti per l'inviato, e nessuno saprà niente.»",
+  "scelte": [
+    {
+      "testo": "Rifiutare",
+      "tono": "onore",
+      "esiti": [
+        { "peso": 0.6, "testo": "«Come volete.» La comunicazione si chiude. Teniamo gli occhi aperti." },
+        {
+          "peso": 0.4,
+          "effetti": [{ "navi_ostili": "1 + intero(livello / 2)", "nome": "Sicari" }],
+          "testo": "Se non possono comprarlo, proveranno a prenderselo."
+        }
+      ]
+    },
+    {
+      "testo": "Vendere l'inviato",
+      "tono": "infamia",
+      "esiti": [
+        {
+          "effetti": [{ "crediti": "3000 + livello * 500" }, { "perdi_carico": "l'inviato è stato venduto" }, { "infamia": 4 }],
+          "testo": "L'inviato passa di mano senza capire cosa stia succedendo. I negoziati non cominceranno mai."
+        }
+      ]
+    },
+    {
+      "testo": "Rintracciare chi c'è dietro",
+      "richiede": "scienza",
+      "esiti": [
+        {
+          "peso": 0.7,
+          "effetti": [
+            { "onore": 1 },
+            { "nota": "mandanti scoperti" },
+            { "notizia": "Sventato un complotto contro i negoziati di pace: i mandanti sono stati smascherati.", "sezione": "fronte" }
+          ],
+          "testo": "La traccia porta a un ufficiale che vuole la guerra a ogni costo. Inoltriamo le prove all'inviato."
+        },
+        { "peso": 0.3, "testo": "La traccia si perde in una rete di rimbalzi." }
+      ]
+    }
+  ]
+}

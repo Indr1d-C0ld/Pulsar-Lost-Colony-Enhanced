@@ -1,0 +1,35 @@
+{
+  "id": "leva",
+  "titolo": "Richiesta della Colonial Union",
+  "peso": 1.0,
+  "quando": "fazione.codice == 'colonial_union'",
+  "testo": "Il comando di settore della Colonial Union chiede a tutte le navi civili di cedere scorte e personale tecnico alla flotta di frontiera. La richiesta è cortese. Per ora.",
+  "scelte": [
+    {
+      "testo": "Cedere scorte e tecnici",
+      "tono": "onore",
+      "esiti": [
+        {
+          "effetti": [{ "reputazione": 9, "fazione": "colonial_union" }, { "danni": 25, "sistema": "motori" }, { "onore": 1 }],
+          "testo": "I nostri tecnici migliori passano per qualche giorno alla flotta: i motori ne risentono, la Colonial Union ringrazia."
+        }
+      ]
+    },
+    {
+      "testo": "Pagare un contributo al posto dei tecnici",
+      "costo": "800 + livello * 300",
+      "esiti": [
+        {
+          "effetti": [{ "reputazione": 5, "fazione": "colonial_union" }],
+          "testo": "Il contributo viene accettato con una ricevuta in triplice copia."
+        }
+      ]
+    },
+    {
+      "testo": "Rifiutare",
+      "esiti": [
+        { "effetti": [{ "reputazione": -6, "fazione": "colonial_union" }], "testo": "Il comando prende nota del nostro rifiuto. In tutti i sensi." }
+      ]
+    }
+  ]
+}

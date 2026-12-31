@@ -1,0 +1,27 @@
+{
+  "id": "replicatore",
+  "titolo": "Il replicatore guasto",
+  "dove": "bordo",
+  "peso": 1,
+  "testo": "Il replicatore di cibo si è guastato: da tre giorni produce soltanto una pappa grigia che sa vagamente di cannella. L'equipaggio minaccia lo sciopero della fame.",
+  "scelte": [
+    {
+      "testo": "Mandare l'Ingegneria a ripararlo",
+      "richiede": "ingegneria",
+      "esiti": [
+        {
+          "effetti": [{ "morale": 3 }, { "merito": 1, "se": "ufficiale.stazione == 'ingegneria'" }],
+          "testo": "Due ore di lavoro e un sottoprogramma corrotto dopo, il replicatore torna a fare la pasta. Applausi."
+        }
+      ]
+    },
+    {
+      "testo": "Comprare scorte vere al prossimo scalo",
+      "costo": 400,
+      "esiti": [
+        { "effetti": [{ "morale": 2 }], "testo": "Cibo vero, per qualche giorno. Nessuno rimpiange la cannella." }
+      ]
+    },
+    { "testo": "Razionare e tenere duro", "esiti": [{ "effetti": [{ "morale": -4 }], "testo": "Si tiene duro. Si tiene molto duro." }] }
+  ]
+}

@@ -34,7 +34,7 @@ namespace Melchior
             ("Stations", Stations.Tick), ("Director", Director.Tick), ("Rivals", RivalForce.Tick), ("Missions", Missions.Tick), ("Saga", Saga.Tick), ("Handshake", Handshake.Tick),
             ("Obscured", Obscured.Tick), ("Loot", Loot.Tick), ("Contracts", Contracts.Tick), ("News", News.Tick), ("GalaxyWar", GalaxyWar.Tick), ("Fleets", Fleets.Tick),
             ("Factions", Factions.Tick), ("Nemesis", Nemesis.Tick), ("Crises", Crises.Tick), ("Encounters", Encounters.Tick), ("Exploration", Exploration.Tick),
-            ("Morale", Morale.Tick), ("Officers", Officers.Tick), ("Environments", Environments.Tick), ("Competitors", Competitors.Tick), ("Logbook", Logbook.Tick),
+            ("Morale", Morale.Tick), ("Officers", Officers.Tick), ("Environments", Environments.Tick), ("ShieldPoints", ShieldPoints.Tick), ("Competitors", Competitors.Tick), ("Logbook", Logbook.Tick),
             ("Threat", Threat.Tick), ("Calling", Calling.Tick), ("Campaigns", Campaigns.Tick), ("Shipyard", Shipyard.Tick), ("Codex", Codex.Tick), ("Home", Home.Tick),
             ("Lairs", Lairs.Tick), ("Challenge", Challenge.Tick), ("Wanted", Wanted.Tick), ("Legacy", Legacy.Tick), ("Wonders", Wonders.Tick), ("Mole", Mole.Tick),
             ("Bases", Bases.Tick), ("EnemyAI", EnemyAI.Tick), ("Traffic", Traffic.Tick), ("Market", Market.Tick), ("Logistics", Logistics.Tick), ("Research", Research.Tick),
@@ -109,7 +109,7 @@ namespace Melchior
             typeof(Derelicts), typeof(Director), typeof(Encounters), typeof(EnemyAI), typeof(Environments), typeof(Exploration), typeof(Fabrication), typeof(Factions), typeof(GalaxyView), typeof(Fleets),
             typeof(GalaxyWar), typeof(Hail), typeof(Handshake), typeof(Home), typeof(Lairs), typeof(Leaders), typeof(Lives), typeof(Logbook), typeof(Logistics), typeof(Loot), typeof(Market), typeof(Missions),
             typeof(Mole), typeof(Morale), typeof(Mysteries), typeof(Nemesis), typeof(News), typeof(Obscured), typeof(Officers), typeof(Passengers), typeof(PawnLoot), typeof(Ports), typeof(Probes),
-            typeof(Research), typeof(RivalForce), typeof(Shipyard), typeof(Species), typeof(Talents), typeof(Threat), typeof(Traffic), typeof(Voices), typeof(Wanted), typeof(Wear), typeof(Wonders),
+            typeof(Research), typeof(RivalForce), typeof(ShieldPoints), typeof(Shipyard), typeof(Species), typeof(Talents), typeof(Threat), typeof(Traffic), typeof(Voices), typeof(Wanted), typeof(Wear), typeof(Wonders),
         };
         static readonly HashSet<string> Keep = new()
         {

@@ -1,0 +1,42 @@
+{
+  "id": "quarantena",
+  "titolo": "Colonia in quarantena",
+  "peso": 1.5,
+  "quando": "crisi == 'epidemia'",
+  "testo": "Una colonia in quarantena trasmette un appello: hanno medicine per pochi giorni e il blocco sanitario impedisce ai mercanti di avvicinarsi.",
+  "scelte": [
+    {
+      "testo": "Forzare il blocco e portare le medicine",
+      "tono": "onore",
+      "esiti": [
+        {
+          "peso": 0.7,
+          "effetti": [{ "onore": 2 }, { "crisi": 30, "motivo": "medicine alla colonia" }],
+          "testo": "Le medicine arrivano. La colonia resisterà."
+        },
+        {
+          "peso": 0.3,
+          "effetti": [{ "onore": 2 }, { "crisi": 30, "motivo": "medicine alla colonia" }, { "danni": 35, "sistema": "supporto_vitale" }],
+          "testo": "Le medicine arrivano, ma qualcosa sale a bordo con il carico di ritorno."
+        }
+      ]
+    },
+    {
+      "testo": "Sintetizzare un vaccino dai loro campioni",
+      "richiede": "scienza",
+      "tono": "onore",
+      "esiti": [
+        {
+          "effetti": [{ "onore": 3 }, { "crisi": 45, "motivo": "vaccino" }],
+          "testo": "Il vaccino funziona. Il Comando lo distribuirà a tutte le colonie."
+        }
+      ]
+    },
+    {
+      "testo": "Rispettare la quarantena",
+      "esiti": [
+        { "testo": "Mandiamo un messaggio di incoraggiamento. È tutto ciò che possiamo fare senza rischiare." }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "id": "regole",
+  "titolo": "Che tipo di viaggio?",
+  "dove": "bordo",
+  "peso": 0,
+  "quando": "non regole_scelte",
+  "testo": "Il primo salto è fatto. Prima di addentrarsi nella galassia, il capitano decide che tipo di viaggio sarà. (Si potrà cambiare idea solo da una nuova galassia.)",
+  "scelte": [
+    {
+      "testo": "Rotta tranquilla: più storie, meno battaglie",
+      "esiti": [
+        { "effetti": [{ "regole": "tranquilla" }], "testo": "Si viaggia con calma." }
+      ]
+    },
+    {
+      "testo": "Frontiera: l'equilibrio di sempre",
+      "esiti": [
+        { "effetti": [{ "regole": "frontiera" }], "testo": "Si viaggia come si è sempre fatto." }
+      ]
+    },
+    {
+      "testo": "Frontiera spietata: più pericoli, più ricompense",
+      "esiti": [
+        { "effetti": [{ "regole": "spietata" }], "testo": "Si viaggia sul filo del rasoio." }
+      ]
+    }
+  ],
+  "senza_risposta": 2
+}

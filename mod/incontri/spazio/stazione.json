@@ -1,0 +1,46 @@
+{
+  "id": "stazione",
+  "titolo": "Stazione abbandonata",
+  "peso": 1.0,
+  "testo": "Una stazione di ricerca abbandonata, ancora pressurizzata. Le luci di emergenza lampeggiano in sequenza, come se qualcuno le controllasse.",
+  "scelte": [
+    {
+      "testo": "Disattivare le difese e poi entrare",
+      "richiede": "ingegneria+armi",
+      "esiti": [
+        {
+          "effetti": [{ "bottino": [3, 6] }, { "crediti": 500 }],
+          "testo": "Le Armi abbattono le torrette una a una mentre l'Ingegneria spegne la rete di sicurezza: la stazione è nostra, senza sorprese."
+        }
+      ]
+    },
+    {
+      "testo": "Esplorarla",
+      "esiti": [
+        { "peso": 0.55, "effetti": [{ "bottino": [2, 5] }], "testo": "Laboratori deserti, ma i magazzini sono pieni. Ci prendiamo il meglio." },
+        {
+          "peso": 0.45,
+          "effetti": [{ "navi_ostili": "2 + intero(livello / 2)", "nome": "Droni di sicurezza", "forza": -1 }],
+          "testo": "Il sistema di sicurezza della stazione è ancora attivo, e ci considera intrusi."
+        }
+      ]
+    },
+    {
+      "testo": "Collegarsi al computer centrale da remoto",
+      "richiede": "ingegneria",
+      "esiti": [
+        {
+          "peso": 0.8,
+          "effetti": [{ "bottino": [2, 5] }, { "crediti": 400 }],
+          "testo": "Il computer si apre senza resistenza: inventario, codici e i dati di una ricerca interrotta."
+        },
+        {
+          "peso": 0.2,
+          "effetti": [{ "danni": 30, "sistema": "scudi" }],
+          "testo": "Il computer ci restituisce un virus. Gli scudi perdono la sincronia."
+        }
+      ]
+    },
+    { "testo": "Lasciarla al suo silenzio", "esiti": [{ "testo": "Le luci continuano a lampeggiare mentre ci allontaniamo." }] }
+  ]
+}

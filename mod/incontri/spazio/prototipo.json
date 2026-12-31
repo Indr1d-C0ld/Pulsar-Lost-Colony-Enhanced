@@ -1,0 +1,36 @@
+{
+  "id": "prototipo",
+  "titolo": "Un prototipo da collaudare",
+  "peso": 1.0,
+  "quando": "fazione.codice == 'wd'",
+  "testo": "Un dirigente della W.D. Corporation propone un affare: «Montate questo prototipo per qualche salto e mandateci i dati. Lo tenete voi, ovviamente. Clausole di responsabilità standard.»",
+  "scelte": [
+    {
+      "testo": "Montare il prototipo",
+      "esiti": [
+        {
+          "peso": 0.6,
+          "effetti": [{ "bottino": [4, 6] }, { "reputazione": 5, "fazione": "wd" }],
+          "testo": "Il prototipo funziona. Meglio del previsto, a quanto pare."
+        },
+        {
+          "peso": 0.4,
+          "effetti": [{ "bottino": [3, 5] }, { "reputazione": 5, "fazione": "wd" }, { "danni": 40, "sistema": "a_caso" }],
+          "testo": "Il prototipo funziona. Il resto della nave un po' meno."
+        }
+      ]
+    },
+    {
+      "testo": "Smontarlo e vendere i progetti alla concorrenza",
+      "richiede": "ingegneria",
+      "tono": "infamia",
+      "esiti": [
+        {
+          "effetti": [{ "crediti": "1500 + livello * 600" }, { "reputazione": -10, "fazione": "wd" }, { "infamia": 1 }],
+          "testo": "I progetti valgono una fortuna. La W.D. non sarà contenta di trovarli in giro."
+        }
+      ]
+    },
+    { "testo": "Rifiutare", "esiti": [{ "testo": "«Peccato. Il prossimo equipaggio sarà meno prudente.»" }] }
+  ]
+}

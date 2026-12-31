@@ -1,0 +1,33 @@
+{
+  "id": "contributo",
+  "titolo": "La colonia cresce",
+  "dove": "porto",
+  "peso": 2,
+  "quando": "casa.qui",
+  "testo": "Il consiglio di {casa} vi invita a una riunione: la colonia vuole ampliare il porto, il cantiere e le difese. Prosperità attuale: {casa.prosperita}%.",
+  "scelte": [
+    {
+      "testo": "Contribuire con mille crediti",
+      "costo": 1000,
+      "tono": "onore",
+      "esiti": [
+        {
+          "effetti": [{ "prosperita": 10, "motivo": "Il nostro contributo" }],
+          "testo": "Il consiglio vota all'unanimità di intitolare il nuovo molo alla nostra nave."
+        }
+      ]
+    },
+    {
+      "testo": "Prestare le squadre tecniche per i lavori",
+      "richiede": "ingegneria",
+      "tono": "onore",
+      "esiti": [
+        {
+          "effetti": [{ "prosperita": 8, "motivo": "Le nostre squadre tecniche" }, { "morale": -1 }],
+          "testo": "Una settimana di lavori in banchina: le squadre tornano stanche e orgogliose."
+        }
+      ]
+    },
+    { "testo": "Non questa volta", "esiti": [{ "testo": "«Sarà per la prossima.»" }] }
+  ]
+}

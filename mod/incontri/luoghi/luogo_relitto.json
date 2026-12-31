@@ -1,0 +1,56 @@
+{
+  "id": "luogo_relitto",
+  "titolo": "Relitto antico",
+  "testo": "I sensori a lungo raggio agganciano {luogo}: uno scafo di un'epoca che nessun archivio ricorda, ancora intatto per metà.",
+  "scelte": [
+    {
+      "testo": "Riattivare i sistemi del relitto",
+      "richiede": "ingegneria",
+      "esiti": [
+        {
+          "peso": 0.75,
+          "effetti": [{ "atlante": true }, { "bottino": [3, 6] }, { "frammento": 35 }],
+          "testo": "Le luci del relitto si riaccendono per l'ultima volta. Gli archivi di bordo si aprono, la stiva anche."
+        },
+        {
+          "peso": 0.25,
+          "effetti": [{ "atlante": true }, { "bottino": [2, 4] }, { "navi_ostili": "1 + intero(livello / 2)", "nome": "Difese del relitto", "forza": -1 }],
+          "testo": "Si riaccendono anche le difese automatiche del relitto."
+        }
+      ]
+    },
+    {
+      "testo": "Recuperare la scatola nera",
+      "esiti": [
+        {
+          "peso": 0.6,
+          "effetti": [{ "atlante": true }, { "frammento": 60 }, { "crediti": 400 }],
+          "testo": "La scatola nera parla di una rotta mai tornata indietro."
+        },
+        {
+          "peso": 0.4,
+          "effetti": [{ "atlante": true }, { "piu_avanti": "scoperta", "salti": [1, 2] }],
+          "testo": "La scatola nera è cifrata: la Scienza ci lavorerà nei prossimi giorni."
+        }
+      ]
+    },
+    {
+      "testo": "Saccheggiare lo scafo in fretta",
+      "esiti": [
+        { "peso": 0.7, "effetti": [{ "atlante": true }, { "bottino": [2, 4] }], "testo": "Prendiamo ciò che si stacca senza troppa fatica." },
+        {
+          "peso": 0.3,
+          "effetti": [{ "atlante": true }, { "bottino": [2, 4] }, { "scafo": -15 }],
+          "testo": "Una paratia cede mentre usciamo e ci colpisce di striscio."
+        }
+      ]
+    },
+    {
+      "testo": "Lasciarlo riposare",
+      "tono": "onore",
+      "esiti": [
+        { "effetti": [{ "atlante": true }, { "onore": 1 }], "testo": "Registriamo la posizione e lasciamo il relitto ai suoi fantasmi." }
+      ]
+    }
+  ]
+}

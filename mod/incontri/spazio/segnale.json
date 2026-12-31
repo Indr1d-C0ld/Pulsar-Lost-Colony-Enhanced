@@ -1,0 +1,52 @@
+{
+  "id": "segnale",
+  "titolo": "Segnale di soccorso",
+  "peso": 1.2,
+  "testo": "Un segnale di soccorso automatico, vecchio di ore, da un punto oltre la nube di detriti. Le coordinate sono precise. Forse troppo.",
+  "scelte": [
+    {
+      "testo": "Avvicinarsi in silenzio e analizzare il segnale",
+      "richiede": "scienza+pilota",
+      "tono": "onore",
+      "esiti": [
+        {
+          "effetti": [{ "onore": 2 }, { "bottino": [3, 5] }, { "reputazione": 4 }],
+          "testo": "Il pilota ci porta dentro la nube a motori spenti mentre la Scienza legge il segnale: se c'erano predoni in agguato, non ci hanno visti arrivare. I minatori sono salvi, e grati."
+        }
+      ]
+    },
+    {
+      "testo": "Analizzare la firma del segnale",
+      "richiede": "scienza",
+      "esiti": [
+        {
+          "peso": 0.5,
+          "effetti": [{ "onore": 2 }, { "bottino": [2, 4] }, { "reputazione": 4 }],
+          "testo": "La firma è autentica: un equipaggio minerario intrappolato. Li liberiamo, e insistono per darci qualcosa in cambio."
+        },
+        {
+          "peso": 0.5,
+          "effetti": [{ "bottino": [2, 4] }],
+          "testo": "La firma è falsa: una trappola dei predoni. La giriamo contro di loro e ci prendiamo l'esca."
+        }
+      ]
+    },
+    {
+      "testo": "Rispondere al segnale",
+      "tono": "onore",
+      "esiti": [
+        {
+          "peso": 0.5,
+          "effetti": [{ "onore": 2 }, { "reputazione": 4 }],
+          "testo": "Un equipaggio minerario intrappolato tra i detriti: li tiriamo fuori tutti."
+        },
+        {
+          "peso": 0.5,
+          "effetti": [{ "navi_ostili": "2 + intero(livello / 2)", "nome": "Predoni" }],
+          "testo": "Nessun minatore: solo predoni che aspettavano chi avrebbe risposto."
+        }
+      ]
+    },
+    { "testo": "Ignorarlo", "esiti": [{ "testo": "Il segnale continua a ripetersi mentre ci allontaniamo." }] }
+  ]
+}

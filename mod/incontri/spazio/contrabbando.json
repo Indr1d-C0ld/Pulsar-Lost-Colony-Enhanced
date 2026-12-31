@@ -1,0 +1,56 @@
+{
+  "id": "contrabbando",
+  "titolo": "Contrabbandieri",
+  "peso": 1.2,
+  "variabili": {
+    "merce": [
+      "componenti militari senza matricola",
+      "armi di una fazione che non esiste più",
+      "un pezzo che dicono provenga da un relitto leggendario",
+      "pezzi di ricambio rubati a un cantiere"
+    ]
+  },
+  "testo": "Una nave senza transponder si affianca. Il loro capo offre {merce}: «Prezzo d'amico. Niente domande, niente ricevute.»",
+  "scelte": [
+    {
+      "testo": "Comprare la merce",
+      "costo": "1200 + livello * 500",
+      "esiti": [
+        { "peso": 0.7, "effetti": [{ "bottino": [3, 6] }], "testo": "La merce è autentica. Non chiediamo da dove venga." },
+        {
+          "peso": 0.3,
+          "effetti": [{ "bottino": [1, 3] }, { "reputazione": -4 }, { "incontro": "seguito_contrabbando", "salti": [2, 4], "fazione": "locale" }],
+          "testo": "La merce vale meno di quanto pagato, e qualcuno della fazione locale ci ha visti trattare con loro."
+        }
+      ]
+    },
+    {
+      "testo": "Denunciarli alla fazione locale",
+      "tono": "onore",
+      "esiti": [
+        {
+          "effetti": [{ "reputazione": 6 }, { "navi_ostili": "1 + intero(livello / 2)", "nome": "Contrabbandieri" }],
+          "testo": "I contrabbandieri capiscono subito: aprono il fuoco prima che arrivi la pattuglia."
+        }
+      ]
+    },
+    {
+      "testo": "Prendere la merce senza pagare",
+      "richiede": "infamia",
+      "tono": "infamia",
+      "esiti": [
+        {
+          "peso": 0.6,
+          "effetti": [{ "bottino": [3, 5] }, { "infamia": 2 }, { "incontro": "seguito_contrabbando", "salti": [2, 4], "fazione": "locale" }],
+          "testo": "Con la nostra fama, nessuno ha voglia di discutere. Se ne vanno a mani vuote."
+        },
+        {
+          "peso": 0.4,
+          "effetti": [{ "bottino": [2, 4] }, { "infamia": 2 }, { "navi_ostili": 2, "nome": "Contrabbandieri" }],
+          "testo": "Prendiamo la merce, ma non la prendono bene."
+        }
+      ]
+    },
+    { "testo": "Rifiutare e proseguire", "esiti": [{ "testo": "«Peccato, capitano. Sarà per un'altra volta.» La nave sparisce in curvatura." }] }
+  ]
+}

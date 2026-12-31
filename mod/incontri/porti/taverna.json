@@ -1,0 +1,50 @@
+{
+  "id": "taverna",
+  "titolo": "La taverna del porto",
+  "dove": "porto",
+  "peso": 1.4,
+  "testo": "La licenza a terra porta mezzo equipaggio nella taverna di {porto}. Musica, fumo, voci. Un vecchio cartografo dell'Accademia beve da solo al bancone.",
+  "scelte": [
+    {
+      "testo": "Vendere i dati dell'Atlante ({atlante.da_vendere} scoperte)",
+      "se": "atlante.da_vendere > 0",
+      "esiti": [
+        {
+          "effetti": [
+            { "crediti": "atlante.da_vendere * (250 + livello * 80) * vocazione('esplorazione') * se(stagione('fiera'), 2, 1)" },
+            { "atlante_venduto": true }
+          ],
+          "testo": "Il cartografo sfoglia i nostri rilievi con gli occhi lucidi, e paga senza trattare."
+        }
+      ]
+    },
+    {
+      "testo": "Vendere i dati dell'Atlante (niente di nuovo)",
+      "se": "atlante.da_vendere <= 0",
+      "non_disponibile": "non c'è niente di nuovo da vendere"
+    },
+    {
+      "testo": "Offrire da bere e ascoltare le voci",
+      "costo": 300,
+      "esiti": [
+        {
+          "peso": 0.6,
+          "effetti": [{ "taglia": true, "altrimenti_voce": true }],
+          "testo": "Tra un brindisi e l'altro salta fuori un nome, e un settore."
+        },
+        { "peso": 0.4, "effetti": [{ "morale": 5 }, { "nota": "morale +5" }], "testo": "Nessuna voce utile, ma una serata memorabile." }
+      ]
+    },
+    {
+      "testo": "Arruolare un veterano in cerca d'imbarco",
+      "costo": 1200,
+      "esiti": [
+        {
+          "effetti": [{ "morale": 12, "motivo": "Un veterano si unisce a noi" }, { "nota": "morale +12" }],
+          "testo": "Un veterano di tre guerre firma il ruolino: la sua calma contagia tutta la nave."
+        }
+      ]
+    },
+    { "testo": "Una notte tranquilla", "esiti": [{ "effetti": [{ "morale": 3 }], "testo": "L'equipaggio rientra a bordo all'alba, riposato." }] }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "id": "seguito_asilo",
+  "titolo": "Il disertore",
+  "peso": 0,
+  "testo": "Cacciatori di taglie al soldo della {argomento.fazione} ci intercettano: «Avete a bordo {argomento}. Consegnatecelo e ve ne andrete in pace.»",
+  "scelte": [
+    {
+      "testo": "Consegnare il disertore",
+      "esiti": [
+        {
+          "effetti": [{ "reputazione": 8, "fazione": "argomento" }, { "onore": -1 }, { "infamia": 1 }],
+          "testo": "Il disertore ci guarda mentre lo portano via. Non dice niente."
+        }
+      ]
+    },
+    {
+      "testo": "Seminarli",
+      "richiede": "pilota",
+      "esiti": [
+        { "peso": 0.7, "testo": "Il pilota ci porta via prima che possano agganciarci." },
+        { "peso": 0.3, "effetti": [{ "navi_ostili": 2, "nome": "Cacciatori di taglie" }], "testo": "Non abbastanza veloci." }
+      ]
+    },
+    {
+      "testo": "Proteggerlo con le armi",
+      "tono": "onore",
+      "esiti": [
+        {
+          "effetti": [{ "onore": 2 }, { "navi_ostili": 2, "nome": "Cacciatori di taglie" }],
+          "testo": "«Come volete.» Il disertore stringe i pugni accanto alla postazione delle armi."
+        }
+      ]
+    }
+  ],
+  "si_ripresenta": true
+}

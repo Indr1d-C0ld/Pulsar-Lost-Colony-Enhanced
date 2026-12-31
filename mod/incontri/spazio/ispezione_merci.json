@@ -1,0 +1,48 @@
+{
+  "id": "ispezione_merci",
+  "titolo": "Ispezione delle merci",
+  "peso": 2.5,
+  "quando": "merci.vietate e non stagione('franco') e fazione.civile e fazione.codice != 'gentlemen' e fazione.rapporti <= 1 e caso(rischio_dogana)",
+  "testo": "Un cutter della {fazione} ci affianca: «Ispezione delle merci. Risultano a bordo carichi non dichiarati.» In stiva ci sono armi o reliquie che qui sono proibite.",
+  "scelte": [
+    {
+      "testo": "Lasciarli ispezionare",
+      "esiti": [
+        {
+          "effetti": [{ "sequestra_merci": "merci" }, { "crediti": "-(400 + livello * 150)" }, { "reputazione": -2 }],
+          "testo": "Sequestrano {merci}, e c'è anche una multa."
+        }
+      ]
+    },
+    {
+      "testo": "Pagare il doganiere",
+      "costo": "700 + livello * 250",
+      "tono": "infamia",
+      "esiti": [
+        { "peso": 0.75, "testo": "Il doganiere conta i crediti, sorride e se ne va." },
+        { "peso": 0.25, "effetti": [{ "sequestra_merci": "merci" }], "testo": "Prende i soldi e il carico: {merci}." }
+      ]
+    },
+    {
+      "testo": "Mascherare la stiva",
+      "richiede": "ingegneria",
+      "esiti": [
+        { "peso": 0.7, "testo": "Le scansioni non trovano niente. Il cutter si allontana." },
+        { "peso": 0.3, "effetti": [{ "sequestra_merci": "merci" }, { "reputazione": -3 }], "testo": "Trovano il doppiofondo: sequestro di {merci}." }
+      ]
+    },
+    {
+      "testo": "Accelerare e sparire",
+      "richiede": "pilota",
+      "esiti": [
+        {
+          "peso": 0.65,
+          "effetti": [{ "reputazione": -4 }, { "ricercati": 5 }],
+          "testo": "Il cutter resta indietro. Il nostro nome, invece, va avanti."
+        },
+        { "peso": 0.35, "effetti": [{ "reputazione": -4 }, { "navi_ostili": 1, "nome": "Cutter della dogana" }], "testo": "Il cutter apre il fuoco." }
+      ]
+    }
+  ],
+  "senza_risposta": 1
+}

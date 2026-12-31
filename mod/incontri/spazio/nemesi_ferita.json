@@ -1,0 +1,51 @@
+{
+  "id": "nemesi_ferita",
+  "titolo": "Un nemico in difficoltà",
+  "peso": 0.9,
+  "stagioni": { "caccia": 2.5 },
+  "quando": "personaggio.presente",
+  "testo": "Tra i rottami di uno scontro c'è l'ammiraglia di {personaggio}, sventrata e senza energia. Il canale di soccorso è aperto. Nessuno ci ha visti, ancora.",
+  "scelte": [
+    {
+      "testo": "Prestare soccorso",
+      "tono": "onore",
+      "esiti": [
+        {
+          "effetti": [
+            { "personaggio": "in_debito" },
+            { "onore": 2 },
+            { "notizia": "Si dice che la «{nostra_nave}» abbia salvato {personaggio}. Nei porti nessuno ci crede.", "sezione": "taglie" }
+          ],
+          "testo": "Rimettiamo in moto i loro sistemi. {personaggio.nome} {personaggio.cognome} ci guarda a lungo dallo schermo, poi chiude la comunicazione senza una parola."
+        }
+      ]
+    },
+    {
+      "testo": "Finire l'opera",
+      "tono": "infamia",
+      "esiti": [
+        {
+          "effetti": [
+            { "personaggio": "ucciso" },
+            { "infamia": 3 },
+            { "bottino": [3, 5] },
+            {
+              "notizia": "Il corpo di {personaggio} è stato ritrovato in un'ammiraglia disarmata. Chi sia stato, non lo dice nessuno.",
+              "sezione": "taglie"
+            }
+          ],
+          "testo": "Un colpo solo. Nella stiva qualcosa di valore; nella plancia, un silenzio pesante."
+        }
+      ]
+    },
+    {
+      "testo": "Lasciarlo alla deriva",
+      "esiti": [
+        {
+          "effetti": [{ "rancore": 1 }],
+          "testo": "Lasciamo l'ammiraglia ai suoi rottami. Chi la comanda se ne caverà fuori, come sempre, e se lo ricorderà."
+        }
+      ]
+    }
+  ]
+}

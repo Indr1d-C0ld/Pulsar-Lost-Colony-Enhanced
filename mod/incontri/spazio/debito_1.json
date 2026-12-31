@@ -1,0 +1,19 @@
+{
+  "id": "debito_1",
+  "titolo": "Il finanziatore",
+  "peso": 0.5,
+  "quando": "non storia('debito')",
+  "testo": "Un uomo elegante, con un sorriso che non arriva agli occhi, ci offre un prestito: «Cinquemila crediti subito. Ottomila fra sei salti. Una formalità, tra gentiluomini.»",
+  "scelte": [
+    {
+      "testo": "Accettare il prestito",
+      "esiti": [
+        {
+          "effetti": [{ "storia": "debito" }, { "crediti": 5000 }, { "incontro": "debito_2", "salti": [6, 7], "argomento": "8000" }],
+          "testo": "I crediti arrivano subito. Anche il contratto, lungo e scritto molto piccolo."
+        }
+      ]
+    },
+    { "testo": "Rifiutare", "esiti": [{ "effetti": [{ "storia": "debito" }], "testo": "«Peccato. Sarà per un'altra volta.» Non sembra deluso." }] }
+  ]
+}

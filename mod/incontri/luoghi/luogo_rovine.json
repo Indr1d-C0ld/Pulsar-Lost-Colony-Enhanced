@@ -1,0 +1,42 @@
+{
+  "id": "luogo_rovine",
+  "titolo": "Rovine",
+  "testo": "Sull'asteroide principale del settore la Scienza individua {luogo}: strutture regolari, troppo regolari per essere naturali.",
+  "scelte": [
+    {
+      "testo": "Decifrare le iscrizioni",
+      "richiede": "scienza",
+      "tono": "onore",
+      "esiti": [
+        {
+          "effetti": [{ "atlante": true }, { "onore": 2 }, { "frammento": 55 }, { "bottino": [2, 4] }],
+          "testo": "Le iscrizioni sono una mappa, o una preghiera. Forse entrambe."
+        }
+      ]
+    },
+    {
+      "testo": "Mandare una squadra a terra",
+      "esiti": [
+        {
+          "peso": 0.65,
+          "effetti": [{ "atlante": true }, { "bottino": [3, 5] }, { "frammento": 30 }],
+          "testo": "La squadra torna con le casse piene e gli occhi spalancati."
+        },
+        {
+          "peso": 0.35,
+          "effetti": [{ "atlante": true }, { "bottino": [2, 4] }, { "navi_ostili": 2, "nome": "Guardiani antichi", "forza": -1 }],
+          "testo": "Qualcosa, nelle rovine, si sveglia. E non gradisce le visite."
+        }
+      ]
+    },
+    {
+      "testo": "Registrare le coordinate per l'Accademia",
+      "esiti": [
+        {
+          "effetti": [{ "atlante": true }, { "crediti": "300 + livello * 200" }],
+          "testo": "L'Accademia delle Scienze paga per le coordinate e manderà una spedizione."
+        }
+      ]
+    }
+  ]
+}

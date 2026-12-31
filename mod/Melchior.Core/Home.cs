@@ -71,7 +71,7 @@ namespace Melchior
         static void Welcome(PLShipInfo ship)
         {
             Morale.Change(8, "Siamo a casa"); Saga.State.sinceRest = 0;
-            try { var st = ship.MyStats; st.HullCurrent = Math.Min(st.HullMax, st.HullCurrent + st.HullMax * 0.4f); } catch { }
+            HullPoints.Part(ship, 0.4f);
             foreach (var sy in Stations.SysIds) Stations.Set(ship.ShipID, "dmx_" + sy, 0.01f);
             foreach (var o in Saga.State.officers.Where(o => o.alive && o.injuredUntil >= 0)) o.injuredUntil = -1;
             string extra = "";

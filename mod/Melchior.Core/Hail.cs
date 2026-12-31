@@ -56,7 +56,7 @@ namespace Melchior
             }
             else if (r < 0.85) { News_Rumor(); Say($"{Name(t)} ci racconta le ultime voci dei porti: le trovate nel notiziario."); }
             else Say($"{Name(t)}: «Non abbiamo niente da dirvi. Buon viaggio.»");
-            if (friend && rng.NextDouble() < 0.3) { try { var st = me.MyStats; st.HullCurrent = Math.Min(st.HullMax, st.HullCurrent + st.HullMax * 0.1f); } catch { } Stations.LogEvent(me.ShipID, $"{Name(t)} ci manda una squadra di riparazione: scafo +10%"); }
+            if (friend && rng.NextDouble() < 0.3) { HullPoints.Part(me, 0.1f); Stations.LogEvent(me.ShipID, $"{Name(t)} ci manda una squadra di riparazione: scafo +10%"); }
             return Last;
         }
         static void News_Rumor() { try { global::Melchior.News.Rumor(); } catch { } }
@@ -91,7 +91,7 @@ namespace Melchior
 
         static void Scuttle(PLShipInfoBase t, PLShipInfo me)
         {
-            try { t.MyStats.HullCurrent = 0f; } catch { }
+            try { t.MyStats.HullCurrent = 0f; } catch { } // dura solo fino al prossimo conto del gioco, serve alla riga dopo: per un danno che resta si usa HullPoints
             try { t.DestroySelfIfDead(null); } catch { try { t.DestroySelfIfDead(me); } catch { } }
         }
     }

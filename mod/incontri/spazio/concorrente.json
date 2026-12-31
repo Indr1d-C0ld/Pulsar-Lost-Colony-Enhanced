@@ -1,0 +1,83 @@
+{
+  "id": "concorrente",
+  "titolo": "Un equipaggio concorrente",
+  "peso": 1.1,
+  "quando": "concorrente.presente",
+  "testo": [
+    "La «{concorrente}» di {concorrente.capitano}, {concorrente.stile}, esce dalla curvatura a poca distanza. ",
+    {
+      "se": "concorrente.conosciuto",
+      "testo": {
+        "se": "concorrente.rapporto >= 30",
+        "testo": "«Vecchi amici! Che si dice da queste parti?»",
+        "altrimenti": {
+          "se": "concorrente.rapporto <= -30",
+          "testo": "«Voi. Che coincidenza sfortunata.»",
+          "altrimenti": "«Ancora voi. Il settore è piccolo.»"
+        }
+      },
+      "altrimenti": "«Liberi equipaggi come noi. Piacere di conoscervi... credo.»"
+    }
+  ],
+  "scelte": [
+    {
+      "testo": "Scambiare informazioni",
+      "tono": "onore",
+      "esiti": [
+        {
+          "effetti": [{ "concorrente_conosciuto": true }, { "concorrente_rapporto": 10 }, { "taglia": true, "altrimenti_voce": true }, { "rinomanza": 2 }],
+          "testo": "Mezz'ora di chiacchiere sul canale e qualche dritta utile in entrambe le direzioni."
+        }
+      ]
+    },
+    {
+      "testo": "Chiedere un favore da vecchi amici",
+      "se": "concorrente.rapporto >= 30",
+      "esiti": [
+        {
+          "effetti": [{ "concorrente_conosciuto": true }, { "scafo": 25 }, { "bottino": [2, 4] }],
+          "testo": "«Per voi, questo e altro.» Una squadra tecnica e un pezzo di ricambio che non sapevamo di cercare."
+        }
+      ]
+    },
+    {
+      "testo": "Sfidarli in velocità",
+      "richiede": "pilota",
+      "esiti": [
+        {
+          "peso": 0.6,
+          "effetti": [{ "concorrente_conosciuto": true }, { "concorrente_punteggio": -5 }, { "rinomanza": 10 }, { "crediti": 800 }],
+          "testo": "Li battiamo sul filo. Nei porti se ne parlerà."
+        },
+        {
+          "peso": 0.4,
+          "effetti": [{ "concorrente_conosciuto": true }, { "concorrente_punteggio": 5 }, { "crediti": -800 }],
+          "testo": "Ci battono di mezza lunghezza. Pagare brucia."
+        }
+      ]
+    },
+    {
+      "testo": "Manomettere la loro nave durante l'aggancio",
+      "tono": "infamia",
+      "se": "concorrente.rapporto < 30",
+      "esiti": [
+        {
+          "effetti": [
+            { "concorrente_conosciuto": true },
+            { "concorrente_rapporto": -40 },
+            { "concorrente_punteggio": -25 },
+            { "infamia": 2 },
+            { "incontro": "seguito_concorrente", "salti": [2, 5], "argomento": "{concorrente}" }
+          ],
+          "testo": "Un modulo difettoso nel loro sistema di navigazione. Perderanno settimane. Se lo scoprono..."
+        }
+      ]
+    },
+    {
+      "testo": "Salutare e proseguire",
+      "esiti": [
+        { "effetti": [{ "concorrente_conosciuto": true }], "testo": "Un cenno sul canale e ognuno per la sua rotta." }
+      ]
+    }
+  ]
+}

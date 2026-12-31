@@ -1,0 +1,30 @@
+{
+  "id": "gara",
+  "titolo": "Una sfida di velocità",
+  "peso": 0.8,
+  "stagioni": { "regata": 4 },
+  "variabili": { "chi": ["della «Saetta Rossa»", "della «Cometa di Halley»", "del «Fulmine di Sirio»", "della «Libellula»"] },
+  "testo": "Il pilota {chi} ci sfida: una corsa fino al faro di navigazione più vicino. Posta: mille crediti. «Se avete il fegato.»",
+  "scelte": [
+    {
+      "testo": "Accettare la sfida",
+      "richiede": "pilota",
+      "esiti": [
+        {
+          "peso": 0.65,
+          "effetti": [{ "crediti": "se(stagione('regata'), 2000, 1000)" }, { "onore": 1 }],
+          "testo": "Arriviamo al faro con mezza lunghezza di vantaggio. La posta è nostra."
+        },
+        { "peso": 0.35, "effetti": [{ "crediti": -1000 }], "testo": "Ci battono di un soffio. Il loro pilota saluta con la mano." }
+      ]
+    },
+    {
+      "testo": "Accettare e spingere i motori oltre il limite",
+      "esiti": [
+        { "peso": 0.5, "effetti": [{ "crediti": 1000 }, { "danni": 30, "sistema": "motori" }], "testo": "Vinciamo, ma i motori fumano." },
+        { "peso": 0.5, "effetti": [{ "crediti": -1000 }, { "danni": 30, "sistema": "motori" }], "testo": "Perdiamo, e i motori fumano lo stesso." }
+      ]
+    },
+    { "testo": "Declinare", "esiti": [{ "testo": "«Peccato. Sarà per la prossima.»" }] }
+  ]
+}

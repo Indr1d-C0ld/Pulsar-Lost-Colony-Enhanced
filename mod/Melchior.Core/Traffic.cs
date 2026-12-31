@@ -424,7 +424,7 @@ namespace Melchior
         {
             var s = Spawn(t, -1, name, -1, "relitto"); if (s == null) return null;
             try { s.m_FlightAIEnabled = false; } catch { }
-            try { s.MyStats.ShieldsCurrent = 0f; } catch { }
+            ShieldPoints.Down(s);
             npcs.Add(new Npc { id = s.ShipID, job = "relitto", name = name, born = Time.time, leaveAt = float.MaxValue, eventShip = true }); return s;
         }
         public static bool HasSalvagers() => npcs.Any(n => n.job == "recuperatore" && Ship(n.id) != null);

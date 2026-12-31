@@ -1,0 +1,43 @@
+{
+  "id": "debito_2",
+  "titolo": "Il finanziatore (seconda parte)",
+  "peso": 0,
+  "testo": "Gli esattori del finanziatore escono dalla curvatura puntuali come un orologio: «Sono passati sei salti. Fanno {argomento} crediti.»",
+  "scelte": [
+    {
+      "testo": "Pagare il debito",
+      "costo": "numero(argomento)",
+      "tono": "onore",
+      "esiti": [
+        {
+          "effetti": [{ "storia_conclusa": "Il finanziatore", "lieto_fine": true }],
+          "testo": "«Un piacere fare affari con voi.» Il finanziatore ci manda perfino un biglietto di ringraziamento."
+        }
+      ]
+    },
+    {
+      "testo": "Chiedere una proroga",
+      "esiti": [
+        {
+          "effetti": [{ "incontro": "debito_2", "salti": [4, 5], "argomento": "{numero(argomento) + 3000}" }],
+          "testo": "«Una proroga? Certo.» La cifra diventa {numero(argomento) + 3000} crediti."
+        }
+      ]
+    },
+    {
+      "testo": "Rifiutarsi di pagare",
+      "tono": "infamia",
+      "esiti": [
+        {
+          "effetti": [
+            { "navi_ostili": "1 + intero(livello / 2)", "nome": "Esattori" },
+            { "incontro": "debito_3", "salti": [3, 5], "argomento": "{argomento}" },
+            { "infamia": 1 }
+          ],
+          "testo": "«Male. Molto male.» Gli esattori aprono il fuoco, e il finanziatore prende nota."
+        }
+      ]
+    }
+  ],
+  "si_ripresenta": true
+}

@@ -1,0 +1,33 @@
+{
+  "id": "clandestino",
+  "titolo": "Un clandestino in stiva",
+  "dove": "bordo",
+  "peso": 1,
+  "testo": "Durante un controllo la sicurezza trova un ragazzino nascosto fra le casse. È salito al porto precedente: «Voglio vedere le stelle. Voglio fare il pilota.»",
+  "scelte": [
+    {
+      "testo": "Arruolarlo come mozzo",
+      "tono": "onore",
+      "esiti": [
+        {
+          "effetti": [{ "morale": 4 }, { "onore": 1 }],
+          "testo": "Una tuta troppo grande e un posto in mensa. Il timoniere ha già promesso di insegnargli i rudimenti."
+        }
+      ]
+    },
+    {
+      "testo": "Riportarlo a casa al prossimo porto",
+      "tono": "onore",
+      "esiti": [
+        { "effetti": [{ "onore": 1 }], "testo": "Lo riportiamo indietro. Si lascia promettere che, quando sarà grande, ci sarà un posto per lui." }
+      ]
+    },
+    {
+      "testo": "Consegnarlo alle autorità del porto",
+      "tono": "infamia",
+      "esiti": [
+        { "effetti": [{ "crediti": 300 }, { "infamia": 1 }, { "morale": -2 }], "testo": "Una piccola ricompensa e un grande silenzio in mensa." }
+      ]
+    }
+  ]
+}

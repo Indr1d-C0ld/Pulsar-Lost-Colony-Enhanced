@@ -1,0 +1,34 @@
+{
+  "id": "rivalita",
+  "titolo": "Una promozione contesa",
+  "dove": "bordo",
+  "peso": 1,
+  "quando": "ufficiale.presente e ufficiale2.presente e ufficiale.grado == ufficiale2.grado e ufficiale.grado < 4",
+  "testo": "C'è posto per una sola promozione straordinaria, e la meritano in due: {ufficiale.esteso}, e {ufficiale2.esteso}. Lo sanno entrambi.",
+  "scelte": [
+    {
+      "testo": "Promuovere {ufficiale.cognome}",
+      "esiti": [
+        {
+          "effetti": [{ "promozione": "primo" }, { "morale": -1 }],
+          "testo": "{ufficiale.cognome} sale di grado. {ufficiale2.cognome} si congratula, a denti stretti."
+        }
+      ]
+    },
+    {
+      "testo": "Promuovere {ufficiale2.cognome}",
+      "esiti": [
+        {
+          "effetti": [{ "promozione": "secondo" }, { "morale": -1 }],
+          "testo": "{ufficiale2.cognome} sale di grado. {ufficiale.cognome} si congratula, a denti stretti."
+        }
+      ]
+    },
+    {
+      "testo": "Rimandare: nessuna promozione per ora",
+      "esiti": [
+        { "effetti": [{ "morale": -2 }], "testo": "Nessuno è contento, ma almeno nessuno è scontento più dell'altro." }
+      ]
+    }
+  ]
+}

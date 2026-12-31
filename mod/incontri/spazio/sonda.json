@@ -1,0 +1,43 @@
+{
+  "id": "sonda",
+  "titolo": "Sonda sconosciuta",
+  "peso": 1.0,
+  "stagioni": { "fiera": 2 },
+  "testo": "Una sonda di fattura sconosciuta ci segue da due salti. Ora si avvicina e trasmette una sequenza di numeri primi.",
+  "scelte": [
+    {
+      "testo": "Collegarsi alla sonda e leggerne la memoria",
+      "richiede": "scienza+ingegneria",
+      "esiti": [
+        {
+          "effetti": [{ "onore": 3 }, { "bottino": [5, 6] }, { "trofeo": "Memoria della sonda sconosciuta", "origine": "manovra combinata" }],
+          "testo": "L'Ingegneria apre un varco nel suo guscio, la Scienza ne legge la memoria: mappe di stelle che nessuno ha mai visto, e un dono per chi è arrivato fin lì."
+        }
+      ]
+    },
+    {
+      "testo": "Rispondere alla sequenza",
+      "richiede": "scienza",
+      "esiti": [
+        {
+          "peso": 0.7,
+          "effetti": [{ "onore": 2 }, { "bottino": [3, 6] }],
+          "testo": "La sonda risponde con una mappa stellare che non riconosciamo e una piccola capsula di dono."
+        },
+        {
+          "peso": 0.3,
+          "effetti": [{ "danni": 35, "sistema": "sensori" }],
+          "testo": "La risposta attiva un protocollo di difesa: un impulso acceca i sensori."
+        }
+      ]
+    },
+    {
+      "testo": "Distruggerla",
+      "richiede": "armi",
+      "esiti": [
+        { "effetti": [{ "bottino": [1, 4] }], "testo": "Pochi colpi e la sonda si spegne. Tra i frammenti, componenti che nessuno sa costruire." }
+      ]
+    },
+    { "testo": "Ignorarla", "esiti": [{ "testo": "La sonda ci segue ancora per un po', poi si allontana verso le stelle." }] }
+  ]
+}

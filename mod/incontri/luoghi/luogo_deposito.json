@@ -1,0 +1,33 @@
+{
+  "id": "luogo_deposito",
+  "titolo": "Deposito nascosto",
+  "testo": "Sotto la crosta di un asteroide la Scienza trova {luogo}, schermato e chiuso con codici militari.",
+  "scelte": [
+    {
+      "testo": "Far saltare la serratura a distanza",
+      "richiede": "armi",
+      "esiti": [
+        {
+          "effetti": [{ "atlante": true }, { "bottino": [3, 5] }, { "crediti": "500 + livello * 300" }],
+          "testo": "Un colpo preciso e il deposito si apre senza danni al contenuto."
+        }
+      ]
+    },
+    {
+      "testo": "Aprirlo di persona",
+      "esiti": [
+        {
+          "peso": 0.65,
+          "effetti": [{ "atlante": true }, { "bottino": [2, 5] }, { "crediti": "400 + livello * 300" }],
+          "testo": "Dentro, il bottino di qualcuno che non tornerà a prenderlo."
+        },
+        {
+          "peso": 0.35,
+          "effetti": [{ "atlante": true }, { "bottino": [2, 4] }, { "navi_ostili": "1 + intero(livello / 2)", "nome": "Proprietari del deposito" }],
+          "testo": "I proprietari tornano a prenderlo proprio adesso."
+        }
+      ]
+    },
+    { "testo": "Lasciarlo dov'è", "esiti": [{ "effetti": [{ "atlante": true }], "testo": "Non tutto ciò che è nascosto vale il rischio." }] }
+  ]
+}

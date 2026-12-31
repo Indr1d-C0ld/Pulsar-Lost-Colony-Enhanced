@@ -1,0 +1,81 @@
+{
+  "id": "ispezione",
+  "titolo": "Ispezione di fazione",
+  "peso": 1.1,
+  "quando": "fazione.civile e fazione.rapporti <= 1",
+  "testo": "Una nave della {fazione} ci intima l'alt: «Ispezione di routine. Abbassate gli scudi e preparatevi all'abbordaggio.» Nella stiva abbiamo pezzi di provenienza non sempre limpida.",
+  "scelte": [
+    {
+      "testo": "Accettare l'ispezione",
+      "esiti": [
+        {
+          "peso": 0.6,
+          "effetti": [
+            {
+              "se": "contratto('contrabbando')",
+              "effetti": [
+                { "ricorda": "merce", "valore": "{carico}" },
+                { "perdi_carico": "confiscato durante un'ispezione" },
+                { "crediti": "-(600 + livello * 300)" },
+                { "reputazione": -8 },
+                { "infamia": 1 }
+              ],
+              "altrimenti": [{ "reputazione": 3 }]
+            }
+          ],
+          "testo": [
+            {
+              "se": "merce != ''",
+              "testo": "Gli ispettori aprono la stiva e trovano {merce}. Carico confiscato, multa e una nota sul nostro conto.",
+              "altrimenti": "Gli ispettori controllano tutto, non trovano niente da ridire e se ne vanno quasi cordiali."
+            }
+          ]
+        },
+        {
+          "peso": 0.4,
+          "effetti": [{ "crediti": "-(300 + livello * 200)" }, { "reputazione": 1 }],
+          "testo": "Trovano qualcosa che non piace: multa salata, ma niente di peggio."
+        }
+      ]
+    },
+    {
+      "testo": "Offrire un «contributo volontario»",
+      "costo": "500 + livello * 200",
+      "tono": "infamia",
+      "esiti": [
+        { "peso": 0.75, "testo": "L'ufficiale conta i crediti e scopre all'improvviso che è tutto in regola." },
+        {
+          "peso": 0.25,
+          "effetti": [{ "reputazione": -8 }],
+          "testo": "L'ufficiale accetta i crediti... e li mette agli atti come tentata corruzione."
+        }
+      ]
+    },
+    {
+      "testo": "Rifiutare e scappare",
+      "richiede": "pilota",
+      "esiti": [
+        {
+          "peso": 0.7,
+          "effetti": [{ "reputazione": -5 }],
+          "testo": "Il pilota ci porta fuori portata prima che possano agganciarci. Ci ricorderanno."
+        },
+        {
+          "peso": 0.3,
+          "effetti": [{ "reputazione": -6 }, { "navi_ostili": 1, "nome": "Pattuglia {fazione.sigla}" }],
+          "testo": "Non abbastanza veloci: la pattuglia apre il fuoco."
+        }
+      ]
+    },
+    {
+      "testo": "Rifiutare e prepararsi al combattimento",
+      "esiti": [
+        {
+          "effetti": [{ "reputazione": -10 }, { "navi_ostili": "1 + se(forza >= 8, 1, 0)", "nome": "Pattuglia {fazione.sigla}" }],
+          "testo": "«Come volete.» Le armi della pattuglia si accendono."
+        }
+      ]
+    }
+  ],
+  "senza_risposta": 1
+}

@@ -349,7 +349,7 @@ namespace Melchior
                     break;
                 case "eco":
                     {
-                        if (!half && how == "rapido" && rng.NextDouble() < 0.5) { try { var st = me.MyStats; st.HullCurrent = Math.Max(1f, st.HullCurrent - st.HullMax * 0.18f); } catch { } bits.Add("la curvatura dello spazio ci torce lo scafo (-18%)"); }
+                        if (!half && how == "rapido" && rng.NextDouble() < 0.5) { HullPoints.Part(me, -0.18f); bits.Add("la curvatura dello spazio ci torce lo scafo (-18%)"); }
                         int d = (full ? 18 : half ? 12 : 8) + (how == "metodico" ? 4 : 0); Research.Add(d, "eco gravitazionale"); bits.Add($"{d} dati di ricerca");
                         if (rng.NextDouble() < 0.3) bits.Add(Exploration.Fragment("eco"));
                         break;

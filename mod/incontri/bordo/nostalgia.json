@@ -1,0 +1,35 @@
+{
+  "id": "nostalgia",
+  "titolo": "Nostalgia di casa",
+  "dove": "bordo",
+  "peso": 1,
+  "quando": "salti_senza_porto >= 5",
+  "testo": "Troppi salti senza toccare un porto. In mensa nessuno parla più, e qualcuno ha appeso alle paratie le foto di casa.",
+  "scelte": [
+    {
+      "testo": "Promettere una licenza al porto più vicino",
+      "esiti": [
+        {
+          "effetti": [{ "rotta_porto": true }, { "morale": 3 }],
+          "testo": "Il capitano traccia la rotta verso il porto più vicino. Il morale risale prima ancora di arrivare."
+        }
+      ]
+    },
+    {
+      "testo": "Una serata di musica e racconti",
+      "tono": "onore",
+      "esiti": [
+        {
+          "effetti": [{ "morale": 4 }],
+          "testo": "Qualcuno tira fuori uno strumento, qualcun altro una storia. Per una sera la casa è un po' più vicina."
+        }
+      ]
+    },
+    {
+      "testo": "Ricordare a tutti il dovere",
+      "esiti": [
+        { "effetti": [{ "morale": -3 }], "testo": "Il discorso è breve. L'effetto, ancora di più." }
+      ]
+    }
+  ]
+}

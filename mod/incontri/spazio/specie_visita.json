@@ -1,0 +1,51 @@
+{
+  "id": "specie_visita",
+  "titolo": "Una visita",
+  "peso": 0.9,
+  "specie": "tranquilla",
+  "testo": [
+    "{maiuscola(specie)} tornano a farci visita. Comprensione {specie.comprensione}%: ",
+    {
+      "se": "specie.comprensione < 40",
+      "testo": "capiamo poco di quello che dicono.",
+      "altrimenti": [{ "se": "specie.comprensione < 80", "testo": "cominciamo a capirci.", "altrimenti": "ci capiamo quasi sempre." }]
+    },
+    " {specie.saluto}"
+  ],
+  "scelte": [
+    {
+      "testo": "Studiare la loro lingua",
+      "richiede": "scienza",
+      "esiti": [
+        {
+          "effetti": [{ "comprensione": 25, "simpatia": 5 }, { "visita_specie": true }],
+          "testo": "Ore di lavoro su suoni, colori e silenzi. Ogni volta un po' meglio."
+        }
+      ]
+    },
+    {
+      "testo": "Scambiare doni",
+      "costo": 500,
+      "tono": "onore",
+      "esiti": [
+        { "effetti": [{ "comprensione": 8, "simpatia": 15 }, { "bottino": [2, 4] }], "testo": "In cambio ci lasciano {specie.dono}." }
+      ]
+    },
+    {
+      "testo": "Chiedere la loro tecnologia",
+      "se": "specie.simpatia >= 30",
+      "esiti": [
+        {
+          "effetti": [{ "comprensione": 0, "simpatia": -8 }, { "bottino": [4, 6] }],
+          "testo": "Ce la concedono, con una certa freddezza: le cose preziose, per loro, si offrono, non si chiedono."
+        }
+      ]
+    },
+    {
+      "testo": "Salutare e proseguire",
+      "esiti": [
+        { "effetti": [{ "comprensione": 3, "simpatia": 0 }], "testo": "Un saluto alla loro maniera, e ognuno per la sua strada." }
+      ]
+    }
+  ]
+}

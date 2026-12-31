@@ -1,0 +1,29 @@
+{
+  "id": "debito_3",
+  "titolo": "Il finanziatore (ultima parte)",
+  "peso": 0,
+  "testo": "Il finanziatore ha messo una taglia su di noi. I cacciatori che ci raggiungono sono i migliori che il denaro possa comprare: «Niente di personale. Paga lui.»",
+  "scelte": [
+    {
+      "testo": "Pagare il doppio e chiudere la storia",
+      "costo": "numero(argomento) * 2",
+      "esiti": [
+        { "effetti": [{ "storia_conclusa": "Il finanziatore", "lieto_fine": true }], "testo": "I cacciatori si ritirano. La lezione è costata cara." }
+      ]
+    },
+    {
+      "testo": "Combattere",
+      "esiti": [
+        {
+          "effetti": [
+            { "navi_ostili": "2 + intero(livello / 2)", "nome": "Cacciatore del finanziatore", "forza": 1 },
+            { "storia_conclusa": "Il finanziatore", "lieto_fine": true },
+            { "bottino": [3, 5] }
+          ],
+          "testo": "Se sopravviviamo, il finanziatore smetterà di considerarci un investimento."
+        }
+      ]
+    }
+  ],
+  "si_ripresenta": true
+}

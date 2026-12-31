@@ -1,0 +1,25 @@
+{
+  "id": "seguito_concorrente",
+  "titolo": "Conti da regolare",
+  "peso": 0,
+  "testo": "La «{argomento}» ci aspetta all'uscita della curvatura, armi cariche: «Sappiamo chi ci ha manomesso la navigazione. Si paga.»",
+  "scelte": [
+    { "testo": "Pagare i danni", "costo": 1500, "esiti": [{ "testo": "I crediti chiudono la questione, ma la voce gira." }] },
+    {
+      "testo": "Chiedere scusa, da capitano a capitano",
+      "richiede": "onore",
+      "tono": "onore",
+      "esiti": [
+        { "peso": 0.6, "testo": "Un lungo silenzio, poi: «Non succeda più.» Se ne vanno." },
+        { "peso": 0.4, "effetti": [{ "navi_ostili": 1, "nome": "{argomento}", "forza": 1 }], "testo": "«Le scuse non riparano una nave.»" }
+      ]
+    },
+    {
+      "testo": "Negare tutto",
+      "esiti": [
+        { "effetti": [{ "navi_ostili": "1 + intero(livello / 2)", "nome": "{argomento}", "forza": 1 }], "testo": "«Bugiardi.» Aprono il fuoco." }
+      ]
+    }
+  ],
+  "si_ripresenta": true
+}

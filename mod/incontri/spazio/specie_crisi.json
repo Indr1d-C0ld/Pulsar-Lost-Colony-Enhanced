@@ -1,0 +1,33 @@
+{
+  "id": "specie_crisi",
+  "titolo": "Un'incomprensione",
+  "peso": 1.5,
+  "specie": "ostile",
+  "testo": "{maiuscola(specie)} ci sbarrano la strada. Il loro messaggio è confuso, ma il senso è chiaro: ci considerano una minaccia, e vogliono una riparazione.",
+  "scelte": [
+    {
+      "testo": "Chiedere scusa secondo il loro protocollo",
+      "richiede": "onore",
+      "tono": "onore",
+      "esiti": [
+        { "effetti": [{ "comprensione": 10, "simpatia": 25 }], "testo": "Le scuse arrivano, e vengono accettate. Il gelo si scioglie un poco." }
+      ]
+    },
+    {
+      "testo": "Offrire una riparazione",
+      "costo": 1500,
+      "esiti": [
+        { "effetti": [{ "comprensione": 5, "simpatia": 20 }], "testo": "La riparazione viene accettata in silenzio." }
+      ]
+    },
+    {
+      "testo": "Ignorare le loro richieste",
+      "esiti": [
+        {
+          "effetti": [{ "comprensione": 0, "simpatia": -10 }, { "navi_ostili": 2, "nome": "Sentinella aliena" }],
+          "testo": "Prendono la nostra indifferenza per una dichiarazione di guerra."
+        }
+      ]
+    }
+  ]
+}

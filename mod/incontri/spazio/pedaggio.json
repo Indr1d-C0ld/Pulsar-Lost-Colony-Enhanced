@@ -1,0 +1,31 @@
+{
+  "id": "pedaggio",
+  "titolo": "Un vecchio conoscente",
+  "peso": 1.0,
+  "stagioni": { "caccia": 2.5 },
+  "quando": "personaggio.presente",
+  "testo": "{personaggio} ci chiama, senza armi spianate per una volta: «Capitano. Questo tratto è mio. Pagate il pedaggio e nessuno si fa male. Oppure no, e ci divertiamo.»",
+  "scelte": [
+    {
+      "testo": "Pagare il pedaggio",
+      "costo": "800 + personaggio.grado * 400",
+      "esiti": [
+        { "effetti": [{ "rancore": -2 }], "testo": "«Un piacere fare affari con voi.» Per stavolta ci lascia passare." }
+      ]
+    },
+    { "testo": "Rifiutare", "esiti": [{ "effetti": [{ "personaggio": "attacca" }], "testo": "«Speravo lo diceste.»" }] },
+    {
+      "testo": "Ricordargli chi siamo",
+      "richiede": "onore",
+      "tono": "onore",
+      "esiti": [
+        {
+          "peso": 0.6,
+          "effetti": [{ "rancore": 1 }],
+          "testo": "Un lungo silenzio. Poi chiude la comunicazione e se ne va. Non è finita, ma non è oggi."
+        },
+        { "peso": 0.4, "effetti": [{ "personaggio": "attacca" }], "testo": "«Il vostro nome non vale niente, qui.»" }
+      ]
+    }
+  ]
+}
