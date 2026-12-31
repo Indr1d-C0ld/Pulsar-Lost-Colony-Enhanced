@@ -413,7 +413,7 @@ namespace Melchior
                     }
                     return $"settore {cur?.ID} navi persistenti {n}" + sb;
                 }
-                case "heal": { var me = Stations.MyShip; if (me?.MyStats == null) return "nessuna nave"; HullPoints.Part(me, 1f); me.MyStats.ShieldsCurrent = me.MyStats.ShieldsMax; return "nave riparata (solo per le prove)"; }
+                case "heal": { var me = Stations.MyShip; if (me?.MyStats == null) return "nessuna nave"; HullPoints.Part(me, 1f); ShieldPoints.Part(me, 1f); return "nave riparata (solo per le prove)"; }
                 case "spawnnamed": // spawnnamed <tipo numerico> <nome>: nave ostile con un nome preciso (per provare gli obiettivi)
                 {
                     var me = Stations.MyShip; if (me == null) return "nessuna nave";

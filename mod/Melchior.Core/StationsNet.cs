@@ -113,12 +113,13 @@ namespace Melchior
                 Plugin.L.LogInfo("[server] " + text); Panels.RefreshAll(); return;
             }
             if (msg.StartsWith("ciao|")) { Handshake.Receive(msg, sender); return; }
-            if ((msg.StartsWith("board|") || msg.StartsWith("news|") || msg.StartsWith("gal|") || msg.StartsWith("enc|")) && PhotonNetwork.masterClient?.ID != sender) return;
+            if ((msg.StartsWith("board|") || msg.StartsWith("news|") || msg.StartsWith("gal|") || msg.StartsWith("enc|") || msg.StartsWith("scudi|")) && PhotonNetwork.masterClient?.ID != sender) return;
             if (msg.StartsWith("req|") && PhotonNetwork.isMasterClient && !MayAsk(msg, sender)) { Plugin.L.LogInfo($"[stazioni] richiesta di {sender} rifiutata, non è la sua stazione: {msg}"); return; }
             if (msg.StartsWith("req|officina|")) { Loot.OnRequest(msg); return; }
             if (msg.StartsWith("req|bacheca|")) { Contracts.OnRequest(msg); return; }
             if (msg.StartsWith("board|")) { Contracts.Receive(msg); return; }
             if (msg.StartsWith("news|")) { News.Receive(msg); return; }
+            if (msg.StartsWith("scudi|")) { ShieldPoints.Receive(msg); return; }
             if (msg.StartsWith("gal|")) { GalaxyView.Receive(msg); return; }
             if (msg.StartsWith("enc|")) { Encounters.Receive(msg); return; }
             if (msg.StartsWith("req|incontro|")) { Encounters.OnRequest(msg); return; }

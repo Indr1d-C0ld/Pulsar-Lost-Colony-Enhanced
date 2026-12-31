@@ -853,7 +853,7 @@ Il progetto Ghidra e le uscite (`re/out`) non sono nel repository: si rigenerano
 
 | Percorso | Contenuto |
 |---|---|
-| `mod/Melchior.Core/` | Il plugin (99 file, circa 20.000 righe): `Stations.cs` e gli altri `Stations*.cs` (stazioni: stato ed effetti, configurazione, rete, simulazione, console F8, pannelli LCARS per argomento), `HullPoints.cs` (danni e riparazioni dello scafo), `Director.cs`, `Missions.cs`, `Saga.cs` (stato salvato), `Rivals.cs`, `Bots.cs` e `CrewMind.cs` (mente dell'equipaggio), `Rarity.cs` e `Loot.cs` (bottino), `Traffic.cs` e `Derelicts.cs`, `Mysteries.cs` (indagini), `Passengers.cs` e `PassengersWalk.cs`, `Wear.cs` (usura), `Fabrication.cs` (officina), `Voices.cs`, `HudSkin.cs`, `Janitor.cs` e `HeapScan.cs` (memoria), `SafeFile.cs` (salvataggi personali), `SaveLink.cs` (cronaca legata al salvataggio), `Systems.cs` (sistemi isolati, errori, stato della partita), `Handshake.cs` (versioni a confronto), `Encounters.cs` (motore degli incontri), `EncounterFiles.cs`, `EncounterWords.cs` e `Formula.cs` (lettura, vocabolario e formule dei file JSON), `EncountersCode.cs` (incontri rimasti nel codice), `Achievements.cs`, `Service.cs`, `Ui.cs`, `DevConsole.cs`, `Plugin.cs` |
+| `mod/Melchior.Core/` | Il plugin (100 file, circa 20.000 righe): `Stations.cs` e gli altri `Stations*.cs` (stazioni: stato ed effetti, configurazione, rete, simulazione, console F8, pannelli LCARS per argomento), `HullPoints.cs` e `ShieldPoints.cs` (scafo e scudi cambiati dal mod, uguali per tutti i giocatori), `Director.cs`, `Missions.cs`, `Saga.cs` (stato salvato), `Rivals.cs`, `Bots.cs` e `CrewMind.cs` (mente dell'equipaggio), `Rarity.cs` e `Loot.cs` (bottino), `Traffic.cs` e `Derelicts.cs`, `Mysteries.cs` (indagini), `Passengers.cs` e `PassengersWalk.cs`, `Wear.cs` (usura), `Fabrication.cs` (officina), `Voices.cs`, `HudSkin.cs`, `Janitor.cs` e `HeapScan.cs` (memoria), `SafeFile.cs` (salvataggi personali), `SaveLink.cs` (cronaca legata al salvataggio), `Systems.cs` (sistemi isolati, errori, stato della partita), `Handshake.cs` (versioni a confronto), `Encounters.cs` (motore degli incontri), `EncounterFiles.cs`, `EncounterWords.cs` e `Formula.cs` (lettura, vocabolario e formule dei file JSON), `EncountersCode.cs` (incontri rimasti nel codice), `Achievements.cs`, `Service.cs`, `Ui.cs`, `DevConsole.cs`, `Plugin.cs` |
 | `mod/incontri/` | Gli incontri con scelta in JSON, la guida per scriverne (`GUIDA.md`) e gli esempi |
 | `mod/i18n/` | Traduzione italiana: blocchi di testo, glossario, correzioni, script di controllo e generazione |
 | `mod/achievements/` | Definizioni e icone degli obiettivi |
@@ -876,11 +876,12 @@ Provati in gioco con una sola istanza su una copia isolata: la bacheca con l'abb
 
 Provati con due istanze sulla stessa copia (31/12/2026): i danni e le riparazioni dello scafo decisi dagli incontri restano, si fermano a un punto e al massimo, e lo scafo è uguale per chi guida la partita e per chi vi partecipa.
 
+Provati con due istanze sulla stessa copia, con il capitano che **non** è chi ospita (31/12/2026): un incontro letto da un file JSON compare uguale sui due schermi; il capitano sceglie dal suo e la scelta vale sull'host, mentre chi ospita, da ingegnere, si vede rifiutare il clic; danni e riparazioni che ne seguono arrivano a tutti e due. Gli scudi restano uguali per i due giocatori quando li cambia il mod: plasma, riparazione (`heal`), avversario colto di sorpresa, relitto alla deriva.
+
 Provati con due istanze sulla 0.6.2 (31/12/2026): regolazioni delle stazioni nei due sensi, bacheca, morale e notizie uguali per tutti, richieste di chi non è alla stazione giusta rifiutate dall'host, avviso quando un giocatore ha una versione diversa.
 
 Ancora da verificare o da fare:
 
-- gli scudi che il mod toglie o ridà (il plasma, le navi colte di sorpresa, i relitti senza scudi, il comando `heal`) tornano subito al valore di prima: è lo stesso difetto che avevano i punti dello scafo, visto in gioco con `heal` il 31/12/2026 (gli altri punti scrivono allo stesso modo) e non ancora corretto;
 - danni e riparazioni dello scafo fuori dagli incontri (asteroidi, eco gravitazionale, rifugio, porto di casa, cantiere delle basi, squadre degli amici): usano lo stesso passaggio provato con gli incontri, ma non sono stati visti in gioco uno per uno;
 - 37 incontri su 114 restano nel codice: portarli nei file richiede di aprire al vocabolario anche i sistemi da cui dipendono (passeggeri, indagini, campagne, prigionieri);
 - le correzioni su scorte, conseguenze in coda e difesa dei mercanti: provate nelle regole con i collaudi automatici o controllate nel codice, non viste in gioco;
@@ -892,7 +893,6 @@ Ancora da verificare o da fare:
 - alcuni testi ancora in inglese (per esempio *Press [F8] to skip warp* e alcuni nomi di componenti);
 - i prezzi dei negozi in funzione della reputazione: il mod scrive il valore nativo e il gioco lo sincronizza, ma lo sconto non è ancora stato osservato aprendo un negozio;
 - le crisi, le taglie, gli incontri e l'esplorazione in una sessione lunga con salti veri dati dal pilota (provati con salti e scelte comandati da console);
-- la scheda dell'incontro vista da un secondo giocatore (la scelta arriva all'host via rete, ma non è stata provata con due client);
 - la galassia viva in una partita lunga con più giocatori (provata finora con prove guidate da console);
 - HTTPS per la console di amministrazione (oggi è HTTP sulla rete di casa);
 - la memoria cresce ancora di circa 17 MB a ogni salto (gusci di interfaccia delle navi distrutte): dimezzata rispetto all'inizio, ma non risolta; in partite molto lunghe conviene riavviare ogni tanto;

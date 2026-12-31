@@ -138,7 +138,7 @@ namespace Melchior
         static void Duel(Ctx c, string name, bool elite, bool low)
         {
             var s = Director.Spawn(c.ship, Director.PickShip(c.power, 1), Director.Modifiers(c.power) | (elite ? 1 << (int)EShipModifierType.ELITE : 0), name); if (s == null) return;
-            if (!low) c.notes.Add("duello"); else if (s.MyStats != null) { s.MyStats.ShieldsCurrent = 0; c.notes.Add("scudi nemici a zero"); }
+            if (!low) c.notes.Add("duello"); else if (s.MyStats != null) { ShieldPoints.Down(s); c.notes.Add("scudi nemici a zero"); }
         }
     }
 }

@@ -84,7 +84,7 @@ namespace Melchior
                         break;
                     }
                     case "plasma":
-                        st.ShieldsCurrent = Math.Max(0f, st.ShieldsCurrent - st.ShieldsMax * (Manned(2) ? 0.04f : 0.1f) * Shipyard.Less("motori"));
+                        ShieldPoints.Part(ship, -(Manned(2) ? 0.04f : 0.1f) * Shipyard.Less("motori"));
                         Stations.Set(id, "core_stress", Math.Min(85f, G(id, "core_stress") + (Manned(2) ? 2 : 4)));
                         break;
                     case "gravita": if (rng.NextDouble() < Shipyard.Less("motori")) { Push(id, "engines", Manned(1) ? 2 : 4); Push(id, "warp", Manned(1) ? 1 : 3); } break;

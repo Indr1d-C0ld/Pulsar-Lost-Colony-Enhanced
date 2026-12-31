@@ -58,6 +58,7 @@ namespace Melchior
     // Come HullPoints del mod, ma sul totale finto e con il conto con cui sono state registrate le impronte: senza arrotondare, e un danno
     // oltre il limite restituisce i punti chiesti (nel gioco la nota dice quelli tolti davvero).
     public static class HullPoints { public static float Part(PLShipInfoBase s, float part) { var st = s.MyStats; float before = st.HullCurrent; st.HullCurrent = part < 0 ? Math.Max(1f, before + st.HullMax * part) : Math.Min(st.HullMax, before + st.HullMax * part); return part < 0 ? st.HullMax * part : st.HullCurrent - before; } }
+    public static class ShieldPoints { public static void Down(PLShipInfoBase s) => s.MyStats.ShieldsCurrent = 0; }
     public static class Stations
     {
         public static readonly PLShipInfo Nave = new(); public static PLShipInfo MyShip => Nave; public const byte EventCode = 177; public static readonly string[] SysIds = { "shields", "weapons", "engines", "sensors", "warp", "life" };

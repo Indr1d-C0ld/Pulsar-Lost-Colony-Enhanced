@@ -204,8 +204,14 @@ static class Prova
         int Punti(float ora, float voluti) => (int)m.Call("HullPoints", "Amount", ora, voluti);
         Verifica("scafo: un danno non distrugge mai la nave", Punti(1760, -88) == -88 && Punti(50, -88) == -49 && Punti(1, -88) == 0 && Punti(0.4f, -88) == 0);
         Verifica("scafo: punti interi, e mai zero se qualcosa cambia", Punti(1000, 26.4f) == 26 && Punti(1000, 0.2f) == 1 && Punti(1000, -0.2f) == -1 && Punti(1000, 0) == 0 && Punti(1000, float.NaN) == 0);
-        var scrive = Directory.GetFiles(Path.Combine(incontri, "../Melchior.Core"), "*.cs").Where(f => Path.GetFileName(f) != "HullPoints.cs").SelectMany(f => File.ReadLines(f).Where(r => System.Text.RegularExpressions.Regex.IsMatch(r, @"HullCurrent\s*([-+*/]?=)[^=]") && !r.Contains("HullPoints")).Select(r => Path.GetFileName(f) + ": " + r.Trim())).ToList();
-        Verifica("scafo: nessuno scrive più nel totale, che non ha effetto", scrive.Count == 0, string.Join(" | ", scrive));
+        // scudi: stesso discorso (ShieldPoints.cs), e il messaggio che li porta agli altri giocatori
+        float Scudi(float ora, float max, float voluti) => (float)m.Call("ShieldPoints", "Target", ora, max, voluti);
+        Verifica("scudi: restano fra zero e il massimo", Scudi(550, 550, -55) == 495 && Scudi(30, 550, -55) == 0 && Scudi(500, 550, 550) == 550 && Scudi(500, 550, float.NaN) == 500);
+        object[] Letto(string s) { var x = new object[] { s, 0, 0f, 0f }; return (bool)m.T("ShieldPoints").GetMethod("Decode", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, x) ? x : null; }
+        var andata = Letto((string)m.Call("ShieldPoints", "Encode", 32, 494.56f, 3f));
+        Verifica("scudi: il messaggio si rilegge uguale, e uno sbagliato si scarta", andata != null && (int)andata[1] == 32 && Math.Abs((float)andata[2] - 494.56f) < 0.01f && (float)andata[3] == 3f && Letto("scudi|32|-5|0") == null && Letto("scudi|32|NaN|0") == null && Letto("scudi|32|5") == null && Letto("scudi|x|5|0") == null);
+        var scrive = Directory.GetFiles(Path.Combine(incontri, "../Melchior.Core"), "*.cs").Where(f => Path.GetFileName(f) is not ("HullPoints.cs" or "ShieldPoints.cs")).SelectMany(f => File.ReadLines(f).Where(r => System.Text.RegularExpressions.Regex.IsMatch(r, @"(Hull|Shields)Current\s*([-+*/]?=)[^=]") && !r.Contains("HullPoints")).Select(r => Path.GetFileName(f) + ": " + r.Trim())).ToList();
+        Verifica("scafo e scudi: nessuno scrive più nel totale, che non ha effetto", scrive.Count == 0, string.Join(" | ", scrive));
 
         // ricariche condivise
         const int nave = 7; m.Call("Stations", "SetQuiet", nave, "cd_vent", 3f); n.Call("Stations", "ApplyState", (string)m.Call("Stations", "Encode", nave));
