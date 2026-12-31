@@ -304,7 +304,19 @@ static class Prova
         // prima e dopo: testi, pesi, requisiti, scelte ed effetti di ogni incontro, in dodici situazioni (mod/test/incontri)
         Dictionary<string, string> Leggi(string f) => File.ReadAllLines(f).Select(x => x.Split(' ')).ToDictionary(x => x[0], x => x[1]);
         var (prima, oggi) = (Leggi(impronte), Leggi(Path.Combine(tmp, "impronte.txt"))); var diversi = prima.Where(x => !oggi.TryGetValue(x.Key, out var y) || y != x.Value).Select(x => x.Key).ToList();
-        Verifica($"i {prima.Count} incontri fanno le stesse cose di quando erano nel codice", prima.Count == 114 && diversi.Count == 0, string.Join(", ", diversi));
+        Verifica($"i {prima.Count} incontri fanno le stesse cose dell'ultima registrazione", prima.Count == 114 && diversi.Count == 0, string.Join(", ", diversi));
+
+        // il prezzo scritto sul pulsante è quello che si paga, qualunque sia l'esito (la situazione 5 non conta: in cassa ci sono solo 500 crediti)
+        var prezzi = new Dictionary<string, int>(); var sbagliati = new SortedSet<string>(); string quale = "";
+        var pulsante = new System.Text.RegularExpressions.Regex(@"^\[(\d+\.\d+)\] «.*» richiede \[.*?\] costo (\d+)"); var esito = new System.Text.RegularExpressions.Regex(@"^\[((\d+)\.\d+)\.(\d+)/\d+\] .* \|\| crediti (\d+);");
+        foreach (var r in File.ReadLines(Path.Combine(tmp, "traccia.txt")))
+        {
+            if (r.StartsWith("# ")) { quale = r[2..]; prezzi.Clear(); continue; }
+            if (pulsante.Match(r) is { Success: true } p1) { prezzi[p1.Groups[1].Value] = int.Parse(p1.Groups[2].Value); continue; }
+            if (esito.Match(r) is { Success: true } e1 && e1.Groups[2].Value != "5" && prezzi[e1.Groups[1].Value] is > 0 and var chiesto && 20000 - int.Parse(e1.Groups[4].Value) != chiesto) sbagliati.Add($"{quale} {e1.Groups[1].Value.Split('.')[1]}.{e1.Groups[3].Value}");
+        }
+        sbagliati.ExceptWith(new[] { "ispezione_carico 1.1", "prestito 0.0", "prestito 1.0" }); // la multa dopo la mancia fallita; il prestito, che toglie i crediti in Lives.cs
+        Verifica("incontri: si paga il prezzo scritto sul pulsante", sbagliati.Count == 0, string.Join(", ", sbagliati));
 
         string mia = Path.Combine(tmp, "miei"); List<string> Elenco(Macchina x, string f) => ((IEnumerable)Macchina.Campo(x.Get("Encounters", "Defs"), "_items") ?? Array.Empty<object>()).Cast<object>().Where(d => d != null).Select(d => (string)Macchina.Campo(d, f)).ToList();
         string[] Voci(Macchina x, string f) => ((IEnumerable<string>)x.T("Encounters").GetNestedType("Files", BindingFlags.NonPublic).GetField(f).GetValue(null)).ToArray();

@@ -810,7 +810,7 @@ node server/test/smoke.js           # collaudo end-to-end del relay: protocollo,
 mod/test/prova.sh                   # collaudo del mod fuori dal gioco: cronaca, carriera, battaglie, stazioni fra tre macchine, economia, abbordaggi, incontri e loro file, contratti, taglie e guerre, rarità, isolamento dei sistemi
 ```
 
-`prova.sh` mette anche ogni incontro in dodici situazioni di un mondo finto, ne esegue ogni esito di ogni scelta e confronta testi, pesi, requisiti ed effetti con le impronte registrate quando stavano ancora nel codice: se uno cambia dice quale. Per vedere che cosa è cambiato, o per registrare una modifica voluta:
+`prova.sh` mette anche ogni incontro in dodici situazioni di un mondo finto, ne esegue ogni esito di ogni scelta e confronta testi, pesi, requisiti ed effetti con le impronte registrate quando stavano ancora nel codice (da allora è cambiato di proposito solo il mercato nero): se uno cambia dice quale. Controlla anche che si paghi sempre il prezzo scritto sul pulsante. Per vedere che cosa è cambiato, o per registrare una modifica voluta:
 
 ```bash
 mod/test/incontri/traccia.sh prima.txt 9dfd253     # la traccia completa di una versione

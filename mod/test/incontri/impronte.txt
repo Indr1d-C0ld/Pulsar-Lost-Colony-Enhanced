@@ -58,7 +58,7 @@ luogo_relitto 8b74b0918fb46d94
 luogo_rovine 01c2549355b5a6f1
 malattia 46377c13edeb002d
 mercante 17210abc404f9d63
-mercato_nero 74c6a3f7c88b2f64
+mercato_nero 627aa324ba144a4e
 nave_catturata d34671d27bb559c3
 nemesi_ferita 51c1026c7ab28f67
 nostalgia 1aa4b6d6d7d87b3c

@@ -9,16 +9,15 @@
     {
       "testo": "Comprare un pezzo raro, senza domande",
       "costo": "(2500 + livello * 800) / vocazione('corsari') * se(accordo('kethri'), 0.85, 1)",
-      "addebito": false,
       "esiti": [
         {
           "peso": 0.75,
-          "effetti": [{ "crediti": "-((2500 + livello * 800) / vocazione('corsari') * se(accordo('kethri'), 0.85, 1))" }, { "bottino": [4, 6] }],
+          "effetti": [{ "bottino": [4, 6] }],
           "testo": "Il pezzo è autentico. Da dove venga, meglio non saperlo."
         },
         {
           "peso": 0.25,
-          "effetti": [{ "crediti": "-(2500 + livello * 800)" }, { "bottino": [2, 4] }],
+          "effetti": [{ "bottino": [2, 4] }],
           "testo": "Il pezzo vale meno del prezzo. Lezione imparata."
         }
       ]
